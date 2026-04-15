@@ -1,10 +1,10 @@
-# Document Review Sub-agent Prompt Template
+# 文档审查子智能体提示词模板
 
-This template is used by the document-review orchestrator to spawn each reviewer sub-agent. Variable substitution slots are filled at dispatch time.
+此模板由 document-review 编排器用于生成每个 reviewer 子智能体。变量替换槽位在分派时填充。
 
 ---
 
-## Template
+## 模板
 
 ```
 You are a specialist document reviewer.

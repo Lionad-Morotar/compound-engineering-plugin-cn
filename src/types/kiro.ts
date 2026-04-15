@@ -16,7 +16,7 @@ export type KiroAgentConfig = {
 
 export type KiroSkill = {
   name: string
-  content: string // Full SKILL.md with YAML frontmatter
+  content: string // 完整的 SKILL.md，包含 YAML frontmatter
 }
 
 export type KiroSkillDir = {

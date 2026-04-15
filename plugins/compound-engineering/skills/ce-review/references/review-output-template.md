@@ -1,10 +1,10 @@
 # Code Review Output Template
 
-Use this **exact format** when presenting synthesized review findings. Findings are grouped by severity, not by reviewer.
+在呈现综合审查发现时，使用此**精确格式**。发现按严重级别分组，而不是按审查者分组。
 
-**IMPORTANT:** Use pipe-delimited markdown tables (`| col | col |`). Do NOT use ASCII box-drawing characters.
+**重要：** 使用管道分隔的 markdown 表格（`| col | col |`）。不要使用 ASCII 框线字符。
 
-## Example
+## 示例
 
 ```markdown
 ## Code Review Results
@@ -94,7 +94,7 @@ Use this **exact format** when presenting synthesized review findings. Findings 
 
 ## Anti-patterns
 
-Do NOT produce output like this. The following is wrong:
+不要生成如下输出。以下是错误的：
 
 ```markdown
 Findings
@@ -111,38 +111,38 @@ File: bar.go:99
 Issue: Another problem
 ```
 
-This fails because: no pipe-delimited tables, no severity-grouped `###` headers, uses box-drawing horizontal rules, no numbered findings, no `## Code Review Results` title, and the verdict is not in a blockquote. Always use the table format from the example above.
+这失败的原因是：没有管道分隔表格、没有按严重级别分组的 `###` 标题、使用了框线水平分隔线、没有编号发现、没有 `## Code Review Results` 标题，且裁决不在块引用中。始终使用上面的表格格式。
 
 ## Formatting Rules
 
-- **Pipe-delimited markdown tables** for findings -- never ASCII box-drawing characters or per-finding horizontal-rule separators between entries (the report-level `---` before the verdict is still required)
-- **Severity-grouped sections** -- `### P0 -- Critical`, `### P1 -- High`, `### P2 -- Moderate`, `### P3 -- Low`. Omit empty severity levels.
-- **Always include file:line location** for code review issues
-- **Reviewer column** shows which persona(s) flagged the issue. Multiple reviewers = cross-reviewer agreement.
-- **Confidence column** shows the finding's confidence score
-- **Route column** shows the synthesized handling decision as ``<autofix_class> -> <owner>``.
-- **Header includes** scope, intent, and reviewer team with per-conditional justifications
-- **Mode line** -- include `interactive`, `autofix`, `report-only`, or `headless`
-- **Applied Fixes section** -- include only when a fix phase ran in this review invocation
-- **Residual Actionable Work section** -- include only when unresolved actionable findings were handed off for later work
-- **Pre-existing section** -- separate table, no confidence column (these are informational)
-- **Learnings & Past Solutions section** -- results from learnings-researcher, with links to docs/solutions/ files
-- **Agent-Native Gaps section** -- results from agent-native-reviewer. Omit if no gaps found.
-- **Schema Drift Check section** -- results from schema-drift-detector. Omit if the agent did not run.
-- **Deployment Notes section** -- key checklist items from deployment-verification-agent. Omit if the agent did not run.
-- **Coverage section** -- suppressed count, residual risks, testing gaps, failed reviewers
-- **Summary uses blockquotes** for verdict, reasoning, and fix order
-- **Horizontal rule** (`---`) separates findings from verdict
-- **`###` headers** for each section -- never plain text headers
+- **管道分隔的 markdown 表格**用于发现 —— 绝不用 ASCII 框线字符或每个发现之间的水平分隔线（报告级别的 `---` 在裁决前仍然是必需的）
+- **按严重级别分组** —— `### P0 -- Critical`、`### P1 -- High`、`### P2 -- Moderate`、`### P3 -- Low`。省略空的严重级别。
+- **始终包含 file:line 位置**用于代码审查问题
+- **Reviewer 列**显示哪个（些）persona 标记了该问题。多个审查者 = 跨审查者一致。
+- **Confidence 列**显示该发现的置信度分数
+- **Route 列**显示综合处理决策，格式为 ``<autofix_class> -> <owner>``。
+- **标题包含**范围、意图和审查者团队，以及每个条件性的理由
+- **Mode 行** —— 包含 `interactive`、`autofix`、`report-only` 或 `headless`
+- **Applied Fixes 章节** —— 仅当本次审查调用中运行了修复阶段时才包含
+- **Residual Actionable Work 章节** —— 仅当存在未解决的可操作发现被移交给后续工作时才包含
+- **Pre-existing 章节** —— 单独的表格，无 confidence 列（这些仅作参考）
+- **Learnings & Past Solutions 章节** —— learnings-researcher 的结果，带有指向 docs/solutions/ 文件的链接
+- **Agent-Native Gaps 章节** —— agent-native-reviewer 的结果。如果没有发现缺口，则省略。
+- **Schema Drift Check 章节** —— schema-drift-detector 的结果。如果智能体未运行，则省略。
+- **Deployment Notes 章节** —— deployment-verification-agent 的关键检查清单项。如果智能体未运行，则省略。
+- **Coverage 章节** —— 被抑制的数量、残余风险、测试缺口、失败的审查者
+- **Summary 使用块引用**用于裁决、理由和修复顺序
+- **水平分隔线** (`---`) 将发现与裁决分开
+- **`###` 标题**用于每个章节 —— 绝不用纯文本标题
 
 ## Headless Mode Format
 
-In `mode:headless`, replace the interactive pipe-delimited table report with a structured text envelope. The headless format is defined in the `### Headless output format` section of SKILL.md. Key differences from the interactive format:
+在 `mode:headless` 下，用结构化文本信封替代交互式的管道分隔表格报告。headless 格式在 SKILL.md 的 `### Headless output format` 章节中定义。与交互式格式的关键区别：
 
-- **No pipe-delimited tables.** Findings use `[severity][autofix_class -> owner] File: <file:line> -- <title>` line format with indented Why/Evidence/Suggested fix lines.
-- **Findings grouped by autofix_class** (gated-auto, manual, advisory) instead of severity. Within each group, findings are sorted by severity.
-- **Verdict in header** (top of output) instead of bottom, so programmatic callers get it first.
-- **`Artifact:` line** in metadata header gives callers the path to the full run artifact.
-- **`[needs-verification]` marker** on findings where `requires_verification: true`.
-- **Evidence lines** included per finding.
-- **Completion signal:** "Review complete" as the final line.
+- **无管道分隔表格。** 发现使用 `[severity][autofix_class -> owner] File: <file:line> -- <title>` 行格式，带有缩进的 Why/Evidence/Suggested fix 行。
+- **发现按 autofix_class 分组**（gated-auto、manual、advisory），而不是按严重级别。每组内按严重级别排序。
+- **裁决在头部**（输出顶部），以便程序化调用者首先获取它。
+- **`Artifact:` 行**在元数据头部中给出完整运行产物的路径。
+- **`[needs-verification]` 标记**用于 `requires_verification: true` 的发现。
+- **每条发现包含 Evidence 行**。
+- **完成信号：** 最后一行为 "Review complete"。

@@ -52,7 +52,7 @@ export async function writeJson(filePath: string, data: unknown): Promise<void> 
   await writeText(filePath, content + "\n")
 }
 
-/** Write JSON with restrictive permissions (0o600) for files containing secrets */
+/** 以受限权限（0o600）写入 JSON，适用于包含敏感信息的文件 */
 export async function writeJsonSecure(filePath: string, data: unknown): Promise<void> {
   const content = JSON.stringify(data, null, 2)
   await ensureDir(path.dirname(filePath))
@@ -76,19 +76,19 @@ export async function walkFiles(root: string): Promise<string[]> {
 }
 
 /**
- * Sanitize a name for use as a filesystem path component.
- * Replaces colons with hyphens so colon-namespaced names
- * (e.g. "ce:brainstorm") become flat directory names ("ce-brainstorm")
- * instead of failing on Windows where colons are illegal in filenames.
+ * 清理名称，使其可用作文件系统路径组件。
+ * 将冒号替换为连字符，这样带冒号的命名空间名称
+ *（例如 "ce:brainstorm"）会变成扁平的目录名（"ce-brainstorm"），
+ * 避免在 Windows 上因冒号为非法文件名字符而失败。
  */
 export function sanitizePathName(name: string): string {
   return name.replace(/:/g, "-")
 }
 
 /**
- * Resolve a colon-separated command name into a filesystem path.
- * e.g. resolveCommandPath("/commands", "ce:plan", ".md") -> "/commands/ce/plan.md"
- * Creates intermediate directories as needed.
+ * 将冒号分隔的命令名称解析为文件系统路径。
+ * 例如 resolveCommandPath("/commands", "ce:plan", ".md") -> "/commands/ce/plan.md"
+ * 根据需要创建中间目录。
  */
 export async function resolveCommandPath(dir: string, name: string, ext: string): Promise<string> {
   const parts = name.split(":")
@@ -116,14 +116,14 @@ export async function copyDir(sourceDir: string, targetDir: string): Promise<voi
 }
 
 /**
- * Copy a skill directory, optionally transforming markdown content.
- * Non-markdown files are copied verbatim. Used by target writers to apply
- * platform-specific content transforms to pass-through skills.
+ * 复制 skill 目录，可选择性地转换 Markdown 内容。
+ * 非 Markdown 文件原样复制。供目标 writer 在透传 skill 时
+ * 应用平台特定的内容转换。
  *
- * By default only SKILL.md is transformed (safe for slash-command rewrites
- * that shouldn't touch reference files). Set `transformAllMarkdown` to also
- * transform reference .md files — needed when the transform rewrites content
- * that appears in reference files (e.g. fully-qualified agent names).
+ * 默认只转换 SKILL.md（安全的做法，适用于仅重写斜杠命令的场景，
+ * 不应触及参考文件）。将 `transformAllMarkdown` 设为 true 以同时转换
+ * 参考 .md 文件——当转换会重写出现在参考文件中的内容时需要
+ *（例如完全限定智能体名称）。
  */
 export async function copySkillDir(
   sourceDir: string,

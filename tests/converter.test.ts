@@ -8,7 +8,7 @@ import type { ClaudePlugin } from "../src/types/claude"
 const fixtureRoot = path.join(import.meta.dir, "fixtures", "sample-plugin")
 
 describe("convertClaudeToOpenCode", () => {
-  test("from-command mode: map allowedTools to global permission block", async () => {
+  test("from-command 模式：将 allowedTools 映射为全局权限块", async () => {
     const plugin = await loadClaudePlugin(fixtureRoot)
     const bundle = convertClaudeToOpenCode(plugin, {
       agentMode: "subagent",
@@ -58,7 +58,7 @@ describe("convertClaudeToOpenCode", () => {
     expect(parsed.data.mode).toBe("subagent")
   })
 
-  test("normalizes models and infers temperature", async () => {
+  test("规范化模型并推断 temperature", async () => {
     const plugin = await loadClaudePlugin(fixtureRoot)
     const bundle = convertClaudeToOpenCode(plugin, {
       agentMode: "primary",
@@ -78,15 +78,15 @@ describe("convertClaudeToOpenCode", () => {
     expect(commandParsed.data.model).toBe("openai/gpt-4o")
   })
 
-  test("resolves bare Claude model aliases for primary agents", () => {
+  test("为 primary 智能体解析裸 Claude 模型别名", () => {
     const plugin: ClaudePlugin = {
       root: "/tmp/plugin",
       manifest: { name: "fixture", version: "1.0.0" },
       agents: [
         {
           name: "cheap-agent",
-          description: "Agent using bare alias",
-          body: "Test agent.",
+          description: "使用裸别名的智能体",
+          body: "测试智能体。",
           sourcePath: "/tmp/plugin/agents/cheap-agent.md",
           model: "haiku",
         },
@@ -107,15 +107,15 @@ describe("convertClaudeToOpenCode", () => {
     expect(parsed.data.model).toBe("anthropic/claude-haiku-4-5")
   })
 
-  test("omits model for subagents to allow provider inheritance (#477)", () => {
+  test("为 subagent 省略模型以允许提供者继承 (#477)", () => {
     const plugin: ClaudePlugin = {
       root: "/tmp/plugin",
       manifest: { name: "fixture", version: "1.0.0" },
       agents: [
         {
           name: "cheap-agent",
-          description: "Agent using bare alias",
-          body: "Test agent.",
+          description: "使用裸别名的智能体",
+          body: "测试智能体。",
           sourcePath: "/tmp/plugin/agents/cheap-agent.md",
           model: "haiku",
         },
@@ -136,15 +136,15 @@ describe("convertClaudeToOpenCode", () => {
     expect(parsed.data.model).toBeUndefined()
   })
 
-  test("omits model when agent has no model field regardless of mode", () => {
+  test("无论模式如何，当智能体没有 model 字段时均省略模型", () => {
     const plugin: ClaudePlugin = {
       root: "/tmp/plugin",
       manifest: { name: "fixture", version: "1.0.0" },
       agents: [
         {
           name: "no-model-agent",
-          description: "Agent without model",
-          body: "Test agent.",
+          description: "没有模型的智能体",
+          body: "测试智能体。",
           sourcePath: "/tmp/plugin/agents/no-model-agent.md",
         },
       ],
@@ -164,15 +164,15 @@ describe("convertClaudeToOpenCode", () => {
     }
   })
 
-  test("omits model: inherit even in primary mode", () => {
+  test("即使在 primary 模式下也省略 model: inherit", () => {
     const plugin: ClaudePlugin = {
       root: "/tmp/plugin",
       manifest: { name: "fixture", version: "1.0.0" },
       agents: [
         {
           name: "inherit-agent",
-          description: "Agent with inherit model",
-          body: "Test agent.",
+          description: "使用 inherit 模型的智能体",
+          body: "测试智能体。",
           sourcePath: "/tmp/plugin/agents/inherit-agent.md",
           model: "inherit",
         },
@@ -192,7 +192,7 @@ describe("convertClaudeToOpenCode", () => {
     expect(parsed.data.model).toBeUndefined()
   })
 
-  test("converts hooks into plugin file", async () => {
+  test("将 hooks 转换为插件文件", async () => {
     const plugin = await loadClaudePlugin(fixtureRoot)
     const bundle = convertClaudeToOpenCode(plugin, {
       agentMode: "subagent",
@@ -214,24 +214,24 @@ describe("convertClaudeToOpenCode", () => {
     expect(hookFile!.content).toContain("\"message.updated\"")
     expect(hookFile!.content).toContain("echo before")
     expect(hookFile!.content).toContain("echo before two")
-    expect(hookFile!.content).toContain("// timeout: 30s")
+    expect(hookFile!.content).toContain("// 超时时间: 30s")
     expect(hookFile!.content).toContain("// Prompt hook for Write|Edit")
     expect(hookFile!.content).toContain("// Agent hook for Write|Edit: security-sentinel")
 
-    // PreToolUse (tool.execute.before) handlers are wrapped in try-catch
-    // to prevent hook failures from crashing parallel tool call batches (#85)
+    // PreToolUse (tool.execute.before) 处理器被包裹在 try-catch 中，
+    // 以防止 hook 失败导致并行工具调用批次崩溃 (#85)
     const beforeIdx = hookFile!.content.indexOf('"tool.execute.before"')
     const afterIdx = hookFile!.content.indexOf('"tool.execute.after"')
     const beforeBlock = hookFile!.content.slice(beforeIdx, afterIdx)
     expect(beforeBlock).toContain("try {")
     expect(beforeBlock).toContain("} catch (err) {")
 
-    // PostToolUse (tool.execute.after) handlers are NOT wrapped in try-catch
+    // PostToolUse (tool.execute.after) 处理器不包裹 try-catch
     const afterBlock = hookFile!.content.slice(afterIdx, hookFile!.content.indexOf('"session.created"'))
     expect(afterBlock).not.toContain("try {")
   })
 
-  test("converts MCP servers", async () => {
+  test("转换 MCP 服务器", async () => {
     const plugin = await loadClaudePlugin(fixtureRoot)
     const bundle = convertClaudeToOpenCode(plugin, {
       agentMode: "subagent",
@@ -254,7 +254,7 @@ describe("convertClaudeToOpenCode", () => {
     })
   })
 
-  test("permission modes set expected keys", async () => {
+  test("权限模式设置预期的键", async () => {
     const plugin = await loadClaudePlugin(fixtureRoot)
     const noneBundle = convertClaudeToOpenCode(plugin, {
       agentMode: "subagent",
@@ -286,7 +286,7 @@ describe("convertClaudeToOpenCode", () => {
     })
   })
 
-  test("supports primary agent mode", async () => {
+  test("支持 primary 智能体模式", async () => {
     const plugin = await loadClaudePlugin(fixtureRoot)
     const bundle = convertClaudeToOpenCode(plugin, {
       agentMode: "primary",
@@ -299,7 +299,7 @@ describe("convertClaudeToOpenCode", () => {
     expect(parsed.data.mode).toBe("primary")
   })
 
-  test("excludes commands with disable-model-invocation from commandFiles", async () => {
+  test("将带有 disable-model-invocation 的命令从 commandFiles 中排除", async () => {
     const plugin = await loadClaudePlugin(fixtureRoot)
     const bundle = convertClaudeToOpenCode(plugin, {
       agentMode: "subagent",
@@ -307,14 +307,14 @@ describe("convertClaudeToOpenCode", () => {
       permissions: "none",
     })
 
-    // deploy-docs has disable-model-invocation: true, should be excluded
+    // deploy-docs 设置了 disable-model-invocation: true，应被排除
     expect(bundle.commandFiles.find((f) => f.name === "deploy-docs")).toBeUndefined()
 
-    // Normal commands should still be present
+    // 普通命令应仍然保留
     expect(bundle.commandFiles.find((f) => f.name === "workflows:review")).toBeDefined()
   })
 
-  test("rewrites .claude/ paths to .opencode/ in command bodies", () => {
+  test("在命令正文中将 .claude/ 路径重写为 .opencode/", () => {
     const plugin: ClaudePlugin = {
       root: "/tmp/plugin",
       manifest: { name: "fixture", version: "1.0.0" },
@@ -343,18 +343,18 @@ Run \`/compound-engineering-setup\` to create a settings file.`,
     const commandFile = bundle.commandFiles.find((f) => f.name === "review")
     expect(commandFile).toBeDefined()
 
-    // Tool-agnostic path in project root — no rewriting needed
+    // 项目根目录中与工具无关的路径 —— 无需重写
     expect(commandFile!.content).toContain("compound-engineering.local.md")
   })
 
-  test("rewrites .claude/ paths in agent bodies", () => {
+  test("在智能体正文中重写 .claude/ 路径", () => {
     const plugin: ClaudePlugin = {
       root: "/tmp/plugin",
       manifest: { name: "fixture", version: "1.0.0" },
       agents: [
         {
           name: "test-agent",
-          description: "Test agent",
+          description: "测试智能体",
           body: "Read `compound-engineering.local.md` for config.",
           sourcePath: "/tmp/plugin/agents/test-agent.md",
         },
@@ -371,11 +371,11 @@ Run \`/compound-engineering-setup\` to create a settings file.`,
 
     const agentFile = bundle.agents.find((a) => a.name === "test-agent")
     expect(agentFile).toBeDefined()
-    // Tool-agnostic path in project root — no rewriting needed
+    // 项目根目录中与工具无关的路径 —— 无需重写
     expect(agentFile!.content).toContain("compound-engineering.local.md")
   })
 
-  test("command .md files include description in frontmatter", () => {
+  test("命令 .md 文件在 frontmatter 中包含 description", () => {
     const plugin: ClaudePlugin = {
       root: "/tmp/plugin",
       manifest: { name: "fixture", version: "1.0.0" },
@@ -383,7 +383,7 @@ Run \`/compound-engineering-setup\` to create a settings file.`,
       commands: [
         {
           name: "test-cmd",
-          description: "Test description",
+          description: "测试描述",
           body: "Do the thing",
           sourcePath: "/tmp/plugin/commands/test-cmd.md",
         },
@@ -400,18 +400,18 @@ Run \`/compound-engineering-setup\` to create a settings file.`,
     const commandFile = bundle.commandFiles.find((f) => f.name === "test-cmd")
     expect(commandFile).toBeDefined()
     const parsed = parseFrontmatter(commandFile!.content)
-    expect(parsed.data.description).toBe("Test description")
+    expect(parsed.data.description).toBe("测试描述")
     expect(parsed.body).toContain("Do the thing")
   })
 })
 
 describe("transformSkillContentForOpenCode", () => {
-  test("rewrites 3-segment FQ agent names to flat names", () => {
+  test("将三段式完全限定智能体名称重写为扁平名称", () => {
     const input = "- `compound-engineering:document-review:coherence-reviewer`"
     expect(transformSkillContentForOpenCode(input)).toBe("- `coherence-reviewer`")
   })
 
-  test("rewrites multiple FQ agent refs in one block", () => {
+  test("在一个块中重写多个完全限定智能体引用", () => {
     const input = [
       "- `compound-engineering:document-review:coherence-reviewer`",
       "- `compound-engineering:document-review:feasibility-reviewer`",
@@ -424,30 +424,30 @@ describe("transformSkillContentForOpenCode", () => {
     expect(result).not.toContain("compound-engineering:")
   })
 
-  test("preserves 2-segment skill references", () => {
+  test("保留两段式 skill 引用", () => {
     const input = 'load the `compound-engineering:document-review` skill'
-    // 2-segment refs are skill names, not agent names — left unchanged
+    // 两段式引用是 skill 名称，不是智能体名称 —— 保持不变
     expect(transformSkillContentForOpenCode(input)).toBe(input)
   })
 
-  test("rewrites .claude/ paths to .opencode/", () => {
+  test("将 .claude/ 路径重写为 .opencode/", () => {
     const input = "Read `.claude/config.json`"
     expect(transformSkillContentForOpenCode(input)).toBe("Read `.opencode/config.json`")
   })
 
-  test("rewrites ~/. claude/ paths to ~/.config/opencode/", () => {
+  test("将 ~/.claude/ 路径重写为 ~/.config/opencode/", () => {
     const input = "Look in `~/.claude/plugins/`"
     expect(transformSkillContentForOpenCode(input)).toBe("Look in `~/.config/opencode/plugins/`")
   })
 
-  test("handles FQ names in JSON-like contexts", () => {
+  test("在类 JSON 上下文中处理完全限定名称", () => {
     const input = '  subagent_type: "compound-engineering:review:security-sentinel",'
     expect(transformSkillContentForOpenCode(input)).toBe(
       '  subagent_type: "security-sentinel",'
     )
   })
 
-  test("does not match URLs or non-agent colon patterns", () => {
+  test("不匹配 URL 或非智能体的冒号模式", () => {
     const cases = [
       "Visit https://example.com/path",
       "Use http://localhost:8080/api",
@@ -460,29 +460,29 @@ describe("transformSkillContentForOpenCode", () => {
     }
   })
 
-  test("rewrites FQ names from any plugin namespace", () => {
+  test("重写来自任意插件命名空间的完全限定名称", () => {
     const input = "- `other-plugin:category:my-agent`"
     expect(transformSkillContentForOpenCode(input)).toBe("- `my-agent`")
   })
 
-  test("preserves bare agent names (no namespace)", () => {
+  test("保留裸智能体名称（无命名空间）", () => {
     const input = "Use `coherence-reviewer` for review."
     expect(transformSkillContentForOpenCode(input)).toBe(input)
   })
 
-  test("preserves 2-segment plugin:agent names (no category)", () => {
+  test("保留两段式 plugin:agent 名称（无类别）", () => {
     const input = "Spawn `compound-engineering:coherence-reviewer` as subagent."
-    // 2-segment names could be skill refs or flat agent refs — not rewritten
+    // 两段式名称可能是 skill 引用或扁平智能体引用 —— 不重写
     expect(transformSkillContentForOpenCode(input)).toBe(input)
   })
 
-  test("does not partially rewrite 4-segment colon patterns", () => {
+  test("不会部分重写四段式冒号模式", () => {
     const input = "`a:b:c:d`"
-    // Without the lookahead, this would become `c:d` — a broken partial rewrite
+    // 如果没有前瞻断言，这会被错误地重写成 `c:d`
     expect(transformSkillContentForOpenCode(input)).toBe(input)
   })
 
-  test("preserves 3-segment slash commands", () => {
+  test("保留三段式斜杠命令", () => {
     const cases = [
       "Run `/team:ops:deploy` to deploy.",
       "Use /compound-engineering:review:check after changes.",

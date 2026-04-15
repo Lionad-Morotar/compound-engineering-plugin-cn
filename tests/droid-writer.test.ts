@@ -15,7 +15,7 @@ async function exists(filePath: string): Promise<boolean> {
 }
 
 describe("writeDroidBundle", () => {
-  test("writes commands, droids, and skills", async () => {
+  test("写入命令、droid 和 skill", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "droid-test-"))
     const bundle: DroidBundle = {
       commands: [{ name: "plan", content: "Plan command content" }],
@@ -47,7 +47,7 @@ describe("writeDroidBundle", () => {
     expect(droidContent).toContain("Droid content")
   })
 
-  test("transforms Task calls in copied SKILL.md files", async () => {
+  test("在复制的 SKILL.md 文件中转换 Task 调用", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "droid-skill-transform-"))
     const sourceSkillDir = path.join(tempRoot, "source-skill")
     await fs.mkdir(sourceSkillDir, { recursive: true })
@@ -85,7 +85,7 @@ Run these research agents:
     expect(installedSkill).not.toContain("Task compound-engineering:")
   })
 
-  test("writes directly into a .factory output root", async () => {
+  test("直接写入 .factory 输出根目录", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "droid-home-"))
     const factoryRoot = path.join(tempRoot, ".factory")
     const bundle: DroidBundle = {
@@ -98,11 +98,11 @@ Run these research agents:
 
     expect(await exists(path.join(factoryRoot, "commands", "plan.md"))).toBe(true)
     expect(await exists(path.join(factoryRoot, "droids", "reviewer.md"))).toBe(true)
-    // Should not double-nest under .factory/.factory
+    // 不应在 .factory/.factory 下双重嵌套
     expect(await exists(path.join(factoryRoot, ".factory"))).toBe(false)
   })
 
-  test("handles empty bundles gracefully", async () => {
+  test("优雅地处理空 bundle", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "droid-empty-"))
     const bundle: DroidBundle = {
       commands: [],
@@ -112,11 +112,11 @@ Run these research agents:
 
     await writeDroidBundle(tempRoot, bundle)
 
-    // Root should exist but no subdirectories created
+    // 根目录应存在，但不创建子目录
     expect(await exists(tempRoot)).toBe(true)
   })
 
-  test("writes multiple commands as separate files", async () => {
+  test("将多个命令写入为单独的文件", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "droid-multi-"))
     const factoryRoot = path.join(tempRoot, ".factory")
     const bundle: DroidBundle = {

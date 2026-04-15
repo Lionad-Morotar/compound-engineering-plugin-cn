@@ -1,129 +1,129 @@
 ---
 name: triage-prs
-description: Triage all open PRs with parallel agents, label, group, and review one-by-one
-argument-hint: "[optional: repo owner/name or GitHub PRs URL]"
+description: 使用并行智能体对所有打开的 PR 进行分类、打标签、分组，并逐一审查
+argument-hint: "[可选: 仓库 owner/name 或 GitHub PRs URL]"
 disable-model-invocation: true
 allowed-tools: Bash(gh *), Bash(git log *)
 ---
 
-# Triage Open Pull Requests
+# 分类打开的 Pull Request
 
-Review, label, and act on all open PRs for a repository using parallel review agents. Produces a grouped triage report, applies labels, cross-references with issues, and walks through each PR for merge/comment decisions.
+使用并行审查智能体对仓库中所有打开的 PR 进行审查、打标签并采取行动。生成分类报告、应用标签、与 issue 交叉引用，并逐个 walkthrough 每个 PR 以决定合并或评论。
 
-## Step 0: Detect Repository
+## 第 0 步：检测仓库
 
-Detect repo context:
-- Current repo: !`gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null || echo "no repo detected"`
-- Current branch: !`git branch --show-current 2>/dev/null`
+检测仓库上下文：
+- 当前仓库: !`gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null || echo "no repo detected"`
+- 当前分支: !`git branch --show-current 2>/dev/null`
 
-If `$ARGUMENTS` contains a GitHub URL or `owner/repo`, use that instead. Confirm the repo with the user if ambiguous.
+如果 `$ARGUMENTS` 包含 GitHub URL 或 `owner/repo`，则使用该值。如果存在歧义，请与用户确认仓库。
 
-## Step 1: Gather Context (Parallel)
+## 第 1 步：并行收集上下文
 
-Run these in parallel:
+并行运行以下命令：
 
-1. **List all open PRs:**
+1. **列出所有打开的 PR：**
    ```bash
    gh pr list --repo OWNER/REPO --state open --limit 50
    ```
 
-2. **List all open issues:**
+2. **列出所有打开的 issue：**
    ```bash
    gh issue list --repo OWNER/REPO --state open --limit 50
    ```
 
-3. **List existing labels:**
+3. **列出已有标签：**
    ```bash
    gh label list --repo OWNER/REPO --limit 50
    ```
 
-4. **Check recent merges** (to detect duplicate/superseded PRs):
+4. **检查最近的合并**（以检测重复/被取代的 PR）：
    ```bash
    git log --oneline -20 main
    ```
 
-## Step 2: Batch PRs by Theme
+## 第 2 步：按主题批量分组
 
-Group PRs into review batches of 4-6 based on apparent type:
+根据明显类型将 PR 分成 4-6 个审查批次：
 
-- **Bug fixes** - titles with `fix`, `bug`, error descriptions
-- **Features** - titles with `feat`, `add`, new functionality
-- **Documentation** - titles with `docs`, `readme`, terminology
-- **Configuration/Setup** - titles with `config`, `setup`, `install`
-- **Stale/Old** - PRs older than 30 days
+- **Bug 修复** - 标题包含 `fix`、`bug`、错误描述
+- **功能特性** - 标题包含 `feat`、`add`、新功能
+- **文档** - 标题包含 `docs`、`readme`、术语
+- **配置/设置** - 标题包含 `config`、`setup`、`install`
+- **陈旧/老旧** - 超过 30 天的 PR
 
-## Step 3: Parallel Review (Team of Agents)
+## 第 3 步：并行审查（智能体团队）
 
-Spawn one review agent per batch using the Task tool. Each agent should:
+每个批次使用 Task 工具派生一个审查智能体。每个智能体应：
 
-For each PR in their batch:
-1. Run `gh pr view --repo OWNER/REPO <number> --json title,body,files,additions,deletions,author,createdAt`
-2. Run `gh pr diff --repo OWNER/REPO <number>` (pipe to `head -200` for large diffs)
-3. Determine:
-   - **Description:** 1-2 sentence summary of the change
-   - **Label:** Which existing repo label fits best
-   - **Action:** merge / request changes / close / needs discussion
-   - **Related PRs:** Any PRs in this or other batches that touch the same files or feature
-   - **Quality notes:** Code quality, test coverage, staleness concerns
+对其批次中的每个 PR：
+1. 运行 `gh pr view --repo OWNER/REPO <number> --json title,body,files,additions,deletions,author,createdAt`
+2. 运行 `gh pr diff --repo OWNER/REPO <number>`（大 diff 可管道到 `head -200`）
+3. 判断：
+   - **描述：** 1-2 句话的变更摘要
+   - **标签：** 哪个已有仓库标签最合适
+   - **行动：** 合并 / 请求修改 / 关闭 / 需要讨论
+   - **相关 PR：** 本批次或其他批次中触及相同文件或功能的 PR
+   - **质量备注：** 代码质量、测试覆盖、陈旧度问题
 
-Instruct each agent to:
-- Flag PRs that touch the same files (potential merge conflicts)
-- Flag PRs that duplicate recently merged work
-- Flag PRs that are part of a group solving the same problem differently
-- Report findings as a markdown table
-- Send findings back via message when done
+指示每个智能体：
+- 标记触及相同文件的 PR（潜在合并冲突）
+- 标记重复最近合并工作的 PR
+- 标记属于同一组但以不同方式解决问题的 PR
+- 以 markdown 表格报告结果
+- 完成后通过消息发送结果
 
-## Step 4: Cross-Reference Issues
+## 第 4 步：交叉引用 Issue
 
-After all agents report, match issues to PRs:
+所有智能体报告完毕后，将 issue 与 PR 匹配：
 
-- Check if any PR title/body mentions `Fixes #X` or `Closes #X`
-- Check if any issue title matches a PR's topic
-- Look for duplicate issues (same bug reported twice)
+- 检查是否有 PR 标题/正文提到 `Fixes #X` 或 `Closes #X`
+- 检查是否有 issue 标题与 PR 主题匹配
+- 查找重复 issue（同一 bug 被报告两次）
 
-Build a mapping table:
+构建映射表：
 ```
-| Issue | PR | Relationship |
-|-------|-----|--------------|
-| #158  | #159 | PR fixes issue |
+| Issue | PR  | Relationship      |
+|-------|-----|-------------------|
+| #158  | #159| PR fixes issue    |
 ```
 
-## Step 5: Identify Themes
+## 第 5 步：识别主题
 
-Group all issues into themes (3-6 themes):
-- Count issues per theme
-- Note which themes have PRs addressing them and which don't
-- Flag themes with competing/overlapping PRs
+将所有 issue 分组为 3-6 个主题：
+- 统计每个主题的 issue 数量
+- 记录哪些主题已有 PR 处理，哪些没有
+- 标记有竞争/重叠 PR 的主题
 
-## Step 6: Compile Triage Report
+## 第 6 步：汇编分类报告
 
-Present a single report with:
+呈现一份统一报告，包含：
 
-1. **Summary stats:** X open PRs, Y open issues, Z themes
-2. **PR groups** with recommended actions:
-   - Group name and related PRs
-   - Per-PR: #, title, author, description, label, action
-3. **Issue-to-PR mapping**
-4. **Themes across issues**
-5. **Suggested cleanup:** spam issues, duplicates, stale items
+1. **汇总统计：** X 个打开 PR，Y 个打开 issue，Z 个主题
+2. **PR 分组**及推荐行动：
+   - 组名及相关 PR
+   - 每个 PR：编号、标题、作者、描述、标签、行动
+3. **Issue 到 PR 的映射**
+4. **跨 issue 的主题**
+5. **建议清理项：** 垃圾 issue、重复项、陈旧项
 
-## Step 7: Apply Labels
+## 第 7 步：应用标签
 
-After presenting the report, ask user:
+报告呈现后，询问用户：
 
-> "Apply these labels to all PRs on GitHub?"
+> "是否将这些标签应用到 GitHub 上所有 PR？"
 
-If yes, run `gh pr edit --repo OWNER/REPO <number> --add-label "<label>"` for each PR.
+如果同意，对每个 PR 运行 `gh pr edit --repo OWNER/REPO <number> --add-label "<label>"`。
 
-## Step 8: One-by-One Review
+## 第 8 步：逐一审查
 
-Use **AskUserQuestion** to ask:
+使用 **AskUserQuestion** 询问：
 
-> "Ready to walk through PRs one-by-one for merge/comment decisions?"
+> "是否逐个 walkthrough PR 以决定合并/评论？"
 
-Then for each PR, ordered by priority (bug fixes first, then docs, then features, then stale):
+然后按优先级顺序处理每个 PR（先 bug 修复，再文档，再功能，最后陈旧）：
 
-### Show the PR:
+### 展示 PR：
 
 ```
 ### PR #<number> - <title>
@@ -136,58 +136,58 @@ Fixes: <linked issues if any>
 Related: <related PRs if any>
 ```
 
-Show the diff (trimmed to key changes if large).
+展示 diff（如较大则裁剪为关键变更）。
 
-### Ask for decision:
+### 请求决策：
 
-Use **AskUserQuestion**:
-- **Merge** - Merge this PR now
-- **Comment & skip** - Leave a comment explaining why not merging, keep open
-- **Close** - Close with a comment
-- **Skip** - Move to next without action
+使用 **AskUserQuestion**：
+- **Merge** - 立即合并此 PR
+- **Comment & skip** - 留下评论说明不合并的原因，保持打开
+- **Close** - 关闭并附评论
+- **Skip** - 不采取行动，进入下一个
 
-### Execute decision:
+### 执行决策：
 
-- **Merge:** `gh pr merge --repo OWNER/REPO <number> --squash`
-  - If PR fixes an issue, close the issue too
-- **Comment & skip:** `gh pr comment --repo OWNER/REPO <number> --body "<comment>"`
-  - Ask user what to say, or generate a grateful + specific comment
-- **Close:** `gh pr close --repo OWNER/REPO <number> --comment "<reason>"`
-- **Skip:** Move on
+- **Merge：** `gh pr merge --repo OWNER/REPO <number> --squash`
+  - 如果 PR 修复了 issue，也关闭该 issue
+- **Comment & skip：** `gh pr comment --repo OWNER/REPO <number> --body "<comment>"`
+  - 询问用户要说什么，或生成一条具体且礼貌的评论
+- **Close：** `gh pr close --repo OWNER/REPO <number> --comment "<reason>"`
+- **Skip：** 继续下一个
 
-## Step 9: Post-Merge Cleanup
+## 第 9 步：合并后清理
 
-After all PRs are reviewed:
+所有 PR 审查完毕后：
 
-1. **Close resolved issues** that were fixed by merged PRs
-2. **Close spam/off-topic issues** (confirm with user first)
-3. **Summary of actions taken:**
+1. **关闭已被合并 PR 修复的 issue**
+2. **关闭垃圾/离题 issue**（先与用户确认）
+3. **行动摘要：**
    ```
-   ## Triage Complete
+   ## 分类完成
 
-   Merged: X PRs
-   Commented: Y PRs
-   Closed: Z PRs
-   Skipped: W PRs
+   已合并: X 个 PR
+   已评论: Y 个 PR
+   已关闭: Z 个 PR
+   已跳过: W 个 PR
 
-   Issues closed: A
-   Labels applied: B
+   已关闭 issue: A
+   已应用标签: B
    ```
 
-## Step 10: Post-Triage Options
+## 第 10 步：分类后选项
 
-Use **AskUserQuestion**:
+使用 **AskUserQuestion**：
 
-1. **Run `/release-docs`** - Update documentation site if components changed
-2. **Run `/changelog`** - Generate changelog for merged PRs
-3. **Commit any local changes** - If version bumps needed
-4. **Done** - Wrap up
+1. **运行 `/release-docs`** - 如果组件有变更，更新文档站点
+2. **运行 `/changelog`** - 为已合并的 PR 生成变更日志
+3. **提交任何本地变更** - 如果需要版本 bump
+4. **完成** - 结束
 
-## Important Notes
+## 重要说明
 
-- **DO NOT merge without user approval** for each PR
-- **DO NOT force push or destructive actions**
-- Comments on declined PRs should be grateful and constructive
-- When PRs conflict with each other, note this and suggest merge order
-- When multiple PRs solve the same problem differently, flag for user to pick one
-- Use Haiku model for review agents to save cost (they're doing read-only analysis)
+- **未经用户批准，请勿合并任何 PR**
+- **请勿进行 force push 或破坏性操作**
+- 对拒绝的 PR 的评论应礼貌且具有建设性
+- 当 PR 彼此冲突时，记录此情况并建议合并顺序
+- 当多个 PR 以不同方式解决同一问题时，标记出来供用户选择
+- 审查智能体使用 Haiku 模型以节省成本（它们只进行只读分析）

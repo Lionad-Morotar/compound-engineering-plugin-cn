@@ -42,7 +42,7 @@ const fixturePlugin: ClaudePlugin = {
 }
 
 describe("convertClaudeToGemini", () => {
-  test("converts agents to skills with SKILL.md frontmatter", () => {
+  test("将智能体转换为带 SKILL.md frontmatter 的 skill", () => {
     const bundle = convertClaudeToGemini(fixturePlugin, {
       agentMode: "subagent",
       inferTemperature: false,
@@ -57,7 +57,7 @@ describe("convertClaudeToGemini", () => {
     expect(parsed.body).toContain("Focus on vulnerabilities.")
   })
 
-  test("agent with capabilities prepended to body", () => {
+  test("智能体的 capabilities 被前置到 body", () => {
     const bundle = convertClaudeToGemini(fixturePlugin, {
       agentMode: "subagent",
       inferTemperature: false,
@@ -67,12 +67,12 @@ describe("convertClaudeToGemini", () => {
     const skill = bundle.generatedSkills.find((s) => s.name === "security-reviewer")
     expect(skill).toBeDefined()
     const parsed = parseFrontmatter(skill!.content)
-    expect(parsed.body).toContain("## Capabilities")
+    expect(parsed.body).toContain("## 能力")
     expect(parsed.body).toContain("- Threat modeling")
     expect(parsed.body).toContain("- OWASP")
   })
 
-  test("agent with empty description gets default description", () => {
+  test("描述为空的智能体获得默认描述", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -96,7 +96,7 @@ describe("convertClaudeToGemini", () => {
     expect(parsed.data.description).toBe("Use this skill for my-agent tasks")
   })
 
-  test("agent model field silently dropped", () => {
+  test("智能体的 model 字段被静默丢弃", () => {
     const bundle = convertClaudeToGemini(fixturePlugin, {
       agentMode: "subagent",
       inferTemperature: false,
@@ -108,7 +108,7 @@ describe("convertClaudeToGemini", () => {
     expect(parsed.data.model).toBeUndefined()
   })
 
-  test("agent with empty body gets default body text", () => {
+  test("body 为空的智能体获得默认 body 文本", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -130,10 +130,10 @@ describe("convertClaudeToGemini", () => {
     })
 
     const parsed = parseFrontmatter(bundle.generatedSkills[0].content)
-    expect(parsed.body).toContain("Instructions converted from the Empty Agent agent.")
+    expect(parsed.body).toContain("从 Empty Agent 智能体转换而来的指令。")
   })
 
-  test("converts commands to TOML with prompt and description", () => {
+  test("将命令转换为包含 prompt 和 description 的 TOML", () => {
     const bundle = convertClaudeToGemini(fixturePlugin, {
       agentMode: "subagent",
       inferTemperature: false,
@@ -148,7 +148,7 @@ describe("convertClaudeToGemini", () => {
     expect(command.content).toContain("Plan the work.")
   })
 
-  test("namespaced command creates correct path", () => {
+  test("命名空间命令创建正确的路径", () => {
     const bundle = convertClaudeToGemini(fixturePlugin, {
       agentMode: "subagent",
       inferTemperature: false,
@@ -159,7 +159,7 @@ describe("convertClaudeToGemini", () => {
     expect(command).toBeDefined()
   })
 
-  test("command with argument-hint gets {{args}} placeholder", () => {
+  test("带 argument-hint 的命令获得 {{args}} 占位符", () => {
     const bundle = convertClaudeToGemini(fixturePlugin, {
       agentMode: "subagent",
       inferTemperature: false,
@@ -170,7 +170,7 @@ describe("convertClaudeToGemini", () => {
     expect(command.content).toContain("{{args}}")
   })
 
-  test("command with disable-model-invocation is still included", () => {
+  test("disable-model-invocation 的命令仍然被包含", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -192,12 +192,12 @@ describe("convertClaudeToGemini", () => {
       permissions: "none",
     })
 
-    // Gemini TOML commands are prompts, not code — always include
+    // Gemini TOML 命令是提示词，不是代码——始终包含
     expect(bundle.commands).toHaveLength(1)
     expect(bundle.commands[0].name).toBe("disabled-command")
   })
 
-  test("command allowedTools silently dropped", () => {
+  test("命令的 allowedTools 被静默丢弃", () => {
     const bundle = convertClaudeToGemini(fixturePlugin, {
       agentMode: "subagent",
       inferTemperature: false,
@@ -209,7 +209,7 @@ describe("convertClaudeToGemini", () => {
     expect(command.content).not.toContain("Read")
   })
 
-  test("skills pass through as directory references", () => {
+  test("skill 作为目录引用透传", () => {
     const bundle = convertClaudeToGemini(fixturePlugin, {
       agentMode: "subagent",
       inferTemperature: false,
@@ -221,7 +221,7 @@ describe("convertClaudeToGemini", () => {
     expect(bundle.skillDirs[0].sourceDir).toBe("/tmp/plugin/skills/existing-skill")
   })
 
-  test("MCP servers convert to settings.json-compatible config", () => {
+  test("MCP 服务器转换为 settings.json 兼容的配置", () => {
     const bundle = convertClaudeToGemini(fixturePlugin, {
       agentMode: "subagent",
       inferTemperature: false,
@@ -232,7 +232,7 @@ describe("convertClaudeToGemini", () => {
     expect(bundle.mcpServers?.local?.args).toEqual(["hello"])
   })
 
-  test("plugin with zero agents produces empty generatedSkills", () => {
+  test("零智能体插件产生空的 generatedSkills", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [],
@@ -249,7 +249,7 @@ describe("convertClaudeToGemini", () => {
     expect(bundle.generatedSkills).toHaveLength(0)
   })
 
-  test("plugin with only skills works correctly", () => {
+  test("仅包含 skill 的插件正常工作", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [],
@@ -267,7 +267,7 @@ describe("convertClaudeToGemini", () => {
     expect(bundle.commands).toHaveLength(0)
   })
 
-  test("agent name colliding with skill name gets deduplicated", () => {
+  test("与 skill 名称冲突的智能体名称会被去重", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       skills: [{ name: "security-reviewer", description: "Existing skill", sourceDir: "/tmp/skill", skillPath: "/tmp/skill/SKILL.md" }],
@@ -281,12 +281,12 @@ describe("convertClaudeToGemini", () => {
       permissions: "none",
     })
 
-    // Agent should be deduplicated since skill already has "security-reviewer"
+    // 由于 skill 已存在 "security-reviewer"，智能体应被去重
     expect(bundle.generatedSkills[0].name).toBe("security-reviewer-2")
     expect(bundle.skillDirs[0].name).toBe("security-reviewer")
   })
 
-  test("hooks present emits console.warn", () => {
+  test("存在 hooks 时触发 console.warn", () => {
     const warnings: string[] = []
     const originalWarn = console.warn
     console.warn = (msg: string) => warnings.push(msg)
@@ -311,19 +311,19 @@ describe("convertClaudeToGemini", () => {
 })
 
 describe("transformContentForGemini", () => {
-  test("transforms .claude/ paths to .gemini/", () => {
+  test("将 .claude/ 路径转换为 .gemini/", () => {
     const result = transformContentForGemini("Read .claude/settings.json for config.")
     expect(result).toContain(".gemini/settings.json")
     expect(result).not.toContain(".claude/")
   })
 
-  test("transforms ~/.claude/ paths to ~/.gemini/", () => {
+  test("将 ~/.claude/ 路径转换为 ~/.gemini/", () => {
     const result = transformContentForGemini("Check ~/.claude/config for settings.")
     expect(result).toContain("~/.gemini/config")
     expect(result).not.toContain("~/.claude/")
   })
 
-  test("transforms Task agent(args) to natural language skill reference", () => {
+  test("将 Task agent(args) 转换为自然语言 skill 引用", () => {
     const input = `Run these:
 
 - Task repo-research-analyst(feature_description)
@@ -332,34 +332,34 @@ describe("transformContentForGemini", () => {
 Task best-practices-researcher(topic)`
 
     const result = transformContentForGemini(input)
-    expect(result).toContain("Use the repo-research-analyst skill to: feature_description")
-    expect(result).toContain("Use the learnings-researcher skill to: feature_description")
+    expect(result).toContain("使用 repo-research-analyst skill 来: feature_description")
+    expect(result).toContain("使用 learnings-researcher skill 来: feature_description")
     expect(result).toContain("Use the best-practices-researcher skill to: topic")
     expect(result).not.toContain("Task repo-research-analyst")
   })
 
-  test("transforms namespaced Task agent calls using final segment", () => {
+  test("使用最后一段转换命名空间的 Task agent 调用", () => {
     const input = `Run agents:
 
 - Task compound-engineering:research:repo-research-analyst(feature_description)
 - Task compound-engineering:review:security-reviewer(code_diff)`
 
     const result = transformContentForGemini(input)
-    expect(result).toContain("Use the repo-research-analyst skill to: feature_description")
-    expect(result).toContain("Use the security-reviewer skill to: code_diff")
+    expect(result).toContain("使用 repo-research-analyst skill 来: feature_description")
+    expect(result).toContain("使用 security-reviewer skill 来: code_diff")
     expect(result).not.toContain("compound-engineering:")
   })
 
-  test("transforms zero-argument Task calls", () => {
+  test("转换零参数 Task 调用", () => {
     const input = `- Task compound-engineering:review:code-simplicity-reviewer()`
 
     const result = transformContentForGemini(input)
-    expect(result).toContain("Use the code-simplicity-reviewer skill")
+    expect(result).toContain("使用 code-simplicity-reviewer skill")
     expect(result).not.toContain("compound-engineering:")
     expect(result).not.toContain("skill to:")
   })
 
-  test("transforms @agent references to skill references", () => {
+  test("将 @agent 引用转换为 skill 引用", () => {
     const result = transformContentForGemini("Ask @security-sentinel for a review.")
     expect(result).toContain("the security-sentinel skill")
     expect(result).not.toContain("@security-sentinel")
@@ -367,7 +367,7 @@ Task best-practices-researcher(topic)`
 })
 
 describe("toToml", () => {
-  test("produces valid TOML with description and prompt", () => {
+  test("生成包含 description 和 prompt 的有效 TOML", () => {
     const result = toToml("A description", "The prompt content")
     expect(result).toContain('description = "A description"')
     expect(result).toContain('prompt = """')
@@ -375,20 +375,20 @@ describe("toToml", () => {
     expect(result).toContain('"""')
   })
 
-  test("escapes quotes in description", () => {
+  test("转义 description 中的引号", () => {
     const result = toToml('Say "hello"', "Prompt")
     expect(result).toContain('description = "Say \\"hello\\""')
   })
 
-  test("escapes triple quotes in prompt", () => {
+  test("转义 prompt 中的三引号", () => {
     const result = toToml("A command", 'Content with """ inside it')
-    // Should not contain an unescaped """ that would close the TOML multi-line string prematurely
-    // The prompt section should have the escaped version
+    // 不应包含未转义的 """，否则会提前关闭 TOML 多行字符串
+    // prompt 部分应包含转义后的版本
     expect(result).toContain('description = "A command"')
     expect(result).toContain('prompt = """')
-    // The inner """ should be escaped
-    expect(result).not.toMatch(/""".*""".*"""/s) // Should not have 3 separate triple-quote sequences (open, content, close would make 3)
-    // Verify it contains the escaped form
+    // 内部 """ 应被转义
+    expect(result).not.toMatch(/""".*""".*"""/s) // 不应有 3 个独立的三引号序列（open、content、close 会构成 3 个）
+    // 验证包含转义形式
     expect(result).toContain('\\"\\"\\"')
   })
 })

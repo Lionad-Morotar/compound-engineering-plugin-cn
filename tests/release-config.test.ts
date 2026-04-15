@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { validateReleasePleaseConfig } from "../src/release/config"
 
-describe("release-please config validation", () => {
-  test("rejects upward-relative changelog paths", () => {
+describe("release-please 配置校验", () => {
+  test("拒绝向上相对路径的变更日志", () => {
     const errors = validateReleasePleaseConfig({
       packages: {
         ".": {
@@ -15,11 +15,11 @@ describe("release-please config validation", () => {
     })
 
     expect(errors).toHaveLength(1)
-    expect(errors[0]).toContain('Package "plugins/compound-engineering"')
+    expect(errors[0]).toContain('包 "plugins/compound-engineering"')
     expect(errors[0]).toContain("../../CHANGELOG.md")
   })
 
-  test("allows package-local changelog paths and skipped changelogs", () => {
+  test("允许包本地变更日志路径和跳过变更日志", () => {
     const errors = validateReleasePleaseConfig({
       packages: {
         ".": {

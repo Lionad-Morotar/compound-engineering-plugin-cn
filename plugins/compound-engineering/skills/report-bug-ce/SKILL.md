@@ -1,157 +1,157 @@
 ---
 name: report-bug-ce
-description: Report a bug in the compound-engineering plugin
-argument-hint: "[optional: brief description of the bug]"
+description: 报告 compound-engineering 插件中的 bug
+argument-hint: "[可选：bug 的简要描述]"
 disable-model-invocation: true
 ---
 
-# Report a Compound Engineering Plugin Bug
+# 报告 Compound Engineering 插件 Bug
 
-Report bugs encountered while using the compound-engineering plugin. This skill gathers structured information and creates a GitHub issue for the maintainer.
+报告使用 compound-engineering 插件时遇到的 bug。本 skill 收集结构化信息，并为维护者创建 GitHub issue。
 
-## Step 1: Gather Bug Information
+## 步骤 1：收集 Bug 信息
 
-Ask the user the following questions (using the platform's blocking question tool — e.g., `AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini — or present numbered options and wait for a reply):
+向用户询问以下问题（使用平台的阻塞式提问工具——例如 Claude Code 中的 `AskUserQuestion`、Codex 中的 `request_user_input`、Gemini 中的 `ask_user`——或列出编号选项并等待回复）：
 
-**Question 1: Bug Category**
-- What type of issue are you experiencing?
-- Options: Agent not working, Command not working, Skill not working, MCP server issue, Installation problem, Other
+**问题 1：Bug 类别**
+- 你遇到了什么类型的问题？
+- 选项：智能体无法工作、命令无法工作、skill 无法工作、MCP 服务器问题、安装问题、其他
 
-**Question 2: Specific Component**
-- Which specific component is affected?
-- Ask for the name of the agent, command, skill, or MCP server
+**问题 2：具体组件**
+- 哪个具体组件受到影响？
+- 询问智能体、命令、skill 或 MCP 服务器的名称
 
-**Question 3: What Happened (Actual Behavior)**
-- Ask: "What happened when you used this component?"
-- Get a clear description of the actual behavior
+**问题 3：发生了什么（实际行为）**
+- 询问："使用这个组件时发生了什么？"
+- 获取对实际行为的清晰描述
 
-**Question 4: What Should Have Happened (Expected Behavior)**
-- Ask: "What did you expect to happen instead?"
-- Get a clear description of expected behavior
+**问题 4：应该发生什么（预期行为）**
+- 询问："你期望发生什么？"
+- 获取对预期行为的清晰描述
 
-**Question 5: Steps to Reproduce**
-- Ask: "What steps did you take before the bug occurred?"
-- Get reproduction steps
+**问题 5：复现步骤**
+- 询问："在 bug 发生前你执行了哪些步骤？"
+- 获取复现步骤
 
-**Question 6: Error Messages**
-- Ask: "Did you see any error messages? If so, please share them."
-- Capture any error output
+**问题 6：错误信息**
+- 询问："你是否看到了任何错误信息？如果有，请分享。"
+- 捕获任何错误输出
 
-## Step 2: Collect Environment Information
+## 步骤 2：收集环境信息
 
-Automatically gather environment details. Detect the coding agent platform and collect what is available:
+自动收集环境详情。检测编码智能体平台并收集可用信息：
 
-**OS info (all platforms):**
+**操作系统信息（所有平台）：**
 ```bash
 uname -a
 ```
 
-**Plugin version:** Read the plugin manifest or installed plugin metadata. Common locations:
+**插件版本：** 读取插件清单或已安装插件元数据。常见位置：
 - Claude Code: `~/.claude/plugins/installed_plugins.json`
-- Codex: `.codex/plugins/` or project config
-- Other platforms: check the platform's plugin registry
+- Codex: `.codex/plugins/` 或项目配置
+- 其他平台：检查平台的插件注册表
 
-**Agent CLI version:** Run the platform's version command:
+**智能体 CLI 版本：** 运行平台的版本命令：
 - Claude Code: `claude --version`
 - Codex: `codex --version`
-- Other platforms: use the appropriate CLI version flag
+- 其他平台：使用相应的 CLI 版本标志
 
-If any of these fail, note "unknown" and continue — do not block the report.
+如果任何命令失败，记录 "unknown" 并继续——不要阻塞报告。
 
-## Step 3: Format the Bug Report
+## 步骤 3：格式化 Bug 报告
 
-Create a well-structured bug report with:
+创建结构良好的 bug 报告：
 
 ```markdown
-## Bug Description
+## Bug 描述
 
-**Component:** [Type] - [Name]
-**Summary:** [Brief description from argument or collected info]
+**组件：** [类型] - [名称]
+**摘要：** [来自参数或收集信息的简要描述]
 
-## Environment
+## 环境
 
-- **Plugin Version:** [from plugin manifest/registry]
-- **Agent Platform:** [e.g., Claude Code, Codex, Copilot, Pi, Kilo]
-- **Agent Version:** [from CLI version command]
-- **OS:** [from uname]
+- **插件版本：** [来自插件清单/注册表]
+- **智能体平台：** [例如 Claude Code, Codex, Copilot, Pi, Kilo]
+- **智能体版本：** [来自 CLI 版本命令]
+- **操作系统：** [来自 uname]
 
-## What Happened
+## 实际行为
 
-[Actual behavior description]
+[实际行为描述]
 
-## Expected Behavior
+## 预期行为
 
-[Expected behavior description]
+[预期行为描述]
 
-## Steps to Reproduce
+## 复现步骤
 
-1. [Step 1]
-2. [Step 2]
-3. [Step 3]
+1. [步骤 1]
+2. [步骤 2]
+3. [步骤 3]
 
-## Error Messages
+## 错误信息
 
-[Any error output]
+[任何错误输出]
 
-## Additional Context
+## 附加上下文
 
-[Any other relevant information]
+[任何其他相关信息]
 
 ---
-*Reported via `/report-bug-ce` skill*
+*通过 `/report-bug-ce` skill 报告*
 ```
 
-## Step 4: Create GitHub Issue
+## 步骤 4：创建 GitHub Issue
 
-Use the GitHub CLI to create the issue:
+使用 GitHub CLI 创建 issue：
 
 ```bash
 gh issue create \
   --repo EveryInc/compound-engineering-plugin \
-  --title "[compound-engineering] Bug: [Brief description]" \
-  --body "[Formatted bug report from Step 3]" \
+  --title "[compound-engineering] Bug: [简要描述]" \
+  --body "[来自步骤 3 的格式化 bug 报告]" \
   --label "bug,compound-engineering"
 ```
 
-**Note:** If labels don't exist, create without labels:
+**注意：** 如果标签不存在，则不带标签创建：
 ```bash
 gh issue create \
   --repo EveryInc/compound-engineering-plugin \
-  --title "[compound-engineering] Bug: [Brief description]" \
-  --body "[Formatted bug report]"
+  --title "[compound-engineering] Bug: [简要描述]" \
+  --body "[格式化 bug 报告]"
 ```
 
-## Step 5: Confirm Submission
+## 步骤 5：确认提交
 
-After the issue is created:
-1. Display the issue URL to the user
-2. Thank them for reporting the bug
-3. Let them know the maintainer (Kieran Klaassen) will be notified
+Issue 创建后：
+1. 向用户显示 issue URL
+2. 感谢他们报告 bug
+3. 告知维护者（Kieran Klaassen）会收到通知
 
-## Output Format
+## 输出格式
 
 ```
-Bug report submitted successfully!
+Bug 报告提交成功！
 
-Issue: https://github.com/EveryInc/compound-engineering-plugin/issues/[NUMBER]
-Title: [compound-engineering] Bug: [description]
+Issue: https://github.com/EveryInc/compound-engineering-plugin/issues/[编号]
+标题: [compound-engineering] Bug: [描述]
 
-Thank you for helping improve the compound-engineering plugin!
-The maintainer will review your report and respond as soon as possible.
+感谢你帮助改进 compound-engineering 插件！
+维护者会尽快审阅你的报告并回复。
 ```
 
-## Error Handling
+## 错误处理
 
-- If `gh` CLI is not installed or not authenticated: prompt the user to install/authenticate first
-- If issue creation fails: display the formatted report so the user can manually create the issue
-- If required information is missing: re-prompt for that specific field
+- 如果 `gh` CLI 未安装或未认证：提示用户先安装/认证
+- 如果 issue 创建失败：显示格式化报告，以便用户手动创建 issue
+- 如果缺少必需信息：重新提示该特定字段
 
-## Privacy Notice
+## 隐私声明
 
-This skill does NOT collect:
-- Personal information
-- API keys or credentials
-- Private code from projects
-- File paths beyond basic OS info
+本 skill 不会收集：
+- 个人信息
+- API 密钥或凭证
+- 项目中的私有代码
+- 除基本操作系统信息之外的文件路径
 
-Only technical information about the bug is included in the report.
+报告中仅包含关于 bug 的技术信息。

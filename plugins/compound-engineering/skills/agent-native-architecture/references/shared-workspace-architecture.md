@@ -1,15 +1,15 @@
 <overview>
-Agents and users should work in the same data space, not separate sandboxes. When the agent writes a file, the user can see it. When the user edits something, the agent can read the changes. This creates transparency, enables collaboration, and eliminates the need for sync layers.
+智能体和用户应该在同一个数据空间中工作，而不是隔离的沙盒中。当智能体写入文件时，用户可以看到它。当用户编辑某些内容时，智能体可以读取更改。这创造了透明度，实现了协作，并消除了对同步层的需求。
 
-**Core principle:** The agent operates in the same filesystem as the user, not a walled garden.
+**核心原则：** 智能体在用户相同的文件系统中运行，而不是在一个封闭的花园中。
 </overview>
 
 <why_shared_workspace>
-## Why Shared Workspace?
+## 为什么使用共享工作空间？
 
-### The Sandbox Anti-Pattern
+### 沙盒反模式
 
-Many agent implementations isolate the agent:
+许多智能体实现将智能体隔离：
 
 ```
 ┌─────────────────┐     ┌─────────────────┐
@@ -21,14 +21,14 @@ Many agent implementations isolate the agent:
 └─────────────────┘     └─────────────────┘
 ```
 
-Problems:
-- Need a sync layer to move data between spaces
-- User can't easily inspect agent work
-- Agent can't build on user contributions
-- Duplication of state
-- Complexity in keeping spaces consistent
+问题：
+- 需要同步层来在空间中移动数据
+- 用户无法轻松检查智能体的工作
+- 智能体无法基于用户的贡献进行构建
+- 状态重复
+- 保持空间一致性的复杂性
 
-### The Shared Workspace Pattern
+### 共享工作空间模式
 
 ```
 ┌─────────────────────────────────────────┐
@@ -48,20 +48,20 @@ Problems:
        (UI)               (Tools)
 ```
 
-Benefits:
-- Users can inspect, edit, and extend agent work
-- Agents can build on user contributions
-- No synchronization layer needed
-- Complete transparency
-- Single source of truth
+好处：
+- 用户可以检查、编辑和扩展智能体的工作
+- 智能体可以基于用户的贡献进行构建
+- 不需要同步层
+- 完全透明
+- 单一事实来源
 </why_shared_workspace>
 
 <directory_structure>
-## Designing Your Shared Workspace
+## 设计你的共享工作空间
 
-### Structure by Domain
+### 按领域组织
 
-Organize by what the data represents, not who created it:
+根据数据代表什么来组织，而不是由谁创建的：
 
 ```
 Documents/
@@ -79,7 +79,7 @@ Documents/
 └── profile.md                   # Agent generates from photos
 ```
 
-### Don't Structure by Actor
+### 不要按行为者组织
 
 ```
 # BAD - Separates by who created it
@@ -92,11 +92,11 @@ Documents/
     └── config.json
 ```
 
-This creates artificial boundaries and makes collaboration harder.
+这会制造人为的边界，使协作更加困难。
 
-### Use Conventions for Metadata
+### 使用约定来记录元数据
 
-If you need to track who created/modified something:
+如果你需要跟踪谁创建/修改了某些内容：
 
 ```markdown
 <!-- introduction.md -->
@@ -115,9 +115,9 @@ and refined by you on January 16th.
 </directory_structure>
 
 <file_tools>
-## File Tools for Shared Workspace
+## 用于共享工作空间的文件工具
 
-Give the agent the same file primitives the app uses:
+赋予智能体与应用相同的文件原语：
 
 ```swift
 // iOS/Swift implementation
@@ -250,11 +250,11 @@ const fileTools = [
 </file_tools>
 
 <ui_integration>
-## UI Integration with Shared Workspace
+## 与共享工作空间的 UI 集成
 
-The UI should observe the same files the agent writes to:
+UI 应该观察智能体写入的相同文件：
 
-### Pattern 1: File-Based Reactivity (iOS)
+### 模式 1：基于文件的响应式（iOS）
 
 ```swift
 class ResearchViewModel: ObservableObject {
@@ -288,9 +288,9 @@ struct ResearchView: View {
 }
 ```
 
-### Pattern 2: Shared Data Store
+### 模式 2：共享数据存储
 
-When file-watching isn't practical, use a shared data store:
+当文件监听不切实际时，使用共享数据存储：
 
 ```swift
 // Shared service that both UI and agent tools use
@@ -326,9 +326,9 @@ struct FeedView: View {
 }
 ```
 
-### Pattern 3: Hybrid (Files + Index)
+### 模式 3：混合（文件 + 索引）
 
-Use files for content, database for indexing:
+使用文件存储内容，数据库用于索引：
 
 ```
 Documents/
@@ -363,9 +363,9 @@ for item in items {
 </ui_integration>
 
 <collaboration_patterns>
-## Agent-User Collaboration Patterns
+## 智能体-用户协作模式
 
-### Pattern: Agent Drafts, User Refines
+### 模式：智能体起草，用户润色
 
 ```
 1. Agent generates introduction.md
@@ -375,7 +375,7 @@ for item in items {
 5. Future agent work builds on user refinements
 ```
 
-The agent's system prompt should acknowledge this:
+智能体的系统提示词应该承认这一点：
 
 ```markdown
 ## Working with User Content
@@ -388,7 +388,7 @@ If a file exists and has been modified by the user (check the metadata or
 compare to your last known version), ask before overwriting.
 ```
 
-### Pattern: User Seeds, Agent Expands
+### 模式：用户播种，智能体扩展
 
 ```
 1. User creates notes.md with initial thoughts
@@ -398,9 +398,9 @@ compare to your last known version), ask before overwriting.
 5. User continues building on agent additions
 ```
 
-### Pattern: Append-Only Collaboration
+### 模式：仅追加协作
 
-For chat logs or activity streams:
+对于聊天记录或活动流：
 
 ```markdown
 <!-- activity.md - Both append, neither overwrites -->
@@ -418,11 +418,11 @@ For chat logs or activity streams:
 </collaboration_patterns>
 
 <security_considerations>
-## Security in Shared Workspace
+## 共享工作空间中的安全性
 
-### Scope the Workspace
+### 限定工作空间范围
 
-Don't give agents access to the entire filesystem:
+不要让智能体访问整个文件系统：
 
 ```swift
 // GOOD: Scoped to app's documents
@@ -443,7 +443,7 @@ tool("read_file", { path }) {
 }
 ```
 
-### Protect Sensitive Files
+### 保护敏感文件
 
 ```swift
 let protectedPaths = [".env", "credentials.json", "secrets/"]
@@ -456,9 +456,9 @@ tool("read_file", { path }) {
 }
 ```
 
-### Audit Agent Actions
+### 审计智能体操作
 
-Log what the agent reads/writes:
+记录智能体读取/写入的内容：
 
 ```swift
 func logFileAccess(action: String, path: String, agentId: String) {
@@ -473,9 +473,9 @@ tool("write_file", { path, content }) {
 </security_considerations>
 
 <examples>
-## Real-World Example: Every Reader
+## 真实案例：Every Reader
 
-The Every Reader app uses shared workspace for research:
+Every Reader 应用使用共享工作空间进行研究：
 
 ```
 Documents/
@@ -492,39 +492,39 @@ Documents/
 └── profile.md                       # Agent generated from photos
 ```
 
-**How it works:**
+**它是如何工作的：**
 
-1. User adds "Moby Dick" to library
-2. User starts research agent
-3. Agent downloads full text to `Research/book_moby_dick/full_text.txt`
-4. Agent researches and writes to `sources/`
-5. Agent generates `introduction.md` based on user's reading profile
-6. User can view all files in the app or Files.app
-7. User can edit `introduction.md` to refine it
-8. Chat agent can read all of this context when answering questions
+1. 用户将 "Moby Dick" 添加到图书馆
+2. 用户启动研究智能体
+3. 智能体将全文下载到 `Research/book_moby_dick/full_text.txt`
+4. 智能体进行研究并写入 `sources/`
+5. 智能体根据用户的阅读资料生成 `introduction.md`
+6. 用户可以在应用或 Files.app 中查看所有文件
+7. 用户可以编辑 `introduction.md` 来润色它
+8. 聊天智能体在回答问题时可以读取所有这些上下文
 </examples>
 
 <icloud_sync>
-## iCloud File Storage for Multi-Device Sync (iOS)
+## 用于多设备同步的 iCloud 文件存储（iOS）
 
-For agent-native iOS apps, use iCloud Drive's Documents folder for your shared workspace. This gives you **free, automatic multi-device sync** without building a sync layer or running a server.
+对于智能体原生的 iOS 应用，使用 iCloud Drive 的 Documents 文件夹作为你的共享工作空间。这样无需构建同步层或运行服务器，即可获得**免费、自动的多设备同步**。
 
-### Why iCloud Documents?
+### 为什么选择 iCloud Documents？
 
-| Approach | Cost | Complexity | Offline | Multi-Device |
-|----------|------|------------|---------|--------------|
-| Custom backend + sync | $$$ | High | Manual | Yes |
-| CloudKit database | Free tier limits | Medium | Manual | Yes |
-| **iCloud Documents** | Free (user's storage) | Low | Automatic | Automatic |
+| 方案 | 成本 | 复杂度 | 离线支持 | 多设备 |
+|------|------|--------|---------|--------|
+| 自定义后端 + 同步 | $$$ | 高 | 手动 | 是 |
+| CloudKit 数据库 | 免费额度限制 | 中 | 手动 | 是 |
+| **iCloud Documents** | 免费（用户的存储空间） | 低 | 自动 | 自动 |
 
-iCloud Documents:
-- Uses user's existing iCloud storage (free 5GB, most users have more)
-- Automatic sync across all user's devices
-- Works offline, syncs when online
-- Files visible in Files.app for transparency
-- No server costs, no sync code to maintain
+iCloud Documents：
+- 使用用户现有的 iCloud 存储空间（免费 5GB，大多数用户有更多）
+- 在所有用户的设备间自动同步
+- 离线工作，联网时同步
+- 文件在 Files.app 中可见，具有透明度
+- 无服务器成本，无需维护同步代码
 
-### Implementation Pattern
+### 实现模式
 
 ```swift
 // Get the iCloud Documents container
@@ -558,7 +558,7 @@ class SharedWorkspace {
 }
 ```
 
-### Directory Structure in iCloud
+### iCloud 中的目录结构
 
 ```
 iCloud Drive/
@@ -578,9 +578,9 @@ iCloud Drive/
                 └── sources.md
 ```
 
-### Handling Sync Conflicts
+### 处理同步冲突
 
-iCloud handles conflicts automatically, but you should design for it:
+iCloud 自动处理冲突，但你应该为此设计：
 
 ```swift
 // Check for conflicts when reading
@@ -612,16 +612,16 @@ func writeJournalEntry(_ entry: JournalEntry, to url: URL) throws {
 }
 ```
 
-### What This Enables
+### 这能实现什么
 
-1. **User starts experiment on iPhone** → Agent creates `Experiments/sleep-tracking/config.json`
-2. **User opens app on iPad** → Same experiment visible, no sync code needed
-3. **Agent logs observation on iPhone** → Syncs to iPad automatically
-4. **User edits journal on iPad** → iPhone sees the edit
+1. **用户在 iPhone 上开始实验** → 智能体创建 `Experiments/sleep-tracking/config.json`
+2. **用户在 iPad 上打开应用** → 无需同步代码即可看到相同的实验
+3. **智能体在 iPhone 上记录观察** → 自动同步到 iPad
+4. **用户在 iPad 上编辑日记** → iPhone 上看到编辑内容
 
-### Entitlements Required
+### 所需的 Entitlements
 
-Add to your app's entitlements:
+添加到你的应用 entitlements 中：
 
 ```xml
 <key>com.apple.developer.icloud-container-identifiers</key>
@@ -638,43 +638,43 @@ Add to your app's entitlements:
 </array>
 ```
 
-### When NOT to Use iCloud Documents
+### 何时不使用 iCloud Documents
 
-- **Sensitive data** - Use Keychain or encrypted local storage instead
-- **High-frequency writes** - iCloud sync has latency; use local + periodic sync
-- **Large media files** - Consider CloudKit Assets or on-demand resources
-- **Shared between users** - iCloud Documents is single-user; use CloudKit for sharing
+- **敏感数据** - 改用 Keychain 或加密本地存储
+- **高频写入** - iCloud 同步有延迟；使用本地 + 定期同步
+- **大型媒体文件** - 考虑 CloudKit Assets 或按需资源
+- **多用户共享** - iCloud Documents 是单用户的；使用 CloudKit 进行共享
 </icloud_sync>
 
 <checklist>
-## Shared Workspace Checklist
+## 共享工作空间检查清单
 
-Architecture:
-- [ ] Single shared directory for agent and user data
-- [ ] Organized by domain, not by actor
-- [ ] File tools scoped to workspace (no escape)
-- [ ] Protected paths for sensitive files
+架构：
+- [ ] 智能体和用户数据的单一共享目录
+- [ ] 按领域组织，而不是按行为者组织
+- [ ] 文件工具限定在工作空间内（无法逃逸）
+- [ ] 敏感文件的保护路径
 
-Tools:
-- [ ] `read_file` - Read any file in workspace
-- [ ] `write_file` - Write any file in workspace
-- [ ] `list_files` - Browse directory structure
-- [ ] `search_text` - Find content across files (optional)
+工具：
+- [ ] `read_file` - 读取工作空间中的任何文件
+- [ ] `write_file` - 写入工作空间中的任何文件
+- [ ] `list_files` - 浏览目录结构
+- [ ] `search_text` - 跨文件查找内容（可选）
 
-UI Integration:
-- [ ] UI observes same files agent writes
-- [ ] Changes reflect immediately (file watching or shared store)
-- [ ] User can edit agent-created files
-- [ ] Agent reads user modifications before overwriting
+UI 集成：
+- [ ] UI 观察智能体写入的相同文件
+- [ ] 更改立即反映（文件监听或共享存储）
+- [ ] 用户可以编辑智能体创建的文件
+- [ ] 智能体在覆盖前读取用户修改
 
-Collaboration:
-- [ ] System prompt acknowledges user may edit files
-- [ ] Agent checks for user modifications before overwriting
-- [ ] Metadata tracks who created/modified (optional)
+协作：
+- [ ] 系统提示词承认用户可能会编辑文件
+- [ ] 智能体在覆盖前检查用户修改
+- [ ] 元数据跟踪谁创建/修改（可选）
 
-Multi-Device (iOS):
-- [ ] Use iCloud Documents for shared workspace (free sync)
-- [ ] Fallback to local Documents if iCloud unavailable
-- [ ] Handle `.icloud` placeholder files (trigger download)
-- [ ] Use NSFileCoordinator for conflict-safe writes
+多设备（iOS）：
+- [ ] 对共享工作空间使用 iCloud Documents（免费同步）
+- [ ] 如果 iCloud 不可用则回退到本地 Documents
+- [ ] 处理 `.icloud` 占位文件（触发下载）
+- [ ] 使用 NSFileCoordinator 进行无冲突写入
 </checklist>

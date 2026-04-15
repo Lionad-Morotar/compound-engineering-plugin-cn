@@ -51,7 +51,7 @@ const defaultOptions = {
 }
 
 describe("convertClaudeToKiro", () => {
-  test("converts agents to Kiro agent configs with prompt files", () => {
+  test("将智能体转换为带 prompt 文件的 Kiro 智能体配置", () => {
     const bundle = convertClaudeToKiro(fixturePlugin, defaultOptions)
 
     const agent = bundle.agents.find((a) => a.name === "security-reviewer")
@@ -66,22 +66,22 @@ describe("convertClaudeToKiro", () => {
     expect(agent!.promptContent).toContain("Focus on vulnerabilities.")
   })
 
-  test("agent config has welcomeMessage generated from description", () => {
+  test("智能体配置的 welcomeMessage 从描述生成", () => {
     const bundle = convertClaudeToKiro(fixturePlugin, defaultOptions)
     const agent = bundle.agents.find((a) => a.name === "security-reviewer")
     expect(agent!.config.welcomeMessage).toContain("security-reviewer")
     expect(agent!.config.welcomeMessage).toContain("Security-focused agent")
   })
 
-  test("agent with capabilities prepended to prompt content", () => {
+  test("智能体的 capabilities 被前置到 prompt content", () => {
     const bundle = convertClaudeToKiro(fixturePlugin, defaultOptions)
     const agent = bundle.agents.find((a) => a.name === "security-reviewer")
-    expect(agent!.promptContent).toContain("## Capabilities")
+    expect(agent!.promptContent).toContain("## 能力")
     expect(agent!.promptContent).toContain("- Threat modeling")
     expect(agent!.promptContent).toContain("- OWASP")
   })
 
-  test("agent with empty description gets default description", () => {
+  test("描述为空的智能体获得默认描述", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -99,13 +99,13 @@ describe("convertClaudeToKiro", () => {
     expect(bundle.agents[0].config.description).toBe("Use this agent for my-agent tasks")
   })
 
-  test("agent model field silently dropped", () => {
+  test("智能体的 model 字段被静默丢弃", () => {
     const bundle = convertClaudeToKiro(fixturePlugin, defaultOptions)
     const agent = bundle.agents.find((a) => a.name === "security-reviewer")
     expect((agent!.config as Record<string, unknown>).model).toBeUndefined()
   })
 
-  test("agent with empty body gets default body text", () => {
+  test("body 为空的智能体获得默认 body 文本", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -121,10 +121,10 @@ describe("convertClaudeToKiro", () => {
     }
 
     const bundle = convertClaudeToKiro(plugin, defaultOptions)
-    expect(bundle.agents[0].promptContent).toContain("Instructions converted from the Empty Agent agent.")
+    expect(bundle.agents[0].promptContent).toContain("从 Empty Agent 智能体转换而来的指令。")
   })
 
-  test("converts commands to SKILL.md with valid frontmatter", () => {
+  test("将命令转换为带有效 frontmatter 的 SKILL.md", () => {
     const bundle = convertClaudeToKiro(fixturePlugin, defaultOptions)
 
     expect(bundle.generatedSkills).toHaveLength(1)
@@ -136,7 +136,7 @@ describe("convertClaudeToKiro", () => {
     expect(parsed.body).toContain("Plan the work.")
   })
 
-  test("command with disable-model-invocation is still included", () => {
+  test("disable-model-invocation 的命令仍然被包含", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -157,13 +157,13 @@ describe("convertClaudeToKiro", () => {
     expect(bundle.generatedSkills[0].name).toBe("disabled-command")
   })
 
-  test("command allowedTools silently dropped", () => {
+  test("命令的 allowedTools 被静默丢弃", () => {
     const bundle = convertClaudeToKiro(fixturePlugin, defaultOptions)
     const skill = bundle.generatedSkills[0]
     expect(skill.content).not.toContain("allowedTools")
   })
 
-  test("skills pass through as directory references", () => {
+  test("skill 作为目录引用透传", () => {
     const bundle = convertClaudeToKiro(fixturePlugin, defaultOptions)
 
     expect(bundle.skillDirs).toHaveLength(1)
@@ -171,13 +171,13 @@ describe("convertClaudeToKiro", () => {
     expect(bundle.skillDirs[0].sourceDir).toBe("/tmp/plugin/skills/existing-skill")
   })
 
-  test("MCP stdio servers convert to mcp.json-compatible config", () => {
+  test("MCP stdio 服务器转换为 mcp.json 兼容的配置", () => {
     const bundle = convertClaudeToKiro(fixturePlugin, defaultOptions)
     expect(bundle.mcpServers.local.command).toBe("echo")
     expect(bundle.mcpServers.local.args).toEqual(["hello"])
   })
 
-  test("MCP HTTP servers converted with url", () => {
+  test("MCP HTTP 服务器使用 url 转换", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       mcpServers: {
@@ -194,7 +194,7 @@ describe("convertClaudeToKiro", () => {
     expect(bundle.mcpServers.httpServer).toEqual({ url: "https://example.com/mcp" })
   })
 
-  test("MCP servers with no command or url skipped with warning", () => {
+  test("缺少 command 或 url 的 MCP 服务器被跳过并发出警告", () => {
     const warnings: string[] = []
     const originalWarn = console.warn
     console.warn = (msg: string) => warnings.push(msg)
@@ -216,7 +216,7 @@ describe("convertClaudeToKiro", () => {
     expect(warnings.some((w) => w.includes("no command or url"))).toBe(true)
   })
 
-  test("plugin with zero agents produces empty agents array", () => {
+  test("零智能体插件产生空的 agents 数组", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [],
@@ -230,7 +230,7 @@ describe("convertClaudeToKiro", () => {
     expect(bundle.skillDirs).toHaveLength(0)
   })
 
-  test("plugin with only skills works correctly", () => {
+  test("仅包含 skill 的插件正常工作", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [],
@@ -243,7 +243,7 @@ describe("convertClaudeToKiro", () => {
     expect(bundle.skillDirs).toHaveLength(1)
   })
 
-  test("skill name colliding with command name: command gets deduplicated", () => {
+  test("skill 名称与命令名称冲突：命令被去重", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       skills: [{ name: "my-command", description: "Existing skill", sourceDir: "/tmp/skill", skillPath: "/tmp/skill/SKILL.md" }],
@@ -253,12 +253,12 @@ describe("convertClaudeToKiro", () => {
 
     const bundle = convertClaudeToKiro(plugin, defaultOptions)
 
-    // Skill keeps original name, command gets deduplicated
+    // skill 保留原始名称，命令被去重
     expect(bundle.skillDirs[0].name).toBe("my-command")
     expect(bundle.generatedSkills[0].name).toBe("my-command-2")
   })
 
-  test("hooks present emits console.warn", () => {
+  test("存在 hooks 时触发 console.warn", () => {
     const warnings: string[] = []
     const originalWarn = console.warn
     console.warn = (msg: string) => warnings.push(msg)
@@ -277,7 +277,7 @@ describe("convertClaudeToKiro", () => {
     expect(warnings.some((w) => w.includes("Kiro"))).toBe(true)
   })
 
-  test("steering file not generated when repo instruction files are missing", () => {
+  test("当仓库指令文件缺失时不生成 steering 文件", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       root: "/tmp/nonexistent-plugin-dir",
@@ -290,7 +290,7 @@ describe("convertClaudeToKiro", () => {
     expect(bundle.steeringFiles).toHaveLength(0)
   })
 
-  test("steering file prefers AGENTS.md over CLAUDE.md", () => {
+  test("steering 文件优先使用 AGENTS.md 而非 CLAUDE.md", () => {
     const root = mkdtempSync(path.join(os.tmpdir(), "kiro-steering-"))
     writeFileSync(path.join(root, "AGENTS.md"), "# AGENTS\nUse AGENTS instructions.")
     writeFileSync(path.join(root, "CLAUDE.md"), "# CLAUDE\nUse CLAUDE instructions.")
@@ -311,7 +311,7 @@ describe("convertClaudeToKiro", () => {
     expect(bundle.steeringFiles[0].content).not.toContain("Use CLAUDE instructions.")
   })
 
-  test("name normalization handles various inputs", () => {
+  test("名称规范化处理各种输入", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -329,7 +329,7 @@ describe("convertClaudeToKiro", () => {
     expect(bundle.agents[2].name).toBe("agent-with-double-hyphens") // collapsed
   })
 
-  test("description truncation to 1024 chars", () => {
+  test("描述截断至 1024 字符", () => {
     const longDesc = "a".repeat(2000)
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
@@ -345,7 +345,7 @@ describe("convertClaudeToKiro", () => {
     expect(bundle.agents[0].config.description.endsWith("...")).toBe(true)
   })
 
-  test("empty plugin produces empty bundle", () => {
+  test("空插件产生空 bundle", () => {
     const plugin: ClaudePlugin = {
       root: "/tmp/empty",
       manifest: { name: "empty", version: "1.0.0" },
@@ -364,19 +364,19 @@ describe("convertClaudeToKiro", () => {
 })
 
 describe("transformContentForKiro", () => {
-  test("transforms .claude/ paths to .kiro/", () => {
+  test("将 .claude/ 路径转换为 .kiro/", () => {
     const result = transformContentForKiro("Read .claude/settings.json for config.")
     expect(result).toContain(".kiro/settings.json")
     expect(result).not.toContain(".claude/")
   })
 
-  test("transforms ~/.claude/ paths to ~/.kiro/", () => {
+  test("将 ~/.claude/ 路径转换为 ~/.kiro/", () => {
     const result = transformContentForKiro("Check ~/.claude/config for settings.")
     expect(result).toContain("~/.kiro/config")
     expect(result).not.toContain("~/.claude/")
   })
 
-  test("transforms Task agent(args) to use_subagent reference", () => {
+  test("将 Task agent(args) 转换为 use_subagent 引用", () => {
     const input = `Run these:
 
 - Task repo-research-analyst(feature_description)
@@ -385,59 +385,59 @@ describe("transformContentForKiro", () => {
 Task best-practices-researcher(topic)`
 
     const result = transformContentForKiro(input)
-    expect(result).toContain("Use the use_subagent tool to delegate to the repo-research-analyst agent: feature_description")
+    expect(result).toContain("使用 use_subagent 工具委托给 repo-research-analyst 智能体：feature_description")
     expect(result).toContain("Use the use_subagent tool to delegate to the learnings-researcher agent: feature_description")
     expect(result).toContain("Use the use_subagent tool to delegate to the best-practices-researcher agent: topic")
     expect(result).not.toContain("Task repo-research-analyst")
   })
 
-  test("transforms namespaced Task agent calls using final segment", () => {
+  test("使用最后一段转换命名空间的 Task agent 调用", () => {
     const input = `Run agents:
 
 - Task compound-engineering:research:repo-research-analyst(feature_description)
 - Task compound-engineering:review:security-reviewer(code_diff)`
 
     const result = transformContentForKiro(input)
-    expect(result).toContain("Use the use_subagent tool to delegate to the repo-research-analyst agent: feature_description")
+    expect(result).toContain("使用 use_subagent 工具委托给 repo-research-analyst 智能体：feature_description")
     expect(result).toContain("Use the use_subagent tool to delegate to the security-reviewer agent: code_diff")
     expect(result).not.toContain("compound-engineering:")
   })
 
-  test("transforms zero-argument Task calls", () => {
+  test("转换零参数 Task 调用", () => {
     const input = `- Task compound-engineering:review:code-simplicity-reviewer()`
 
     const result = transformContentForKiro(input)
-    expect(result).toContain("Use the use_subagent tool to delegate to the code-simplicity-reviewer agent")
+    expect(result).toContain("使用 use_subagent 工具委托给 code-simplicity-reviewer 智能体")
     expect(result).not.toContain("compound-engineering:")
     expect(result).not.toContain("code-simplicity-reviewer agent:")
   })
 
-  test("transforms @agent references for known agents only", () => {
+  test("仅对已知智能体转换 @agent 引用", () => {
     const result = transformContentForKiro("Ask @security-sentinel for a review.", ["security-sentinel"])
-    expect(result).toContain("the security-sentinel agent")
+    expect(result).toContain("security-sentinel 智能体")
     expect(result).not.toContain("@security-sentinel")
   })
 
-  test("does not transform @unknown-name when not in known agents", () => {
+  test("当不在已知智能体列表中时不转换 @unknown-name", () => {
     const result = transformContentForKiro("Contact @someone-else for help.", ["security-sentinel"])
     expect(result).toContain("@someone-else")
   })
 
-  test("transforms Claude tool names to Kiro equivalents", () => {
+  test("将 Claude 工具名称转换为 Kiro 等价物", () => {
     const result = transformContentForKiro("Use the Bash tool to run commands. Use Read to check files.")
     expect(result).toContain("shell tool")
     expect(result).toContain("read to")
   })
 
-  test("transforms slash command refs to skill activation", () => {
+  test("将斜杠命令引用转换为 skill 激活", () => {
     const result = transformContentForKiro("Run /workflows:plan to start planning.")
     expect(result).toContain("the workflows-plan skill")
   })
 
-  test("does not transform partial .claude paths like package/.claude-config/", () => {
+  test("不转换部分 .claude 路径如 package/.claude-config/", () => {
     const result = transformContentForKiro("Check some-package/.claude-config/settings")
-    // The .claude-config/ part should be transformed since it starts with .claude/
-    // but only when preceded by a word boundary
+    // .claude-config/ 部分不应被转换，因为它前面不是词边界
+    // 但只有当它前面是词边界时才会被转换
     expect(result).toContain("some-package/")
   })
 })

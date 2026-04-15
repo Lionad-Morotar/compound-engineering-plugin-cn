@@ -1,156 +1,156 @@
 ---
 name: ce:ideate
-description: "Generate and critically evaluate grounded improvement ideas for the current project. Use when asking what to improve, requesting idea generation, exploring surprising improvements, or wanting the AI to proactively suggest strong project directions before brainstorming one in depth. Triggers on phrases like 'what should I improve', 'give me ideas', 'ideate on this project', 'surprise me with improvements', 'what would you change', or any request for AI-generated project improvement suggestions rather than refining the user's own idea."
-argument-hint: "[feature, focus area, or constraint]"
+description: "为当前项目生成并批判性地评估立足的改进想法。在询问应该改进什么、请求想法生成、探索令人惊喜的改进，或希望 AI 在深入头脑风暴之前主动提出强有力的项目方向时使用。触发短语如'我应该改进什么'、'给我一些想法'、'在这个项目上进行构思'、'给我一些令人惊喜的改进'、'你会改变什么'，或任何请求 AI 生成的项目改进建议而非细化用户自己想法的请求。"
+argument-hint: "[功能、焦点领域或约束]"
 ---
 
-# Generate Improvement Ideas
+# 生成改进想法
 
-**Note: The current year is 2026.** Use this when dating ideation documents and checking recent ideation artifacts.
+**注意：当前年份是 2026。** 在标注构思文档日期和检查最近的构思产物时使用此信息。
 
-`ce:ideate` precedes `ce:brainstorm`.
+`ce:ideate` 在 `ce:brainstorm` 之前。
 
-- `ce:ideate` answers: "What are the strongest ideas worth exploring?"
-- `ce:brainstorm` answers: "What exactly should one chosen idea mean?"
-- `ce:plan` answers: "How should it be built?"
+- `ce:ideate` 回答："有哪些最值得探索的想法？"
+- `ce:brainstorm` 回答："一个选定的想法具体应该意味着什么？"
+- `ce:plan` 回答："应该如何构建它？"
 
-This workflow produces a ranked ideation artifact in `docs/ideation/`. It does **not** produce requirements, plans, or code.
+此工作流在 `docs/ideation/` 中生成一个排序后的构思产物。它**不会**生成需求、计划或代码。
 
-## Interaction Method
+## 交互方式
 
-Use the platform's blocking question tool when available (`AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini). Otherwise, present numbered options in chat and wait for the user's reply before proceeding.
+在可用时使用平台的阻塞式提问工具（Claude Code 中的 `AskUserQuestion`、Codex 中的 `request_user_input`、Gemini 中的 `ask_user`）。否则，在聊天中展示编号选项并等待用户回复后再继续。
 
-Ask one question at a time. Prefer concise single-select choices when natural options exist.
+一次只问一个问题。当存在自然选项时，优先使用简洁的单选。
 
-## Focus Hint
+## 焦点提示
 
 <focus_hint> #$ARGUMENTS </focus_hint>
 
-Interpret any provided argument as optional context. It may be:
+将任何提供的参数解释为可选上下文。它可能是：
 
-- a concept such as `DX improvements`
-- a path such as `plugins/compound-engineering/skills/`
-- a constraint such as `low-complexity quick wins`
-- a volume hint such as `top 3`, `100 ideas`, or `raise the bar`
+- 一个概念，例如 `DX improvements`
+- 一个路径，例如 `plugins/compound-engineering/skills/`
+- 一个约束，例如 `low-complexity quick wins`
+- 一个数量提示，例如 `top 3`、`100 ideas` 或 `raise the bar`
 
-If no argument is provided, proceed with open-ended ideation.
+如果未提供参数，则进行开放式构思。
 
-## Core Principles
+## 核心原则
 
-1. **Ground before ideating** - Scan the actual codebase first. Do not generate abstract product advice detached from the repository.
-2. **Generate many -> critique all -> explain survivors only** - The quality mechanism is explicit rejection with reasons, not optimistic ranking. Do not let extra process obscure this pattern.
-3. **Route action into brainstorming** - Ideation identifies promising directions; `ce:brainstorm` defines the selected one precisely enough for planning. Do not skip to planning from ideation output.
+1. **在构思之前先立足** — 首先扫描实际代码库。不要生成脱离仓库的抽象产品建议。
+2. **生成很多 -> 批评所有 -> 只解释幸存者** — 质量机制是带理由的明确拒绝，而不是乐观的排序。不要让额外的流程掩盖这个模式。
+3. **将行动路由到头脑风暴** — 构思识别有前景的方向；`ce:brainstorm` 将选定的方向定义得足够精确以进行规划。不要从构思输出跳到规划。
 
-## Execution Flow
+## 执行流程
 
-### Phase 0: Resume and Scope
+### Phase 0：恢复和范围
 
-#### 0.1 Check for Recent Ideation Work
+#### 0.1 检查最近的构思工作
 
-Look in `docs/ideation/` for ideation documents created within the last 30 days.
+查看 `docs/ideation/` 中在过去 30 天内创建的构思文档。
 
-Treat a prior ideation doc as relevant when:
-- the topic matches the requested focus
-- the path or subsystem overlaps the requested focus
-- the request is open-ended and there is an obvious recent open ideation doc
-- the issue-grounded status matches: do not offer to resume a non-issue ideation when the current argument indicates issue-tracker intent, or vice versa — treat these as distinct topics
+在以下情况下将先前的构思文档视为相关：
+- 主题与请求的焦点匹配
+- 路径或子系统与请求的焦点重叠
+- 请求是开放式的，并且存在一个明显的近期开放式构思文档
+- issue 立足状态匹配：当当前参数表明 issue 跟踪器意图时，不要提供恢复非 issue 构思的选项，反之亦然——将这些视为不同的主题
 
-If a relevant doc exists, ask whether to:
-1. continue from it
-2. start fresh
+如果存在相关文档，询问是否：
+1. 从它继续
+2. 重新开始
 
-If continuing:
-- read the document
-- summarize what has already been explored
-- preserve previous idea statuses and session log entries
-- update the existing file instead of creating a duplicate
+如果继续：
+- 阅读文档
+- 总结已经探索过的内容
+- 保留先前的想法状态和会话日志条目
+- 更新现有文件而不是创建重复文件
 
-#### 0.2 Interpret Focus and Volume
+#### 0.2 解释焦点和数量
 
-Infer three things from the argument:
+从参数中推断三件事：
 
-- **Focus context** - concept, path, constraint, or open-ended
-- **Volume override** - any hint that changes candidate or survivor counts
-- **Issue-tracker intent** - whether the user wants issue/bug data as an input source
+- **焦点上下文** — 概念、路径、约束或开放式
+- **数量覆盖** — 任何改变候选或幸存者数量的提示
+- **Issue 跟踪器意图** — 用户是否希望将 issue/bug 数据作为输入源
 
-Issue-tracker intent triggers when the argument's primary intent is about analyzing issue patterns: `bugs`, `github issues`, `open issues`, `issue patterns`, `what users are reporting`, `bug reports`, `issue themes`.
+当参数的主要意图是关于分析 issue 模式时，触发 issue 跟踪器意图：`bugs`、`github issues`、`open issues`、`issue patterns`、`what users are reporting`、`bug reports`、`issue themes`。
 
-Do NOT trigger on arguments that merely mention bugs as a focus: `bug in auth`, `fix the login issue`, `the signup bug` — these are focus hints, not requests to analyze the issue tracker.
+**不要**在参数仅将 bug 作为焦点时触发：`bug in auth`、`fix the login issue`、`the signup bug` —— 这些是焦点提示，而不是分析 issue 跟踪器的请求。
 
-When combined (e.g., `top 3 bugs in authentication`): detect issue-tracker intent first, volume override second, remainder is the focus hint. The focus narrows which issues matter; the volume override controls survivor count.
+当组合出现时（例如 `top 3 bugs in authentication`）：首先检测 issue 跟踪器意图，其次检测数量覆盖，剩余部分为焦点提示。焦点缩小哪些 issue 重要；数量覆盖控制幸存者数量。
 
-Default volume:
-- each ideation sub-agent generates about 8-10 ideas (yielding ~30 raw ideas across agents, ~20-25 after dedupe)
-- keep the top 5-7 survivors
+默认数量：
+- 每个构思子智能体生成约 8-10 个想法（跨智能体约 30 个原始想法，去重后约 20-25 个）
+- 保留前 5-7 个幸存者
 
-Honor clear overrides such as:
+尊重明确的覆盖，例如：
 - `top 3`
 - `100 ideas`
 - `go deep`
 - `raise the bar`
 
-Use reasonable interpretation rather than formal parsing.
+使用合理的解释而非形式化解析。
 
-### Phase 1: Codebase Scan
+### Phase 1：代码库扫描
 
-Before generating ideas, gather codebase context.
+在生成想法之前，收集代码库上下文。
 
-Run agents in parallel in the **foreground** (do not use background dispatch — the results are needed before proceeding):
+在**前台**并行运行智能体（不要使用后台分派——结果在继续之前是必需的）：
 
-1. **Quick context scan** — dispatch a general-purpose sub-agent using the platform's cheapest capable model (e.g., `model: "haiku"` in Claude Code) with this prompt:
+1. **快速上下文扫描** — 使用平台最便宜的有能力的模型（例如 Claude Code 中的 `model: "haiku"`）分派一个通用子智能体，使用以下提示：
 
-   > Read the project's AGENTS.md (or CLAUDE.md only as compatibility fallback, then README.md if neither exists), then discover the top-level directory layout using the native file-search/glob tool (e.g., `Glob` with pattern `*` or `*/*` in Claude Code). Return a concise summary (under 30 lines) covering:
-   > - project shape (language, framework, top-level directory layout)
-   > - notable patterns or conventions
-   > - obvious pain points or gaps
-   > - likely leverage points for improvement
+   > 阅读项目的 AGENTS.md（或仅作为兼容性回退的 CLAUDE.md，如果两者都不存在则阅读 README.md），然后使用原生文件搜索/glob 工具（例如 Claude Code 中的 `Glob`，模式为 `*` 或 `*/*`）发现顶层目录布局。返回一份简洁的摘要（30 行以内），涵盖：
+   > - 项目形态（语言、框架、顶层目录布局）
+   > - 显著的模式或约定
+   > - 明显的痛点或空白
+   > - 可能的改进杠杆点
    >
-   > Keep the scan shallow — read only top-level documentation and directory structure. Do not analyze GitHub issues, templates, or contribution guidelines. Do not do deep code search.
+   > 保持扫描浅显——只阅读顶层文档和目录结构。不要分析 GitHub issues、模板或贡献指南。不要做深度代码搜索。
    >
-   > Focus hint: {focus_hint}
+   > 焦点提示：{focus_hint}
 
-2. **Learnings search** — dispatch `compound-engineering:research:learnings-researcher` with a brief summary of the ideation focus.
+2. **学习搜索** — 分派 `compound-engineering:research:learnings-researcher`，附带构思焦点的简要摘要。
 
-3. **Issue intelligence** (conditional) — if issue-tracker intent was detected in Phase 0.2, dispatch `compound-engineering:research:issue-intelligence-analyst` with the focus hint. If a focus hint is present, pass it so the agent can weight its clustering toward that area. Run this in parallel with agents 1 and 2.
+3. **Issue 情报**（条件性）— 如果在 Phase 0.2 中检测到 issue 跟踪器意图，分派 `compound-engineering:research:issue-intelligence-analyst`，附带焦点提示。如果存在焦点提示，传递它以便智能体可以将聚类向该领域倾斜。与智能体 1 和 2 并行运行。
 
-   If the agent returns an error (gh not installed, no remote, auth failure), log a warning to the user ("Issue analysis unavailable: {reason}. Proceeding with standard ideation.") and continue with the existing two-agent grounding.
+   如果智能体返回错误（gh 未安装、没有远程仓库、认证失败），向用户记录警告（"Issue 分析不可用：{reason}。继续使用标准构思。"）并继续使用现有的双智能体立足。
 
-   If the agent reports fewer than 5 total issues, note "Insufficient issue signal for theme analysis" and proceed with default ideation frames in Phase 2.
+   如果智能体报告的总 issue 数少于 5，记录"Issue 信号不足以进行主题分析"并使用 Phase 2 中的默认构思框架继续。
 
-Consolidate all results into a short grounding summary. When issue intelligence is present, keep it as a distinct section so ideation sub-agents can distinguish between code-observed and user-reported signals:
+将所有结果整合为一份简短的立足摘要。当 issue 情报存在时，将其作为一个独立部分保留，以便构思子智能体能够区分代码观察到的信号和用户报告的信号：
 
-- **Codebase context** — project shape, notable patterns, obvious pain points, likely leverage points
-- **Past learnings** — relevant institutional knowledge from docs/solutions/
-- **Issue intelligence** (when present) — theme summaries from the issue intelligence agent, preserving theme titles, descriptions, issue counts, and trend directions
+- **代码库上下文** — 项目形态、显著模式、明显痛点、可能的杠杆点
+- **过往学习** — 来自 docs/solutions/ 的相关机构知识
+- **Issue 情报**（当存在时）— 来自 issue 情报智能体的主题摘要，保留主题标题、描述、issue 数量和趋势方向
 
-**Slack context** (opt-in) — never auto-dispatch. Route by condition:
+**Slack 上下文**（可选）— 永远不要自动分派。按条件路由：
 
-- **Tools available + user asked**: Dispatch `compound-engineering:research:slack-researcher` with the focus hint in parallel with other Phase 1 agents. Include findings in the grounding summary.
-- **Tools available + user didn't ask**: Note in output: "Slack tools detected. Ask me to search Slack for organizational context at any point, or include it in your next prompt."
-- **No tools + user asked**: Note in output: "Slack context was requested but no Slack tools are available. Install and authenticate the Slack plugin to enable organizational context search."
+- **工具可用 + 用户要求**：与其他 Phase 1 智能体并行分派 `compound-engineering:research:slack-researcher`，附带焦点提示。将发现纳入立足摘要。
+- **工具可用 + 用户未要求**：在输出中注明："检测到 Slack 工具。随时要求我搜索 Slack 以获取组织上下文，或在下次提示中包含它。"
+- **无工具 + 用户要求**：在输出中注明："Slack 上下文被请求但没有可用的 Slack 工具。安装并认证 Slack 插件以启用组织上下文搜索。"
 
-Do **not** do external research in v1.
+在 v1 中**不要**做外部研究。
 
-### Phase 2: Divergent Ideation
+### Phase 2：发散构思
 
-Generate the full candidate list before critiquing any idea.
+在批评任何想法之前先生成完整的候选列表。
 
-Dispatch 3-4 parallel ideation sub-agents on the inherited model (do not tier down -- creative ideation needs the orchestrator's reasoning level). Omit the `mode` parameter so the user's configured permission settings apply. Each targets ~8-10 ideas (yielding ~30 raw ideas, ~20-25 after dedupe). Adjust per-agent targets when volume overrides apply (e.g., "100 ideas" raises it, "top 3" may lower the survivor count instead).
+分派 3-4 个并行的构思子智能体，使用继承的模型（不要降级——创造性构思需要编排器的推理水平）。省略 `mode` 参数以便应用用户配置的权限设置。每个目标约 8-10 个想法（产生约 30 个原始想法，去重后约 20-25 个）。在应用数量覆盖时调整每个智能体的目标（例如，"100 ideas" 会提高它，"top 3" 可能会降低幸存者数量）。
 
-Give each sub-agent: the grounding summary, the focus hint, the per-agent volume target, and an instruction to generate raw candidates only (not critique). Each agent's first few ideas tend to be obvious -- push past them. Ground every idea in the Phase 1 scan.
+给每个子智能体：立足摘要、焦点提示、每个智能体的数量目标，以及仅生成原始候选（不批评）的指令。每个智能体的前几个想法往往很明显——要突破它们。将每个想法立足于 Phase 1 的扫描结果。
 
-Assign each sub-agent a different ideation frame as a **starting bias, not a constraint**. Prompt each to begin from its assigned perspective but follow any promising thread -- cross-cutting ideas that span multiple frames are valuable.
+为每个子智能体分配一个不同的构思框架作为**起始偏向，而非约束**。提示每个智能体从其分配的视角开始，但要跟随任何有前景的线索——跨越多个框架的交叉想法是有价值的。
 
-**Frame selection:**
-- **When issue-tracker intent is active and themes were returned:** Each high/medium-confidence theme becomes a frame. Pad with default frames if fewer than 3 cluster-derived frames. Cap at 4 total.
-- **Default frames (no issue-tracker intent):** (1) user/operator pain and friction, (2) inversion, removal, or automation of a painful step, (3) assumption-breaking or reframing, (4) leverage and compounding effects.
+**框架选择：**
+- **当 issue 跟踪器意图活跃且返回了主题时：** 每个高/中置信度主题成为一个框架。如果聚类派生的框架少于 3 个，用默认框架填充。总数上限为 4 个。
+- **默认框架（无 issue 跟踪器意图）：** (1) 用户/操作者痛点和摩擦，(2) 痛苦步骤的反转、移除或自动化，(3) 打破假设或重新框架，(4) 杠杆和复利效应。
 
-Ask each sub-agent to return a compact structure per idea: title, summary, why_it_matters, evidence/grounding hooks, optional boldness or focus_fit signal.
+要求每个子智能体返回每个想法的紧凑结构：标题、摘要、why_it_matters、证据/立足钩子、可选的 boldness 或 focus_fit 信号。
 
-After all sub-agents return:
-1. Merge and dedupe into one master candidate list.
-2. Synthesize cross-cutting combinations -- scan for ideas from different frames that combine into something stronger (expect 3-5 additions at most).
-3. If a focus was provided, weight the merged list toward it without excluding stronger adjacent ideas.
-4. Spread ideas across multiple dimensions when justified: workflow/DX, reliability, extensibility, missing capabilities, docs/knowledge compounding, quality/maintenance, leverage on future work.
+在所有子智能体返回后：
+1. 合并并去重为一个主候选列表。
+2. 合成交叉组合 — 扫描来自不同框架的想法，看它们是否能组合成更强的想法（预计最多增加 3-5 个）。
+3. 如果提供了焦点，在不排除更强的相邻想法的前提下，向它倾斜合并后的列表。
+4. 在合理时将想法分散到多个维度：工作流/DX、可靠性、可扩展性、缺失能力、文档/知识复利、质量/维护、对未来工作的杠杆。
 
-After merging and synthesis, read `references/post-ideation-workflow.md` for the adversarial filtering rubric, presentation format, artifact template, handoff options, and quality bar. Do not load this file before Phase 2 agent dispatch completes.
+在合并和合成后，阅读 `references/post-ideation-workflow.md` 以了解对抗性过滤评分标准、展示格式、产物模板、移交选项和质量标准。在 Phase 2 智能体分派完成之前不要加载此文件。

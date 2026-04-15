@@ -6,21 +6,21 @@ export async function writeQwenBundle(outputRoot: string, bundle: QwenBundle): P
   const qwenPaths = resolveQwenPaths(outputRoot)
   await ensureDir(qwenPaths.root)
 
-  // Merge qwen-extension.json config, preserving existing user MCP servers
+  // 合并 qwen-extension.json 配置，保留用户已有的 MCP server
   const configPath = qwenPaths.configPath
   const backupPath = await backupFile(configPath)
   if (backupPath) {
-    console.log(`Backed up existing config to ${backupPath}`)
+    console.log(`已备份现有配置到 ${backupPath}`)
   }
   const merged = await mergeQwenConfig(configPath, bundle.config)
   await writeJsonSecure(configPath, merged)
 
-  // Write context file (QWEN.md)
+  // 写入上下文文件 (QWEN.md)
   if (bundle.contextFile) {
     await writeText(qwenPaths.contextPath, bundle.contextFile + "\n")
   }
 
-  // Write agents
+  // 写入智能体
   const agentsDir = qwenPaths.agentsDir
   await ensureDir(agentsDir)
   for (const agent of bundle.agents) {
@@ -28,7 +28,7 @@ export async function writeQwenBundle(outputRoot: string, bundle: QwenBundle): P
     await writeText(path.join(agentsDir, `${sanitizePathName(agent.name)}.${ext}`), agent.content + "\n")
   }
 
-  // Write commands
+  // 写入命令
   const commandsDir = qwenPaths.commandsDir
   await ensureDir(commandsDir)
   for (const commandFile of bundle.commandFiles) {
@@ -36,7 +36,7 @@ export async function writeQwenBundle(outputRoot: string, bundle: QwenBundle): P
     await writeText(dest, commandFile.content + "\n")
   }
 
-  // Copy skills
+  // 复制 skill
   if (bundle.skillDirs.length > 0) {
     const skillsRoot = qwenPaths.skillsDir
     await ensureDir(skillsRoot)
@@ -62,7 +62,7 @@ async function mergeQwenConfig(
         existing = parsed as Record<string, unknown>
       }
     } catch {
-      // Unparseable file — proceed with incoming only
+      // 文件无法解析 — 仅使用传入的配置
     }
   }
 
@@ -70,11 +70,10 @@ async function mergeQwenConfig(
     ? { ...(existing.mcpServers as Record<string, unknown>) }
     : {}
 
-  // Remove previously-managed plugin servers that are no longer in the bundle.
-  // Legacy migration: if no tracking key exists AND plugin has servers, assume all
-  // existing servers are plugin-managed (the old writer overwrote the entire file).
-  // When incoming is empty, skip pruning — there's nothing to migrate and we'd
-  // wrongly delete user servers from a pre-existing untracked config.
+  // 移除之前由插件管理、但当前 bundle 中不再存在的 server。
+  // 旧版迁移：如果不存在追踪键且传入有 server，则假定所有现有 server 都是插件管理的
+  // （旧 writer 会覆盖整个文件）。
+  // 当传入为空时跳过清理 — 无需迁移，否则会从已有的无追踪配置中误删用户 server。
   const incomingMcp = incoming.mcpServers ?? {}
   const hasTrackingKey = Array.isArray(existing[MANAGED_KEY])
   const prevManaged = hasTrackingKey
@@ -90,8 +89,8 @@ async function mergeQwenConfig(
   const { mcpServers: _, ...incomingRest } = incoming
   const incomingTopKeys = Object.keys(incomingRest).filter((k) => !TRACKING_KEYS.has(k))
 
-  // Prune top-level keys from previous installs that are no longer in the incoming bundle.
-  // Only prune keys we previously tracked; skip on first install (no tracking key yet).
+  // 清理之前安装时写入、但当前 bundle 中不再存在的顶层键。
+  // 仅清理我们之前追踪过的键；首次安装时（尚无追踪键）跳过。
   const prevManagedKeys = Array.isArray(existing[MANAGED_KEYS_KEY])
     ? existing[MANAGED_KEYS_KEY] as string[]
     : []
@@ -109,7 +108,7 @@ async function mergeQwenConfig(
     delete merged.mcpServers
   }
 
-  // Always write tracking keys (even as []) so future installs know what to prune.
+  // 始终写入追踪键（即使是空数组），以便后续安装知道该清理什么。
   merged[MANAGED_KEY] = Object.keys(incomingMcp)
   merged[MANAGED_KEYS_KEY] = incomingTopKeys
 

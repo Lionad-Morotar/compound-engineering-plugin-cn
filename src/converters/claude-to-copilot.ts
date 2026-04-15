@@ -22,7 +22,7 @@ export function convertClaudeToCopilot(
 
   const agents = plugin.agents.map((agent) => convertAgent(agent, usedAgentNames))
 
-  // Reserve sanitized skill names so generated skills (from commands) don't collide on disk
+  // 预留已清理的 skill 名称，防止生成的 skill（来自命令）在磁盘上发生冲突
   const skillDirs = filterSkillsByPlatform(plugin.skills, "copilot").map((skill) => {
     usedSkillNames.add(sanitizePathName(skill.name))
     return {
@@ -38,7 +38,7 @@ export function convertClaudeToCopilot(
   const mcpConfig = convertMcpServers(plugin.mcpServers)
 
   if (plugin.hooks && Object.keys(plugin.hooks.hooks).length > 0) {
-    console.warn("Warning: Copilot does not support hooks. Hooks were skipped during conversion.")
+    console.warn("警告: Copilot 不支持 hooks。转换期间已跳过 hooks。")
   }
 
   return { agents, generatedSkills, skillDirs, mcpConfig }
@@ -46,7 +46,7 @@ export function convertClaudeToCopilot(
 
 function convertAgent(agent: ClaudeAgent, usedNames: Set<string>): CopilotAgent {
   const name = uniqueName(normalizeName(agent.name), usedNames)
-  const description = agent.description ?? `Converted from Claude agent ${agent.name}`
+  const description = agent.description ?? `从 Claude 智能体 ${agent.name} 转换而来`
 
   const frontmatter: Record<string, unknown> = {
     description,
@@ -56,15 +56,15 @@ function convertAgent(agent: ClaudeAgent, usedNames: Set<string>): CopilotAgent 
   let body = transformContentForCopilot(agent.body.trim())
   if (agent.capabilities && agent.capabilities.length > 0) {
     const capabilities = agent.capabilities.map((c) => `- ${c}`).join("\n")
-    body = `## Capabilities\n${capabilities}\n\n${body}`.trim()
+    body = `## 能力\n${capabilities}\n\n${body}`.trim()
   }
   if (body.length === 0) {
-    body = `Instructions converted from the ${agent.name} agent.`
+    body = `从 ${agent.name} 智能体转换而来的指令。`
   }
 
   if (body.length > COPILOT_BODY_CHAR_LIMIT) {
     console.warn(
-      `Warning: Agent "${agent.name}" body exceeds ${COPILOT_BODY_CHAR_LIMIT} characters (${body.length}). Copilot may truncate it.`,
+      `警告: 智能体 "${agent.name}" 的 body 超过 ${COPILOT_BODY_CHAR_LIMIT} 个字符（当前 ${body.length}）。Copilot 可能会截断它。`,
     )
   }
 
@@ -88,7 +88,7 @@ function convertCommandToSkill(
   const sections: string[] = []
 
   if (command.argumentHint) {
-    sections.push(`## Arguments\n${command.argumentHint}`)
+    sections.push(`## 参数\n${command.argumentHint}`)
   }
 
   const transformedBody = transformContentForCopilot(command.body.trim())
@@ -102,18 +102,18 @@ function convertCommandToSkill(
 export function transformContentForCopilot(body: string): string {
   let result = body
 
-  // 1. Transform Task agent calls (supports namespaced names like compound-engineering:research:agent-name)
+  // 1. 转换 Task 智能体调用（支持带命名空间的名称，如 compound-engineering:research:agent-name）
   const taskPattern = /^(\s*-?\s*)Task\s+([a-z][a-z0-9:-]*)\(([^)]*)\)/gm
   result = result.replace(taskPattern, (_match, prefix: string, agentName: string, args: string) => {
     const finalSegment = agentName.includes(":") ? agentName.split(":").pop()! : agentName
     const skillName = normalizeName(finalSegment)
     const trimmedArgs = args.trim()
     return trimmedArgs
-      ? `${prefix}Use the ${skillName} skill to: ${trimmedArgs}`
-      : `${prefix}Use the ${skillName} skill`
+      ? `${prefix}使用 ${skillName} skill 来: ${trimmedArgs}`
+      : `${prefix}使用 ${skillName} skill`
   })
 
-  // 2. Transform slash command references (replace colons with hyphens)
+  // 2. 转换斜杠命令引用（将冒号替换为连字符）
   const slashCommandPattern = /(?<![:\w])\/([a-z][a-z0-9_:-]*?)(?=[\s,."')\]}`]|$)/gi
   result = result.replace(slashCommandPattern, (match, commandName: string) => {
     if (commandName.includes("/")) return match
@@ -122,24 +122,24 @@ export function transformContentForCopilot(body: string): string {
     return `/${normalized}`
   })
 
-  // 3. Replace plugin colon-namespaced command references (e.g. ce:plan → ce-plan, ce:* → ce-*)
-  // Scoped to `ce:` prefix which is the compound-engineering plugin namespace.
-  // The lookbehind ensures we only match at word boundaries or after common delimiters,
-  // avoiding corruption of URLs, code identifiers, or unrelated namespace:value patterns.
-  // Note: / is intentionally excluded — slash commands are already handled in step 2.
-  // Captures colons in the name segment so multi-colon refs like ce:work:beta → ce-work-beta.
+  // 3. 替换插件冒号命名空间的命令引用（例如 ce:plan → ce-plan, ce:* → ce-*）
+  // 限定于 `ce:` 前缀，这是 compound-engineering 插件的命名空间。
+  // 后向查找确保只在词边界或常见分隔符后匹配，
+  // 避免破坏 URL、代码标识符或无关的 namespace:value 模式。
+  // 注意: / 被故意排除——斜杠命令已在第 2 步处理。
+  // 捕获名称段中的冒号，因此多冒号引用如 ce:work:beta → ce-work-beta。
   result = result.replace(/(?<=^|[\s,.()`'"])ce:([a-z*][a-z0-9_*:-]*)/gim, (_, name: string) => `ce-${name.replace(/:/g, "-")}`)
 
-  // 4. Rewrite .claude/ paths to .github/ and ~/.claude/ to ~/.copilot/
+  // 4. 将 .claude/ 路径重写为 .github/，将 ~/.claude/ 重写为 ~/.copilot/
   result = result
     .replace(/~\/\.claude\//g, "~/.copilot/")
     .replace(/\.claude\//g, ".github/")
 
-  // 5. Transform @agent-name references
+  // 5. 转换 @agent-name 引用
   const agentRefPattern =
     /@([a-z][a-z0-9-]*-(?:agent|reviewer|researcher|analyst|specialist|oracle|sentinel|guardian|strategist))/gi
   result = result.replace(agentRefPattern, (_match, agentName: string) => {
-    return `the ${normalizeName(agentName)} agent`
+    return `${normalizeName(agentName)} 智能体`
   })
 
   return result

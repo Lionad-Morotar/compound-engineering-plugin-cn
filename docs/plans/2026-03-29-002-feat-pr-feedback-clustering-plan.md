@@ -1,101 +1,101 @@
 ---
-title: "feat(resolve-pr-feedback): Add feedback clustering to detect systemic issues"
+title: "feat(resolve-pr-feedback): 添加反馈聚类以检测系统性问题"
 type: feat
 status: completed
 date: 2026-03-29
 deepened: 2026-03-29
 ---
 
-# feat(resolve-pr-feedback): Add feedback clustering to detect systemic issues
+# feat(resolve-pr-feedback): 添加反馈聚类以检测系统性问题
 
-## Overview
+## 概述
 
-Add a gated cluster analysis phase to the resolve-pr-feedback skill that detects when concentrated, thematically similar feedback signals a systemic issue rather than isolated bugs. The analysis is gated — it only runs when feedback patterns warrant it (same-file concentration, high volume, or verify-loop re-entry), keeping the common case (2-3 unrelated comments) at zero extra cost. When clusters are detected, dispatch a single investigation-aware agent per cluster that reads the broader area before fixing, rather than N individual fixers playing whack-a-mole. Verify-loop re-entry (new feedback after a fix round) automatically triggers the gate, so cross-cycle patterns are caught without a separate detection mechanism.
+为 resolve-pr-feedback skill 添加一个门控的聚类分析阶段，用于检测当集中且主题相似的反馈暗示存在系统性问题而非孤立 bug 时的情况。该分析受门控约束——仅当反馈模式值得分析时才会运行（如同一文件集中、高数量或验证循环重新进入），从而让常见情况（2-3 条不相关评论）保持零额外开销。当检测到聚类时，为每个聚类分派一个具备调查意识的智能体，在修复前先阅读更广泛的区域，而不是分派 N 个独立的修复智能体各自打地鼠。验证循环重新进入（修复一轮后出现的新反馈）会自动触发门控，因此跨周期模式无需单独的检测机制即可被捕获。
 
-## Problem Frame
+## 问题框架
 
-The resolve-pr-feedback skill currently processes feedback items individually. The only grouping is same-file conflict avoidance (grouping threads that reference the same file into one agent dispatch). There is no semantic analysis of whether multiple feedback items collectively point to a deeper structural issue.
+resolve-pr-feedback skill 目前逐条处理反馈项。唯一的分组是同一文件冲突避免（将引用同一文件的讨论线程分组到一个智能体分派中）。没有语义分析来判断多条反馈是否共同指向更深层的结构性问题。
 
-This leads to a whack-a-mole pattern:
-1. Review bots post 4 comments about missing error handling across different functions in `auth.ts`
-2. The skill fixes each one individually — adds a try/catch here, a null check there
-3. The review bot re-runs and finds 3 more error handling gaps the individual fixes didn't cover
-4. The cycle repeats because the underlying issue (the error handling *strategy* in that module) was never examined
+这导致了一种打地鼠模式：
+1. 审查机器人在 `auth.ts` 的不同函数中发布了 4 条关于缺少错误处理的评论
+2. skill 逐条修复——这里加个 try/catch，那里加个空值检查
+3. 审查机器人重新运行后又发现了 3 个未被单独修复覆盖的错误处理漏洞
+4. 循环重复，因为根本问题（该模块的错误处理*策略*）从未被审视
 
-The insight: individual comments don't say "this whole approach is wrong," but when you see 2+ comments about the same category of concern in the same area of code, the inference is that the approach in that area needs rethinking — not just N individual patches.
+洞察：单条评论不会说"整个方法都错了"，但当你在同一代码区域看到 2 条以上关于同一类关注点的评论时，推断结果应该是该区域的方法需要重新思考——而不仅仅是 N 个单独的补丁。
 
-## Requirements Trace
+## 需求追溯
 
-- R1. Detect thematic+spatial clusters in feedback before dispatching fix agents
-- R2. When clusters are detected, investigate the broader area before making targeted fixes
-- R3. Treat verify-loop re-entry (new feedback after a fix round) as a signal to investigate more broadly via the cluster analysis gate
-- R4. Preserve existing behavior for non-clustered feedback (isolated items still get individual agents)
-- R5. Keep the skill prompt-driven (no code changes — this is all SKILL.md and agent markdown)
-- R6. Gate cluster analysis on signal strength — don't run it unconditionally on every pass, only when feedback patterns warrant the cost
+- R1. 在分派修复智能体之前检测反馈中的主题+空间聚类
+- R2. 当检测到聚类时，在做出针对性修复前先调查更广泛的区域
+- R3. 将验证循环重新进入（修复一轮后出现的新反馈）视为通过聚类分析门控进行更广泛调查的信号
+- R4. 保留非聚类反馈的现有行为（孤立项仍由独立智能体处理）
+- R5. 保持 skill 以提示词驱动（无代码变更——全部在 SKILL.md 和 agent markdown 中）
+- R6. 根据信号强度门控聚类分析——不要无条件地在每次运行时都执行，仅在反馈模式值得付出成本时才运行
 
-## Scope Boundaries
+## 范围边界
 
-- No changes to the GraphQL scripts (fetch, reply, resolve)
-- No changes to targeted mode (single-thread URL) — clustering only applies in full mode
-- No new agents — extend the existing pr-comment-resolver agent with cluster context handling
-- No changes to the verdict taxonomy (fixed, fixed-differently, replied, not-addressing, needs-human)
-- Clustering is a signal for the orchestrator, not a new data structure or API
+- 不更改 GraphQL 脚本（fetch、reply、resolve）
+- 不更改目标模式（单线程 URL）——聚类仅适用于完整模式
+- 不新增智能体——扩展现有的 pr-comment-resolver 智能体以处理聚类上下文
+- 不更改裁决分类（fixed、fixed-differently、replied、not-addressing、needs-human）
+- 聚类是编排器的信号，而非新的数据结构或 API
 
-## Context & Research
+## 上下文与研究
 
-### Relevant Code and Patterns
+### 相关代码与模式
 
-- `plugins/compound-engineering/skills/resolve-pr-feedback/SKILL.md` — the orchestrator skill, 285 lines
-- `plugins/compound-engineering/agents/workflow/pr-comment-resolver.md` — the worker agent, 134 lines
-- Current same-file grouping at SKILL.md lines 107-113 — conflict avoidance pattern to extend
-- The ce:review skill's confidence-gated merge/dedup pipeline — precedent for pre-dispatch analysis
-- The todo-resolve skill uses the same pr-comment-resolver agent and batching pattern
+- `plugins/compound-engineering/skills/resolve-pr-feedback/SKILL.md` —— 编排器 skill，285 行
+- `plugins/compound-engineering/agents/workflow/pr-comment-resolver.md` —— 工作智能体，134 行
+- SKILL.md 第 107-113 行的当前同文件分组 —— 待扩展的冲突避免模式
+- ce:review skill 的置信度门控合并/去重流水线 —— 预分派分析的先例
+- todo-resolve skill 使用相同的 pr-comment-resolver 智能体和批处理模式
 
-### Institutional Learnings
+### 机构经验
 
-- **Whack-a-mole state machines** (`docs/solutions/skill-design/git-workflow-skills-need-explicit-state-machines-2026-03-27.md`): Skills handling multiple dimensions of state need explicit re-verification after every mutating action. Directly applicable — after fixing a cluster, re-verify the whole area, not just the individual threads.
-- **Cluster before filter** (`docs/solutions/skill-design/claude-permissions-optimizer-classification-fix.md`): Pipeline ordering is an architectural invariant. Group/cluster related items before deciding how to address them, otherwise individually below-threshold items that are part of a meaningful pattern get discarded.
-- **Status-gated resolution** (`docs/solutions/workflow/todo-status-lifecycle.md`): Quality gates belong upstream in triage, not at the resolve boundary. The cluster analysis step is exactly this — a quality gate before dispatch.
-- **Pass paths not content** (`docs/solutions/skill-design/pass-paths-not-content-to-subagents-2026-03-26.md`): When dispatching cluster-aware agents, pass thread IDs and file paths, not full comment bodies.
+- **打地鼠状态机**（`docs/solutions/skill-design/git-workflow-skills-need-explicit-state-machines-2026-03-27.md`）：处理多个状态维度的 skill 需要在每个变更操作后显式重新验证。直接适用——修复聚类后，重新验证整个区域，而不仅仅是单个线程。
+- **先聚类再过滤**（`docs/solutions/skill-design/claude-permissions-optimizer-classification-fix.md`）：流水线顺序是架构不变量。在决定如何处理之前先对相关项进行分组/聚类，否则作为有意义模式一部分的、单独低于阈值的项会被丢弃。
+- **状态门控解决**（`docs/solutions/workflow/todo-status-lifecycle.md`）：质量门控属于上游分类，而非解决边界。聚类分析步骤正是如此——分派前的质量门控。
+- **传递路径而非内容**（`docs/solutions/skill-design/pass-paths-not-content-to-subagents-2026-03-26.md`）：分派具备聚类意识的智能体时，传递线程 ID 和文件路径，而非完整评论正文。
 
-## Key Technical Decisions
+## 关键技术决策
 
-- **Cluster analysis lives in the orchestrator (SKILL.md), not the agent**: The orchestrator sees all feedback and can detect cross-thread patterns. Individual agents only see their assigned threads. The orchestrator synthesizes the cluster brief; the agent receives it as context alongside the thread details.
+- **聚类分析位于编排器（SKILL.md）中，而非智能体中**：编排器能看到所有反馈，可以检测跨线程模式。单个智能体只能看到分配给它的线程。编排器合成聚类简报；智能体将其作为上下文与线程详情一起接收。
 
-- **Extend existing grouping rather than replacing it**: The current same-file grouping (SKILL.md lines 107-113) already groups threads that reference the same file. Cluster analysis is a semantic layer on top of this — it groups by theme + proximity, and the same-file grouping becomes a special case of spatial proximity.
+- **扩展现有分组而非替换它**：当前的同文件分组（SKILL.md 第 107-113 行）已经将引用同一文件的线程分组。聚类分析是在此之上的语义层——它按主题 + 邻近度分组，而同文件分组成为空间邻近度的一种特殊情况。
 
-- **Single agent per cluster, not a new "investigator" agent**: The pr-comment-resolver agent already reads code, evaluates validity, and fixes. For clusters, it receives additional context (the cluster brief and all related threads) and follows an extended workflow: read the broader area first, assess root cause, then decide between holistic fix and individual fixes. This avoids a new agent and keeps the existing parallel dispatch architecture.
+- **每个聚类一个智能体，而非新的"调查员"智能体**：pr-comment-resolver 智能体已经会读取代码、评估有效性并修复。对于聚类，它接收额外的上下文（聚类简报和所有相关线程）并遵循扩展的工作流：先阅读更广泛的区域，评估根本原因，然后决定整体修复还是单独修复。这避免了新增智能体，并保留了现有的并行分派架构。
 
-- **Cross-cycle detection is a gate signal, not a separate mechanism**: When the Verify step finds new feedback after a fix round, that re-entry automatically triggers the cluster analysis gate. No separate concern-category matching or structural comparison needed — the cluster analysis step handles thematic grouping with the just-fixed file context. This avoids the fragility of comparing LLM-generated category labels across inference passes.
+- **跨周期检测是一个门控信号，而非独立机制**：当 Verify 步骤在修复一轮后发现新反馈时，该重新进入会自动触发聚类分析门控。无需单独的类别匹配或结构比较——聚类分析步骤用刚刚修复的文件上下文处理主题分组。这避免了大语言模型生成的类别标签在推理过程中跨比较的脆弱性。
 
-- **Cluster threshold: 2+ items with shared theme AND proximity**: A single comment is never a cluster. Two items sharing both thematic similarity and spatial proximity form the minimum cluster. The threshold is deliberately low because the cost of investigating more broadly is small (agent time is cheap) and the cost of missing a systemic issue is high (another review loop).
+- **聚类阈值：2+ 个具有共享主题 AND 邻近度的项**：单条评论永远不会构成聚类。两个共享主题相似性和空间邻近度的项形成最小聚类。阈值故意设得很低，因为更广泛调查的成本很小（智能体时间很便宜），而错过系统性问题的成本很高（再来一轮审查）。
 
-- **Cluster analysis is gated, not always-on**: Running cluster analysis on every pass adds latency and token cost for the common case (2-3 unrelated comments). Instead, cluster analysis only fires when the feedback already shows concentration signals. The gate uses cheap, structural checks that are byproducts of triage — not new LLM inference. Gate signals: (a) volume threshold (4+ new items total — enough that patterns are plausible), or (b) verify-loop re-entry (new feedback appeared after a fix round — the strongest signal). Same-file concentration is deliberately excluded as a gate signal because it's the most common feedback pattern and is already handled by existing same-file grouping; it would cause the gate to fire on the majority of runs. If no gate signal fires, skip cluster analysis entirely and proceed directly to plan/dispatch as today.
+- **聚类分析受门控约束，非始终开启**：在每次运行时都执行聚类分析会为常见情况（2-3 条不相关评论）增加延迟和 token 成本。相反，聚类分析仅在反馈已显示集中信号时才触发。门控使用廉价的结构性检查，这些是分类的副产品——无需新的大语言模型推理。门控信号：(a) 数量阈值（总共 4+ 个新项——足以表明可能存在模式），或 (b) 验证循环重新进入（修复一轮后出现新反馈——最强信号）。同文件集中被故意排除在门控信号之外，因为它是最常见的反馈模式，已由现有的同文件分组处理；如果将其作为门控信号，会导致门控在大多数运行时都触发。如果没有门控信号触发，则完全跳过聚类分析，直接按今天的流程进入计划/分派。如果第一批因数量低而错过聚类，验证循环重新进入会在第二批捕获它。
 
-- **Verify-loop re-entry is a gate signal, not a separate comparison mechanism**: Cross-cycle detection does not need its own concern-category matching or structural comparison. The fact that new feedback appeared after a fix round IS the whack-a-mole signal. Any verify-loop re-entry automatically triggers the cluster analysis gate. The cluster analysis step itself handles the thematic grouping — it doesn't need a separate mechanism to tell it "this is cross-cycle." On re-entry, the cluster analysis step receives which files were just fixed as additional context, so it can assess whether new feedback relates to just-fixed areas.
+- **验证循环重新进入是门控信号，而非单独的比较机制**：跨周期检测不需要自己的关注点类别匹配或结构比较。修复一轮后出现新反馈这个事实*就是*打地鼠信号。任何验证循环重新进入都会自动触发聚类分析门控。聚类分析步骤本身处理主题分组——它不需要单独的机制来告诉自己"这是跨周期的"。在重新进入时，聚类分析步骤会接收刚刚修复了哪些文件作为额外上下文，从而可以评估新反馈是否与刚刚修复的区域相关。
 
-## Open Questions
+## 开放问题
 
-### Resolved During Planning
+### 规划中已解决
 
-- **Should clusters replace or supplement individual dispatch?** Supplement. Non-clustered items still get individual agents. A cluster dispatches one agent that handles all its threads together. Both can happen in the same run.
-- **Should the agent decide holistic vs. individual, or the orchestrator?** The agent. The orchestrator detects the cluster and synthesizes the brief, but the agent reads the code and is better positioned to judge whether individual fixes suffice or a broader change is needed.
-- **How does the cluster brief get passed?** In a `<cluster-brief>` XML block in the agent prompt — structurally delimited for unambiguous activation. The brief contains: theme label, affected directory/area, file paths, thread IDs, and a one-sentence hypothesis. No full comment bodies — the agent reads threads itself. This prevents accidental cluster mode activation (e.g., todo-resolve passing text that coincidentally mentions "cluster") and follows the pass-paths-not-content principle.
+- **聚类应该替代还是补充单独分派？** 补充。非聚类项仍由单独智能体处理。聚类分派一个智能体一起处理其所有线程。两者可以在同一运行中发生。
+- **应该由智能体还是编排器决定整体修复 vs 单独修复？** 智能体。编排器检测聚类并合成简报，但智能体读取代码，更能判断单独修复是否足够或需要更广泛的变更。
+- **聚类简报如何传递？** 在智能体提示词中以 `<cluster-brief>` XML 块传递——结构分隔以确保明确激活。简报包含：主题标签、受影响目录/区域、文件路径、线程 ID 列表和一句假设。不包含完整评论正文——智能体自己读取线程。这可以防止意外的聚类模式激活（例如 todo-resolve 传递的文本偶然提到"cluster"），并遵循传递路径而非内容的原则。
 
-### Deferred to Implementation
+### 推迟到实现阶段
 
-- **Exact wording of the cluster analysis prompt**: The heuristics are defined but the prompt phrasing that gets the LLM orchestrator to reliably detect clusters will need iteration.
-- **Whether the "holistic fix" mode needs examples in the agent**: The agent may need 1-2 examples of cluster-aware evaluation in its `<examples>` section. Testing will show if the current examples plus the new workflow instructions are sufficient.
+- **聚类分析提示词的精确措辞**：启发式规则已定义，但让大语言模型编排器可靠检测聚类的提示词措辞需要迭代。
+- **"整体修复"模式是否需要在智能体示例中体现**：智能体可能需要在 `<examples>` 部分增加 1-2 个具备聚类意识评估的示例。测试将表明当前示例加上新的工作流说明是否足够。
 
-## High-Level Technical Design
+## 高层技术设计
 
-> *This illustrates the intended approach and is directional guidance for review, not implementation specification. The implementing agent should treat it as context, not code to reproduce.*
+> *这说明了预期方法，是供审查的方向性指导，而非实现规范。实现智能体应将其视为上下文，而非需要复现的代码。*
 
 ```
-Current flow:
+当前流程：
   Fetch -> Triage -> Plan -> Dispatch(per-thread) -> Commit -> Reply -> Verify -> Summary
 
-New flow:
+新流程：
   Fetch -> Triage -> [Gate Check] -> Plan -> Dispatch -> Commit -> Reply -> Verify -> Summary
                          |                     |                              |
                     Gate fires?            If clusters:                  New feedback?
@@ -110,36 +110,36 @@ New flow:
                  Plan step (unified)
 ```
 
-**Cluster analysis gate:**
+**聚类分析门控：**
 
-The gate uses cheap structural checks — byproducts of triage, not new LLM inference. Cluster analysis only runs when at least one gate signal fires:
+门控使用廉价的结构性检查——分类的副产品，无需新的大语言模型推理。聚类分析仅在至少一个门控信号触发时才运行：
 
-| Gate signal | Source | Cost |
+| 门控信号 | 来源 | 成本 |
 |---|---|---|
-| Volume: 4+ new items total | Item count from triage | Zero — simple count |
-| Verify-loop re-entry: this is the 2nd+ pass | Iteration state | Zero — binary flag |
+| 数量：总共 4+ 个新项 | 来自分类的项数 | 零——简单计数 |
+| 验证循环重新进入：这是第 2+ 次通过 | 迭代状态 | 零——二进制标志 |
 
-Same-file concentration is deliberately NOT a gate signal. Multiple items on the same file is the most common feedback pattern and is already handled by existing same-file grouping for conflict avoidance. Running cluster analysis every time 2+ items hit the same file would add overhead to the majority of runs for little benefit. Same-file concentration is valuable *inside* the analysis (once the gate has fired for another reason) as a spatial proximity signal, but shouldn't open the gate itself.
+同文件集中被故意**不作为**门控信号。多个项落在同一文件上是最常见的反馈模式，已由现有的同文件分组处理冲突避免。每次 2+ 个项落在同一文件上都运行聚类分析会给大多数运行增加开销，收益甚微。同文件集中在分析*内部*（一旦因其他原因触发门控）作为空间邻近信号是有价值的，但不应自己打开门控。
 
-If no gate signal fires (the common case: 1-3 items across different files), skip cluster analysis entirely and proceed to plan/dispatch with zero clustering overhead. If the first pass misses a cluster due to low volume, verify-loop re-entry catches it on the second pass.
+如果没有门控信号触发（常见情况：1-3 个项分布在不同文件中），则完全跳过聚类分析，直接按今天的流程进入计划/分派，零聚类开销。如果第一批因数量低而错过聚类，验证循环重新进入会在第二批捕获它。
 
-**Cluster detection decision matrix:**
+**聚类检测决策矩阵：**
 
-Spatial proximity is a hard requirement for clustering. Thematic similarity without proximity is better handled by cross-cycle escalation (Unit 4), which catches the case where the same theme keeps producing new issues across the codebase.
+空间邻近度是聚类的硬性要求。没有邻近度的主题相似性更适合由跨周期升级（第 4 单元）处理，后者会捕获同一主题在代码库中不断产生新问题的案例。
 
-| Thematic similarity | Spatial proximity | Item count | Action |
+| 主题相似性 | 空间邻近度 | 项数 | 操作 |
 |---|---|---|---|
-| Yes | Yes (same file) | 2+ | Cluster -> investigate area |
-| Yes | Yes (same directory/module) | 2+ | Cluster -> investigate area |
-| Yes | No (unrelated locations) | any | No cluster (cross-cycle escalation catches recurring themes) |
-| No | Yes (same file) | any | Same-file grouping only (existing behavior for conflict avoidance) |
-| No | No | any | Individual dispatch (existing behavior) |
+| 是 | 是（同一文件） | 2+ | 聚类 -> 调查区域 |
+| 是 | 是（同一目录/模块） | 2+ | 聚类 -> 调查区域 |
+| 是 | 否（不相关位置） | 任意 | 不聚类（跨周期升级捕获重复主题） |
+| 否 | 是（同一文件） | 任意 | 仅同文件分组（现有冲突避免行为） |
+| 否 | 否 | 任意 | 单独分派（现有行为） |
 
-Spatial proximity means: same file, or files in the same directory subtree (e.g., `src/auth/login.ts` and `src/auth/middleware.ts` are proximate; `src/auth/login.ts` and `src/database/pool.ts` are not).
+空间邻近度指：同一文件，或同一目录子树中的文件（例如 `src/auth/login.ts` 和 `src/auth/middleware.ts` 是邻近的；`src/auth/login.ts` 和 `src/database/pool.ts` 则不是）。
 
-**Cluster brief structure:**
+**聚类简报结构：**
 
-The cluster brief is passed to agents in a `<cluster-brief>` XML block for unambiguous activation. Contents are constrained to avoid inflating agent context:
+聚类简报以 `<cluster-brief>` XML 块传递给智能体以实现明确激活。内容受约束以避免膨胀智能体上下文：
 
 ```xml
 <cluster-brief>
@@ -151,204 +151,204 @@ The cluster brief is passed to agents in a `<cluster-brief>` XML block for unamb
 </cluster-brief>
 ```
 
-No full comment bodies in the brief. The agent reads threads via their IDs.
+简报中不包含完整评论正文。智能体通过 ID 读取线程。
 
-**Cross-cycle escalation:**
+**跨周期升级：**
 
 ```
-Verify re-fetch finds new threads
-  -> Any new feedback after a fix round = verify-loop re-entry
-  -> Re-entry automatically triggers the cluster analysis gate
-  -> Cluster analysis receives additional context: files just fixed in previous cycle
-  -> Cap at 2 fix-verify iterations before surfacing to user
+验证重新获取发现新线程
+  -> 修复一轮后的任何新反馈 = 验证循环重新进入
+  -> 重新进入自动触发聚类分析门控
+  -> 聚类分析接收额外上下文：上一周期中刚刚修复的文件
+  -> 在呈现给用户之前，最多限制 2 次修复-验证迭代
 ```
 
-No separate concern-category matching for cross-cycle detection. The re-entry itself is the signal. The cluster analysis step (which only runs because the gate fired) handles the thematic grouping and determines whether new feedback relates to just-fixed areas.
+跨周期检测没有单独的类别匹配。重新进入本身就是信号。聚类分析步骤（因为门控触发而运行）处理主题分组并确定新反馈是否与刚刚修复的区域相关。
 
-## Implementation Units
+## 实现单元
 
-- [x] **Unit 1: Add gated cluster analysis step to SKILL.md**
+- [x] **单元 1：向 SKILL.md 添加门控聚类分析步骤**
 
-**Goal:** Insert a gated step between Triage (Step 2) and Plan (Step 3) that checks whether feedback patterns warrant cluster analysis, and only runs the analysis when they do. The common case (2-3 unrelated comments) skips this step entirely.
+**目标：** 在 Triage（第 2 步）和 Plan（第 3 步）之间插入一个门控步骤，检查反馈模式是否值得进行聚类分析，仅在值得时才运行分析。常见情况（2-3 条不相关评论）完全跳过此步骤。
 
-**Requirements:** R1, R4, R6
+**需求：** R1、R4、R6
 
-**Dependencies:** None
+**依赖：** 无
 
-**Files:**
-- Modify: `plugins/compound-engineering/skills/resolve-pr-feedback/SKILL.md`
+**文件：**
+- 修改：`plugins/compound-engineering/skills/resolve-pr-feedback/SKILL.md`
 
-**Approach:**
-- Add new "Step 2.5: Cluster Analysis (Gated)" after the triage step
-- **Gate check first**: Before any thematic analysis, check two structural signals: (a) volume — 4+ new items total, (b) verify-loop re-entry — this is the 2nd+ pass through the workflow. If neither fires, skip to Plan step with zero clustering overhead. Same-file concentration is not a gate signal (it's the most common pattern and already handled by existing same-file grouping), but it is used inside the analysis as a spatial proximity indicator once the gate has fired
-- **If gate fires**: Group items by concern category AND spatial proximity. Concern categories are broad labels assigned during this step (error handling, validation, type safety, naming, performance, etc.) — not free-text; use a fixed category list so labels are consistent and comparable. Use the decision matrix from the technical design section to determine actionable clusters
-- When clusters are found, synthesize a `<cluster-brief>` XML block per cluster: the theme, affected files/areas, the hypothesis, and the list of thread IDs. On verify-loop re-entry, include which files were just fixed in the previous cycle as additional context
-- Items not in any cluster remain as individual items (preserving existing behavior)
-- If the gate fired but no clusters are found after thematic analysis, proceed with all items as individual (the gate was a false positive — no cost beyond the analysis itself)
-- Renumber subsequent steps (current Step 3 becomes Step 4, etc.)
+**方法：**
+- 在分类步骤后添加新的"Step 2.5: Cluster Analysis (Gated)"
+- **先检查门控**：在进行任何主题分析之前，检查两个结构性信号：(a) 数量——总共 4+ 个新项，(b) 验证循环重新进入——这是工作流的第 2+ 次通过。如果两者都未触发，则跳过到 Plan 步骤，零聚类开销。同文件集中不是门控信号（它是最常见的模式，已由现有的同文件分组处理），但在门控触发后会在分析内部用作空间邻近度指标
+- **如果门控触发**：按关注点类别 AND 空间邻近度对项进行分组。关注点类别是在此步骤中分配的宽泛标签（错误处理、验证、类型安全、命名、性能等）——不是自由文本；使用固定类别列表以确保标签一致且可比较。使用技术设计部分的决策矩阵来确定可操作的聚类
+- 当发现聚类时，为每个聚类合成一个 `<cluster-brief>` XML 块：主题、受影响文件/区域、假设和线程 ID 列表。在验证循环重新进入时，包含上一周期中刚刚修复的文件作为额外上下文
+- 不在任何聚类中的项保持为单独项（保留现有行为）
+- 如果门控触发但主题分析后未找到聚类，则将所有项作为单独项继续（门控是误报——成本仅限于分析本身）
+- 重新编号后续步骤（当前第 3 步变为第 4 步，依此类推）
 
-**Patterns to follow:**
-- The existing same-file grouping at SKILL.md lines 107-113 — extend this concept semantically
-- The ce:review skill's merge/dedup pipeline across personas — precedent for cross-item analysis before dispatch
+**遵循的模式：**
+- SKILL.md 第 107-113 行的现有同文件分组——语义上扩展此概念
+- ce:review skill 跨角色的合并/去重流水线——分派前跨项分析的先例
 
-**Test scenarios:**
-- Happy path: 5 items across different files, 3 share a validation theme in same directory -> gate fires (volume >= 4), cluster detected for the 3 validation items, other 2 dispatched individually
-- Edge case: 3 items about same theme on same file -> gate does NOT fire (below volume threshold, not a re-entry). Same-file grouping handles conflict avoidance. If the first pass misses a deeper issue and verify finds new feedback, re-entry catches it on the second pass
-- Edge case: 2 unrelated items on different files -> gate does NOT fire, cluster analysis skipped entirely
-- Edge case: verify-loop re-entry with only 1 new item -> gate fires (re-entry signal), analysis runs with context about just-fixed files
-- Happy path: 1 clustered group + 2 isolated items -> cluster gets a brief in `<cluster-brief>` XML block, isolated items pass through unchanged
-- Edge case: gate fires (volume), 4 items on same file but all different themes -> analysis runs, finds no thematic cluster, proceeds with same-file grouping only (false positive gate, low cost)
-- Edge case: items in same directory subtree (e.g., `src/auth/login.ts` and `src/auth/middleware.ts`) -> proximate, eligible for clustering
-- Edge case: 2 items with same theme in completely unrelated files -> NOT clustered (no spatial proximity)
+**测试场景：**
+- 正常路径：5 个项分布在不同文件中，3 个共享同一目录中的验证主题 -> 门控触发（数量 >= 4），3 个验证项检测到聚类，另外 2 个单独分派
+- 边界情况：3 个项在同一文件上关于同一主题 -> 门控**不**触发（低于数量阈值，不是重新进入）。同文件分组处理冲突避免。如果第一批遗漏了更深层次的问题，验证发现新反馈后，重新进入会在第二批捕获它
+- 边界情况：2 个不相关项在不同文件上 -> 门控**不**触发，聚类分析完全跳过
+- 边界情况：验证循环重新进入，只有 1 个新项 -> 门控触发（重新进入信号），分析在包含刚刚修复文件的上下文中运行
+- 正常路径：1 个聚类组 + 2 个孤立项 -> 聚类在 `<cluster-brief>` XML 块中获得简报，孤立项保持不变直接通过
+- 边界情况：门控触发（数量），4 个项在同一文件上但主题各不相同 -> 分析运行，未找到主题聚类，仅按同文件分组继续（门控误报，成本低）
+- 边界情况：同一目录子树中的项（例如 `src/auth/login.ts` 和 `src/auth/middleware.ts`）-> 邻近，有资格聚类
+- 边界情况：2 个项在完全不相关的文件中主题相同 -> **不**聚类（没有空间邻近度）
 
-**Verification:**
-- Gate check runs on every pass at near-zero cost (2 structural checks: item count and re-entry flag)
-- Cluster analysis only runs when gate fires
-- The common case (1-3 items) skips cluster analysis entirely
-- Same-file grouping continues to work independently for conflict avoidance regardless of whether the gate fires
-- Renumbering is consistent throughout the document. Specific cross-references to update: (1) "skip steps 3-7 and go straight to step 8" (line 67), (2) "verification step (step 7)" (line 111), (3) "proceed to step 6" (line 117), (4) "repeat from step 1" (line 189), (5) "step 2" (line 222), (6) Targeted Mode "Full Mode steps 5-6" (line 267)
-
----
-
-- [x] **Unit 2: Modify dispatch logic for cluster-aware processing**
-
-**Goal:** Change Steps 3-4 (Plan and Implement) so that clusters dispatch a single agent with the cluster brief and all related threads, while isolated items dispatch individually as before.
-
-**Requirements:** R2, R4
-
-**Dependencies:** Unit 1
-
-**Files:**
-- Modify: `plugins/compound-engineering/skills/resolve-pr-feedback/SKILL.md`
-
-**Approach:**
-- In the Plan step, task items now include both clusters (with their briefs) and isolated items
-- In the Implement step, for each cluster: dispatch ONE pr-comment-resolver agent that receives the `<cluster-brief>` XML block, all thread details in the cluster, and an instruction to read the broader area before fixing
-- For isolated items: dispatch exactly as today (one agent per thread, same-file grouping still applies)
-- Batching rule adjusts: clusters count as 1 dispatch unit regardless of how many threads they contain; batching of 4 applies to dispatch units (clusters + isolated items), not raw thread count
-- Sequential fallback ordering: when the platform does not support parallel dispatch, dispatch cluster units first (they are higher-leverage), then isolated items
-- The agent for a cluster returns one summary per thread it handled (same verdict structure), plus a `cluster_assessment` field describing what broader investigation revealed and whether a holistic or individual approach was taken
-
-**Patterns to follow:**
-- Existing same-file grouping and batching logic at SKILL.md lines 107-113
-- The pr-comment-resolver's multi-thread-on-same-file handling — similar pattern, extended to multi-thread-on-same-theme
-
-**Test scenarios:**
-- Happy path: 1 cluster of 3 threads + 2 isolated threads -> 3 dispatch units (1 cluster agent + 2 individual agents), all within the batch-of-4 limit
-- Happy path: cluster agent receives the `<cluster-brief>` XML block and all 3 thread details in its prompt
-- Edge case: 8 isolated items, no clusters -> existing behavior unchanged (2 batches of 4)
-- Edge case: sequential fallback -> clusters dispatched before isolated items
-- Edge case: 2 clusters of 3 each + 2 isolated -> 4 dispatch units (2 cluster agents + 2 individual agents)
-- Happy path: cluster agent returns per-thread verdicts (one summary per thread, same structure as individual agents)
-
-**Verification:**
-- Clustered threads are handled by a single agent dispatch with the cluster brief as context
-- Isolated threads are dispatched individually as before
-- Batching counts dispatch units, not raw threads
+**验证：**
+- 门控检查在每次通过时以接近零的成本运行（2 个结构性检查：项数和重新进入标志）
+- 聚类分析仅在门控触发时运行
+- 常见情况（1-3 个项）完全跳过聚类分析
+- 无论门控是否触发，同文件分组继续独立工作以进行冲突避免
+- 整个文档中的重新编号一致。需要更新的具体交叉引用：(1) "skip steps 3-7 and go straight to step 8"（第 67 行），(2) "verification step (step 7)"（第 111 行），(3) "proceed to step 6"（第 117 行），(4) "repeat from step 1"（第 189 行），(5) "step 2"（第 222 行），(6) 目标模式 "Full Mode steps 5-6"（第 267 行）
 
 ---
 
-- [x] **Unit 3: Extend pr-comment-resolver for cluster investigation**
+- [x] **单元 2：修改分派逻辑以支持聚类感知处理**
 
-**Goal:** Add cluster-aware workflow to the pr-comment-resolver agent so it can receive a cluster brief and investigate the broader area before making targeted fixes.
+**目标：** 更改第 3-4 步（Plan 和 Implement），使聚类分派一个带有聚类简报和所有相关线程的单一智能体，而孤立项仍像以前一样单独分派。
 
-**Requirements:** R2
+**需求：** R2、R4
 
-**Dependencies:** Unit 2
+**依赖：** 单元 1
 
-**Files:**
-- Modify: `plugins/compound-engineering/agents/workflow/pr-comment-resolver.md`
+**文件：**
+- 修改：`plugins/compound-engineering/skills/resolve-pr-feedback/SKILL.md`
 
-**Approach:**
-- Add a "Cluster Mode" section to the agent, structured as a mode detection table (following ce:review's pattern): if a `<cluster-brief>` XML block is present in the prompt, activate cluster mode; otherwise, standard single-thread mode
-- Cluster mode workflow: (1) Parse the `<cluster-brief>` block for theme, area, file paths, thread IDs, and hypothesis. (2) Read the broader area — not just the referenced lines, but the full file(s) and closely related code in the same directory. (3) Assess whether the individual comments are symptoms of a deeper structural issue. (4) If yes: make a holistic fix that addresses the root cause, then verify each thread is resolved by the broader fix. (5) If no: fix each thread individually as in standard mode.
-- The agent returns the standard per-thread verdict summaries plus a `cluster_assessment` field: a brief description of what broader investigation revealed and whether a holistic or individual approach was taken. This field is consumed by the orchestrator's Summary step to present cluster investigation results to the user
-- Add 1-2 examples showing cluster-aware evaluation (e.g., 3 error handling comments -> agent reads broader area, identifies missing error boundary pattern, adds it, resolves all 3 threads)
-- Update the agent's frontmatter description to reflect that it handles one or more related threads (e.g., "Evaluates and resolves one or more related PR review threads -- assesses validity, implements fixes, and returns structured summaries with reply text. Spawned by the resolve-pr-feedback skill.")
-- Preserve existing single-thread behavior unchanged when no `<cluster-brief>` block is present
+**方法：**
+- 在 Plan 步骤中，任务项现在同时包含聚类（及其简报）和孤立项
+- 在 Implement 步骤中，对于每个聚类：分派**一个** pr-comment-resolver 智能体，接收 `<cluster-brief>` XML 块、聚类中的所有线程详情，以及先阅读更广泛区域的指令
+- 对于孤立项：完全按今天的方式分派（每个线程一个智能体，同文件分组仍然适用）
+- 批处理规则调整：聚类无论包含多少线程都计为 1 个分派单元；4 个一批适用于分派单元（聚类 + 孤立项），而非原始线程数
+- 顺序回退排序：当平台不支持并行分派时，先分派聚类单元（它们杠杆效应更高），然后分派孤立项
+- 聚类的智能体返回它处理的每个线程的一个摘要（相同的裁决结构），外加一个 `cluster_assessment` 字段，描述更广泛的调查揭示了什么，以及采用了整体还是单独的方法
 
-**Patterns to follow:**
-- Existing multi-thread-on-same-file handling in the agent (it already handles multiple threads sequentially when grouped by file)
-- The evaluation rubric's existing structure — cluster mode adds a preliminary "read broader area" step before applying the rubric to each thread
+**遵循的模式：**
+- SKILL.md 第 107-113 行的现有同文件分组和批处理逻辑
+- pr-comment-resolver 的多线程同文件处理——类似模式，扩展到多线程同主题
 
-**Test scenarios:**
-- Happy path: agent receives cluster brief about "missing validation" across 3 functions -> reads full file, identifies validation pattern gap, adds validation helper and applies to all 3 locations, returns 3 `fixed` verdicts + cluster_assessment
-- Happy path: agent receives cluster brief but determines individual fixes suffice (comments are coincidentally in same area but unrelated root causes) -> fixes individually, cluster_assessment says "individual fixes appropriate"
-- Edge case: cluster brief + 1 thread that's actually `not-addressing` -> agent still investigates broadly for the valid threads, returns `not-addressing` for the invalid one
-- Happy path: no `<cluster-brief>` block provided -> existing single-thread behavior unchanged (including when dispatched by todo-resolve, which never sends a cluster brief)
-- Integration: cluster agent's per-thread verdicts flow correctly into the orchestrator's commit/reply/resolve steps
-- Integration: cluster_assessment field is consumed by the Summary step to present investigation results to the user
+**测试场景：**
+- 正常路径：1 个 3 线程聚类 + 2 个孤立线程 -> 3 个分派单元（1 个聚类智能体 + 2 个单独智能体），全部在 4 个一批的限制内
+- 正常路径：聚类智能体在其提示词中接收 `<cluster-brief>` XML 块和所有 3 个线程详情
+- 边界情况：8 个孤立项，无聚类 -> 现有行为不变（2 批，每批 4 个）
+- 边界情况：顺序回退 -> 聚类在孤立项之前分派
+- 边界情况：2 个各含 3 个线程的聚类 + 2 个孤立项 -> 4 个分派单元（2 个聚类智能体 + 2 个单独智能体）
+- 正常路径：聚类智能体返回每线程裁决（每个线程一个摘要，与单独智能体结构相同）
 
-**Verification:**
-- Agent reads the broader area before fixing when `<cluster-brief>` block is present
-- Agent returns per-thread verdicts compatible with the orchestrator's existing commit/reply/resolve flow
-- Existing single-thread behavior is preserved when no `<cluster-brief>` block is present
-- The `<cluster-brief>` XML delimiter prevents accidental cluster mode activation from other consumers (e.g., todo-resolve)
+**验证：**
+- 聚类线程由带有聚类简报作为上下文的单一智能体分派处理
+- 孤立线程仍像以前一样单独分派
+- 批处理计算分派单元，而非原始线程
 
 ---
 
-- [x] **Unit 4: Add verify-loop re-entry handling and iteration cap**
+- [x] **单元 3：扩展 pr-comment-resolver 以支持聚类调查**
 
-**Goal:** Modify the Verify step so that any verify-loop re-entry (new feedback after a fix round) automatically triggers the cluster analysis gate from Unit 1, and cap iterations to prevent infinite loops.
+**目标：** 为 pr-comment-resolver 智能体添加聚类感知工作流，使其可以接收聚类简报并在做出针对性修复前调查更广泛的区域。
 
-**Requirements:** R3, R6
+**需求：** R2
 
-**Dependencies:** Unit 1
+**依赖：** 单元 2
 
-**Files:**
-- Modify: `plugins/compound-engineering/skills/resolve-pr-feedback/SKILL.md`
+**文件：**
+- 修改：`plugins/compound-engineering/agents/workflow/pr-comment-resolver.md`
 
-**Approach:**
-- In the Verify step, after re-fetching feedback, if new threads remain: record the files and themes just fixed in this cycle, then loop back to Triage (Step 2). The cluster analysis gate in Step 2.5 fires automatically because "verify-loop re-entry" is one of its gate signals. No separate comparison or concern-category matching needed — the cluster analysis step itself handles thematic grouping with the just-fixed context
-- On re-entry, pass the list of files modified in the previous cycle to the cluster analysis step so it can assess whether new feedback relates to just-fixed areas
-- Add an iteration cap: after 2 fix-verify cycles, surface remaining issues to the user with context about the recurring pattern rather than continuing to loop. Frame it as: "Multiple rounds of feedback on [area/theme] suggest a deeper issue. Here's what we've fixed so far and what keeps appearing." (Consistent with ce:review's `max_rounds: 2` bounded re-review loop)
-- The iteration cap applies per-run, not per-cluster
+**方法：**
+- 为智能体添加一个"Cluster Mode"部分，结构化为模式检测表（遵循 ce:review 的模式）：如果提示词中存在 `<cluster-brief>` XML 块，则激活聚类模式；否则，标准单线程模式
+- 聚类模式工作流：(1) 解析 `<cluster-brief>` 块以获取主题、区域、文件路径、线程 ID 和假设。(2) 阅读更广泛的区域——不仅仅是引用的行，而是完整文件和同一目录中的密切相关代码。(3) 评估单个评论是否是更深结构性问题的症状。(4) 如果是：做出解决根本原因的整体修复，然后验证每个线程是否已通过更广泛修复解决。(5) 如果否：像标准模式一样逐个修复线程。
+- 智能体返回标准的每线程裁决摘要，外加一个 `cluster_assessment` 字段：对更广泛调查揭示的内容以及采用整体还是单独方法的简要描述。该字段由编排器的 Summary 步骤消费，以向用户展示聚类调查结果
+- 添加 1-2 个展示聚类感知评估的示例（例如 3 条错误处理评论 -> 智能体阅读更广泛区域，发现缺少错误边界模式，添加它，解决所有 3 个线程）
+- 更新智能体 frontmatter 描述，以反映它处理一个或多个相关线程（例如"评估并解决一个或多个相关的 PR 审查线程——评估有效性、实施修复，并返回带有回复文本的结构化摘要。由 resolve-pr-feedback skill 生成。"）
+- 当不存在 `<cluster-brief>` 块时，保留现有的单线程行为不变
 
-**Patterns to follow:**
-- The existing verify-and-repeat logic at SKILL.md lines 186-189
-- The whack-a-mole state machine pattern from `docs/solutions/skill-design/git-workflow-skills-need-explicit-state-machines-2026-03-27.md`
-- The `needs-human` escalation pattern already in the skill — iteration cap uses the same "surface to user with structured context" approach
-- The ce:review `max_rounds: 2` bounded loop precedent
+**遵循的模式：**
+- 智能体中现有的多线程同文件处理（当按文件分组时，它已经顺序处理多个线程）
+- 现有评估标准的结构——聚类模式在将标准应用于每个线程之前增加了一个初步的"阅读更广泛区域"步骤
 
-**Test scenarios:**
-- Happy path: fix 3 issues, verify re-fetch finds 2 new issues -> re-entry triggers gate, cluster analysis runs with just-fixed context, new items may form a cluster with the just-fixed area context
-- Happy path: fix 3 issues, verify re-fetch finds 1 unrelated issue on different file -> re-entry triggers gate, cluster analysis runs but finds no cluster (1 item, different area), proceeds with individual dispatch
-- Edge case: 2 fix-verify cycles -> after 2nd cycle, surface to user with "recurring pattern" framing instead of looping again
-- Edge case: fix round resolves everything, verify finds zero new threads -> clean exit, no re-entry
-- Edge case: re-entry with only 1 new item on a file that was just fixed -> gate fires (re-entry), cluster analysis has just-fixed context to assess the connection
-- Integration: verify-loop re-entry feeds into the same gated cluster analysis step from Unit 1 (not a separate mechanism)
+**测试场景：**
+- 正常路径：智能体接收关于 3 个函数中"缺少验证"的聚类简报 -> 阅读完整文件，发现验证模式缺失，添加验证辅助函数并应用到所有 3 个位置，返回 3 个 `fixed` 裁决 + cluster_assessment
+- 正常路径：智能体接收聚类简报但确定单独修复足够（评论碰巧在同一区域但根本原因无关）-> 单独修复，cluster_assessment 说明"单独修复合适"
+- 边界情况：聚类简报 + 1 个实际为 `not-addressing` 的线程 -> 智能体仍为有效线程广泛调查，返回 `not-addressing` 给无效线程
+- 正常路径：未提供 `<cluster-brief>` 块 -> 现有单线程行为不变（包括由 todo-resolve 分派时，它从不发送聚类简报）
+- 集成：聚类智能体的每线程裁决正确流入编排器的 commit/reply/resolve 步骤
+- 集成：cluster_assessment 字段被 Summary 步骤消费以向用户展示调查结果
 
-**Verification:**
-- Any verify-loop re-entry triggers the cluster analysis gate
-- The cluster analysis step receives just-fixed file context on re-entry
-- Iteration cap prevents infinite fix-verify loops
-- No separate concern-category matching or structural comparison needed for cross-cycle detection
+**验证：**
+- 当存在 `<cluster-brief>` 块时，智能体在修复前阅读更广泛的区域
+- 智能体返回的每线程裁决与编排器现有的 commit/reply/resolve 流程兼容
+- 当不存在 `<cluster-brief>` 块时，保留现有的单线程行为
+- `<cluster-brief>` XML 分隔符可防止其他消费者（例如 todo-resolve）意外激活聚类模式
 
-## System-Wide Impact
+---
 
-- **Interaction graph:** The resolve-pr-feedback skill dispatches pr-comment-resolver agents. This change modifies what context those agents receive (`<cluster-brief>` XML block) and how the orchestrator decides dispatch grouping. The commit/reply/resolve flow downstream is unchanged — cluster agents return the same per-thread verdict structure. The `cluster_assessment` field flows into the Summary step as a new section: "Cluster investigations: [count clusters investigated, what was found, holistic vs individual approach taken]."
-- **Error propagation:** If cluster analysis fails or produces no clusters, the skill falls back to existing individual dispatch. The cluster analysis step is additive — failure means the existing behavior, not a broken workflow. "Fails" means the orchestrator produces zero clusters from the analysis — in which case all items are dispatched individually. The user sees no difference from the existing behavior.
-- **State lifecycle risks:** The cross-cycle detection compares "just resolved" threads to "newly appeared" threads. This comparison happens within a single skill run and does not persist state across runs. No new state storage needed.
-- **API surface parity:** The todo-resolve skill also uses pr-comment-resolver but dispatches for individual todos, not PR feedback clusters. No changes needed to todo-resolve — the cluster mode in pr-comment-resolver only activates when a cluster brief is present.
-- **Unchanged invariants:** Targeted mode (single URL) is completely unaffected — it is a separate entry path and never triggers cluster analysis. The verdict taxonomy, reply format, GraphQL scripts, and commit/push flow are all unchanged. The pr-comment-resolver agent's existing single-thread behavior is preserved when no `<cluster-brief>` block is present, ensuring todo-resolve and any other consumers are unaffected.
+- [x] **单元 4：添加验证循环重新进入处理和迭代上限**
 
-## Risks & Dependencies
+**目标：** 修改 Verify 步骤，使任何验证循环重新进入（修复一轮后出现的新反馈）自动触发来自单元 1 的聚类分析门控，并限制迭代次数以防止无限循环。
 
-| Risk | Mitigation |
-|------|------------|
-| Cluster detection is too aggressive (groups unrelated items) | Require both thematic similarity AND spatial proximity. The decision matrix has clear thresholds. Easy to tune prompt wording if false positives appear. |
-| Cluster detection is too conservative (misses real patterns) | Low threshold (2+ items). Agent time is cheap — false positive clusters just mean a broader read before fixing, which rarely hurts. |
-| Cluster agent makes a holistic fix that breaks something the individual fixes wouldn't have | The agent still returns per-thread verdicts. The verify step catches regressions. The iteration cap prevents infinite loops. |
-| Verify-loop re-entry triggers gate unnecessarily (new feedback is unrelated to just-fixed work) | Low cost — the gate fires, cluster analysis runs, finds no cluster, and proceeds with individual dispatch. The only overhead is the analysis step itself, which is lightweight when no clusters exist. |
-| Cluster analysis runs too often (gate too sensitive) | Only 2 signals: volume >= 4 and re-entry. Volume threshold is tunable. False positive gates add only the analysis step overhead — no agent dispatch, no broader-area reads. |
-| Cluster analysis runs too rarely (gate too conservative) | The gate is additive — if it misses a cluster on the first pass (e.g., 3 items about the same theme, below volume threshold), verify-loop re-entry catches it on the second pass. One extra review cycle is an acceptable cost for keeping the common case fast. |
-| Prompt length growth in SKILL.md | The gated cluster analysis step adds ~40-60 lines. The skill is currently 285 lines. This keeps it under 350, well within reasonable skill length. |
+**需求：** R3、R6
 
-## Sources & References
+**依赖：** 单元 1
 
-- Related code: `plugins/compound-engineering/skills/resolve-pr-feedback/SKILL.md`
-- Related code: `plugins/compound-engineering/agents/workflow/pr-comment-resolver.md`
-- Institutional learning: `docs/solutions/skill-design/git-workflow-skills-need-explicit-state-machines-2026-03-27.md`
-- Institutional learning: `docs/solutions/skill-design/claude-permissions-optimizer-classification-fix.md`
-- Institutional learning: `docs/solutions/workflow/todo-status-lifecycle.md`
-- Institutional learning: `docs/solutions/skill-design/pass-paths-not-content-to-subagents-2026-03-26.md`
+**文件：**
+- 修改：`plugins/compound-engineering/skills/resolve-pr-feedback/SKILL.md`
+
+**方法：**
+- 在 Verify 步骤中，重新获取反馈后，如果仍有新线程：记录本周期中刚刚修复的文件和主题，然后循环回到 Triage（第 2 步）。第 2.5 步中的聚类分析门控会自动触发，因为"验证循环重新进入"是它的门控信号之一。无需单独的比较或类别匹配——聚类分析步骤本身用刚刚修复的上下文处理主题分组
+- 在重新进入时，将上一周期中修改的文件列表传递给聚类分析步骤，以便它可以评估新反馈是否与刚刚修复的区域相关
+- 添加迭代上限：在 2 次修复-验证循环后，向用户展示剩余问题及关于重复模式的上下文，而不是继续循环。措辞为："[区域/主题] 上的多轮反馈暗示了更深层次的问题。以下是我们到目前为止修复的内容和仍然出现的内容。"（与 ce:review 的 `max_rounds: 2` 有限重新审查循环一致）
+- 迭代上限适用于每次运行，而非每个聚类
+
+**遵循的模式：**
+- SKILL.md 第 186-189 行现有的验证-重复逻辑
+- `docs/solutions/skill-design/git-workflow-skills-need-explicit-state-machines-2026-03-27.md` 中的打地鼠状态机模式
+- skill 中已有的 `needs-human` 升级模式——迭代上限使用相同的"向用户展示结构化上下文"方法
+- ce:review `max_rounds: 2` 有限循环先例
+
+**测试场景：**
+- 正常路径：修复 3 个问题，验证重新获取发现 2 个新问题 -> 重新进入触发门控，聚类分析在包含刚刚修复文件的上下文中运行，新项目可能与刚刚修复的区域上下文形成聚类
+- 正常路径：修复 3 个问题，验证重新获取发现 1 个不同文件上的无关问题 -> 重新进入触发门控，聚类分析运行但未找到聚类（1 个项，不同区域），继续单独分派
+- 边界情况：2 次修复-验证循环 -> 在第 2 次循环后，向用户展示"重复模式"的措辞，而不是再次循环
+- 边界情况：修复一轮解决了所有问题，验证发现零个新线程 -> 干净退出，无重新进入
+- 边界情况：重新进入时只有 1 个新项在刚刚修复的文件上 -> 门控触发（重新进入），聚类分析有刚刚修复的上下文来评估关联性
+- 集成：验证循环重新进入汇入单元 1 的同一个门控聚类分析步骤（不是独立机制）
+
+**验证：**
+- 任何验证循环重新进入都会触发聚类分析门控
+- 聚类分析步骤在重新进入时接收刚刚修复的文件上下文
+- 迭代上限防止无限修复-验证循环
+- 跨周期检测不需要单独的类别匹配或结构比较
+
+## 系统级影响
+
+- **交互图：** resolve-pr-feedback skill 分派 pr-comment-resolver 智能体。此更改修改了这些智能体接收的上下文（`<cluster-brief>` XML 块）以及编排器决定分派分组的方式。下游的 commit/reply/resolve 流程不变——聚类智能体返回相同的每线程裁决结构。`cluster_assessment` 字段流入 Summary 步骤作为一个新部分："聚类调查：[调查的聚类数量，发现了什么，采用了整体还是单独方法]。"
+- **错误传播：** 如果聚类分析失败或未产生聚类，skill 会回退到现有的单独分派。聚类分析步骤是附加性的——失败意味着现有行为，而非中断的工作流。"失败"指编排器从分析中产生零个聚类——此时所有项都单独分派。用户看到的与现有行为没有区别。
+- **状态生命周期风险：** 跨周期检测比较"刚刚解决"的线程与"新出现"的线程。这种比较发生在单次 skill 运行内，不会在运行间持久化状态。无需新的状态存储。
+- **API 表面对等性：** todo-resolve skill 也使用 pr-comment-resolver，但分派的是单个 todo，而非 PR 反馈聚类。todo-resolve 无需更改——pr-comment-resolver 中的聚类模式仅在存在聚类简报时才会激活。
+- **不变量：** 目标模式（单个 URL）完全不受影响——它是独立的入口路径，从不触发聚类分析。裁决分类、回复格式、GraphQL 脚本和 commit/push 流程均不变。当不存在 `<cluster-brief>` 块时，pr-comment-resolver 智能体的现有单线程行为被保留，确保 todo-resolve 和任何其他消费者不受影响。
+
+## 风险与依赖
+
+| 风险 | 缓解措施 |
+|------|----------|
+| 聚类检测过于激进（将无关项分组） | 要求同时具有主题相似性 AND 空间邻近度。决策矩阵有明确的阈值。如果出现误报，容易调整提示词措辞。 |
+| 聚类检测过于保守（遗漏真实模式） | 低阈值（2+ 项）。智能体时间很便宜——误报聚类只是意味着在修复前更广泛地阅读，这很少有害。 |
+| 聚类智能体做出整体修复，而单独修复不会破坏某些东西 | 智能体仍返回每线程裁决。验证步骤捕获回归。迭代上限防止无限循环。 |
+| 验证循环重新进入不必要地触发门控（新反馈与刚刚修复的工作无关） | 成本低——门控触发，聚类分析运行，未找到聚类，继续单独分派。唯一的开销是分析步骤本身，当不存在聚类时它是轻量级的。 |
+| 聚类分析运行太频繁（门控过于敏感） | 仅 2 个信号：数量 >= 4 和重新进入。数量阈值可调。误报门控仅增加分析步骤开销——无智能体分派，无更广泛区域阅读。 |
+| 聚类分析运行太少（门控过于保守） | 门控是附加性的——如果第一批遗漏聚类（例如 3 个同一主题的项，低于数量阈值），验证循环重新进入会在第二批捕获它。多一轮审查循环是可接受的成本，以保持常见情况快速。 |
+| SKILL.md 中的提示词长度增长 | 门控聚类分析步骤增加约 40-60 行。skill 目前 285 行。这保持在 350 行以内，在合理的 skill 长度范围内。 |
+
+## 来源与参考
+
+- 相关代码：`plugins/compound-engineering/skills/resolve-pr-feedback/SKILL.md`
+- 相关代码：`plugins/compound-engineering/agents/workflow/pr-comment-resolver.md`
+- 机构经验：`docs/solutions/skill-design/git-workflow-skills-need-explicit-state-machines-2026-03-27.md`
+- 机构经验：`docs/solutions/skill-design/claude-permissions-optimizer-classification-fix.md`
+- 机构经验：`docs/solutions/workflow/todo-status-lifecycle.md`
+- 机构经验：`docs/solutions/skill-design/pass-paths-not-content-to-subagents-2026-03-26.md`

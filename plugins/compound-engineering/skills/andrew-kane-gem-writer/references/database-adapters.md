@@ -1,6 +1,6 @@
-# Database Adapter Patterns
+# 数据库适配器模式
 
-## Abstract Base Class Pattern
+## 抽象基类模式
 
 ```ruby
 # lib/strong_migrations/adapters/abstract_adapter.rb
@@ -16,11 +16,11 @@ module StrongMigrations
       end
 
       def set_statement_timeout(timeout)
-        # no-op by default
+        # 默认无操作
       end
 
       def check_lock_timeout
-        # no-op by default
+        # 默认无操作
       end
 
       private
@@ -37,7 +37,7 @@ module StrongMigrations
 end
 ```
 
-## PostgreSQL Adapter
+## PostgreSQL 适配器
 
 ```ruby
 # lib/strong_migrations/adapters/postgresql_adapter.rb
@@ -59,7 +59,7 @@ module StrongMigrations
       def check_lock_timeout
         lock_timeout = connection.select_value("SHOW lock_timeout")
         lock_timeout_sec = timeout_to_sec(lock_timeout)
-        # validation logic
+        # 验证逻辑
       end
 
       private
@@ -77,7 +77,7 @@ module StrongMigrations
 end
 ```
 
-## MySQL Adapter
+## MySQL 适配器
 
 ```ruby
 # lib/strong_migrations/adapters/mysql_adapter.rb
@@ -94,14 +94,14 @@ module StrongMigrations
 
       def check_lock_timeout
         lock_timeout = connection.select_value("SELECT @@lock_wait_timeout")
-        # validation logic
+        # 验证逻辑
       end
     end
   end
 end
 ```
 
-## MariaDB Adapter (MySQL variant)
+## MariaDB 适配器（MySQL 变体）
 
 ```ruby
 # lib/strong_migrations/adapters/mariadb_adapter.rb
@@ -112,7 +112,7 @@ module StrongMigrations
         "10.5"
       end
 
-      # Override MySQL-specific behavior
+      # 覆盖 MySQL 特定行为
       def set_statement_timeout(timeout)
         select_all("SET max_statement_time = #{timeout.to_i}")
       end
@@ -121,9 +121,9 @@ module StrongMigrations
 end
 ```
 
-## Adapter Detection Pattern
+## 适配器检测模式
 
-Use regex matching on adapter name:
+使用正则表达式匹配适配器名称：
 
 ```ruby
 def adapter
@@ -144,7 +144,7 @@ def adapter
 end
 ```
 
-## Multi-Database Support (PgHero pattern)
+## 多数据库支持（PgHero 模式）
 
 ```ruby
 module PgHero
@@ -188,7 +188,7 @@ module PgHero
 end
 ```
 
-## Connection Switching
+## 连接切换
 
 ```ruby
 def with_connection(database_name)
@@ -198,19 +198,19 @@ def with_connection(database_name)
   yield db.connection
 end
 
-# Usage
+# 用法
 PgHero.with_connection(:replica) do |conn|
   conn.execute("SELECT * FROM users")
 end
 ```
 
-## SQL Dialect Handling
+## SQL 方言处理
 
 ```ruby
 def quote_column(column)
   case adapter_name
   when /postg/i
-    %("#{column}")
+    %{"#{column}"}
   when /mysql/i
     "`#{column}`"
   else

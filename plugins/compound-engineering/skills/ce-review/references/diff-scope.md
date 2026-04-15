@@ -1,31 +1,31 @@
 # Diff Scope Rules
 
-These rules apply to every reviewer. They define what is "your code to review" versus pre-existing context.
+这些规则适用于每一位审查者。它们定义了什么是"你要审查的代码"，什么是预先存在的上下文。
 
 ## Scope Discovery
 
-Determine the diff to review using this priority order:
+按以下优先级确定要审查的 diff：
 
-1. **User-specified scope.** If the caller passed `BASE:`, `FILES:`, or `DIFF:` markers, use that scope exactly.
-2. **Working copy changes.** If there are unstaged or staged changes (`git diff HEAD` is non-empty), review those.
-3. **Unpushed commits vs base branch.** If the working copy is clean, review `git diff $(git merge-base HEAD <base>)..HEAD` where `<base>` is the default branch (main or master).
+1. **用户指定的范围。** 如果调用者传入了 `BASE:`、`FILES:` 或 `DIFF:` 标记，则精确使用该范围。
+2. **工作副本变更。** 如果有未暂存或已暂存的变更（`git diff HEAD` 非空），则审查这些变更。
+3. **未推送提交与 base 分支的对比。** 如果工作副本是干净的，则审查 `git diff $(git merge-base HEAD <base>)..HEAD`，其中 `<base>` 是默认分支（main 或 master）。
 
-The scope step in the SKILL.md handles discovery and passes you the resolved diff. You do not need to run git commands yourself.
+SKILL.md 中的范围步骤负责发现并将解析后的 diff 传递给你。你不需要自己运行 git 命令。
 
 ## Finding Classification Tiers
 
-Every finding you report falls into one of three tiers based on its relationship to the diff:
+你报告的每一个发现都根据它与 diff 的关系分为三个层级之一：
 
-### Primary (directly changed code)
+### Primary（直接变更的代码）
 
-Lines added or modified in the diff. This is your main focus. Report findings against these lines at full confidence.
+diff 中添加或修改的行。这是你的主要关注点。以完整信心针对这些行报告发现。
 
-### Secondary (immediately surrounding code)
+### Secondary（紧邻的周围代码）
 
-Unchanged code within the same function, method, or block as a changed line. If a change introduces a bug that's only visible by reading the surrounding context, report it -- but note that the issue exists in the interaction between new and existing code.
+与变更行位于同一函数、方法或块中的未变更代码。如果某个变更引入的 bug 只有通过阅读周围上下文才能发现，请报告它 —— 但要注意该问题存在于新代码与现有代码的交互中。
 
-### Pre-existing (unrelated to this diff)
+### Pre-existing（与本次 diff 无关）
 
-Issues in unchanged code that the diff didn't touch and doesn't interact with. Mark these as `"pre_existing": true` in your output. They're reported separately and don't count toward the review verdict.
+diff 未触及且未与之交互的未变更代码中的问题。在你的输出中将其标记为 `"pre_existing": true`。它们会被单独报告，不计入审查裁决。
 
-**The rule:** If you'd flag the same issue on an identical diff that didn't include the surrounding file, it's pre-existing. If the diff makes the issue *newly relevant* (e.g., a new caller hits an existing buggy function), it's secondary.
+**规则：** 如果你会在一个不包含周围文件的相同 diff 上标记出同样的问题，那它就是 pre-existing。如果 diff 使该问题*新变得相关*（例如，一个新的调用方命中了一个现有的有 bug 的函数），那它就是 secondary。

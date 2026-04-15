@@ -6,178 +6,178 @@ async function readRepoFile(relativePath: string): Promise<string> {
   return readFile(path.join(process.cwd(), relativePath), "utf8")
 }
 
-describe("ce:work review contract", () => {
-  test("requires code review before shipping", async () => {
+describe("ce:work 审查契约", () => {
+  test("在交付前要求代码审查", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work/SKILL.md")
-    // Review content extracted to references/shipping-workflow.md
+    // 审查内容提取到 references/shipping-workflow.md
     const shipping = await readRepoFile("plugins/compound-engineering/skills/ce-work/references/shipping-workflow.md")
 
-    // SKILL.md should not contain extracted content
+    // SKILL.md 不应包含已提取的内容
     expect(content).not.toContain("2. **Code Review**")
     expect(content).not.toContain("Consider Code Review")
     expect(content).not.toContain("Code Review** (Optional)")
 
-    // Phase 3 has a mandatory code review step in the reference file
+    // 阶段 3 在引用文件中包含强制性的代码审查步骤
     expect(shipping).toContain("2. **Code Review**")
 
-    // Two-tier rubric in reference file
+    // 引用文件中包含两级评分标准
     expect(shipping).toContain("**Tier 1: Inline self-review**")
     expect(shipping).toContain("**Tier 2: Full review (default)**")
     expect(shipping).toContain("ce:review")
     expect(shipping).toContain("mode:autofix")
 
-    // Quality checklist includes review
+    // 质量检查清单包含审查
     expect(shipping).toContain("Code review completed (inline self-review or full `ce:review`)")
   })
 
-  test("delegates commit and PR to dedicated skills", async () => {
+  test("将提交和 PR 委托给专门的 skill", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work/SKILL.md")
-    // Commit/PR delegation content extracted to references/shipping-workflow.md
+    // 提交/PR 委托内容提取到 references/shipping-workflow.md
     const shipping = await readRepoFile("plugins/compound-engineering/skills/ce-work/references/shipping-workflow.md")
 
     expect(shipping).toContain("`git-commit-push-pr` skill")
     expect(shipping).toContain("`git-commit` skill")
 
-    // Should not contain inline PR templates or attribution placeholders
+    // 不应包含内联 PR 模板或归因占位符
     expect(content).not.toContain("gh pr create")
     expect(content).not.toContain("[HARNESS_URL]")
   })
 
-  test("ce:work-beta mirrors review and commit delegation", async () => {
+  test("ce:work-beta 镜像审查和提交委托", async () => {
     const beta = await readRepoFile("plugins/compound-engineering/skills/ce-work-beta/SKILL.md")
-    // Review/commit content extracted to references/shipping-workflow.md
+    // 审查/提交内容提取到 references/shipping-workflow.md
     const shipping = await readRepoFile("plugins/compound-engineering/skills/ce-work-beta/references/shipping-workflow.md")
 
-    // Extracted content in reference file
+    // 引用文件中包含已提取的内容
     expect(shipping).toContain("2. **Code Review**")
     expect(shipping).toContain("`git-commit-push-pr` skill")
     expect(shipping).toContain("`git-commit` skill")
 
-    // Negative assertions stay on SKILL.md
+    // 否定断言保留在 SKILL.md 上
     expect(beta).not.toContain("Consider Code Review")
     expect(beta).not.toContain("gh pr create")
   })
 
-  test("includes per-task testing deliberation in execution loop", async () => {
+  test("在执行循环中包含每项任务的测试审议", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work/SKILL.md")
 
-    // Testing deliberation exists in the execution loop
-    expect(content).toContain("Assess testing coverage")
+    // 执行循环中存在测试审议
+    expect(content).toContain("评估测试覆盖")
 
-    // Deliberation is between "Run tests after changes" and "Mark task as completed"
-    const runTestsIdx = content.indexOf("Run tests after changes")
-    const assessIdx = content.indexOf("Assess testing coverage")
-    const markDoneIdx = content.indexOf("Mark task as completed")
+    // 审议位于 "变更后运行测试" 和 "将任务标记为已完成" 之间
+    const runTestsIdx = content.indexOf("变更后运行测试")
+    const assessIdx = content.indexOf("评估测试覆盖")
+    const markDoneIdx = content.indexOf("将任务标记为已完成")
     expect(runTestsIdx).toBeLessThan(assessIdx)
     expect(assessIdx).toBeLessThan(markDoneIdx)
   })
 
-  test("quality checklist says 'Testing addressed' not 'Tests pass'", async () => {
+  test("质量检查清单使用 '测试已处理' 而非 'Tests pass'", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work/SKILL.md")
-    // Quality checklist extracted to references/shipping-workflow.md
+    // 质量检查清单提取到 references/shipping-workflow.md
     const shipping = await readRepoFile("plugins/compound-engineering/skills/ce-work/references/shipping-workflow.md")
 
-    // New language present in reference file
-    expect(shipping).toContain("Testing addressed")
+    // 引用文件中包含新的表述
+    expect(shipping).toContain("测试已处理")
 
-    // Old language fully removed from both
+    // 旧表述从两者中完全移除
     expect(content).not.toContain("Tests pass (run project's test command)")
     expect(content).not.toContain("- All tests pass")
     expect(shipping).not.toContain("Tests pass (run project's test command)")
   })
 
-  test("ce:work-beta mirrors testing deliberation and checklist changes", async () => {
+  test("ce:work-beta 镜像测试审议和检查清单变更", async () => {
     const beta = await readRepoFile("plugins/compound-engineering/skills/ce-work-beta/SKILL.md")
-    // Checklist extracted to references/shipping-workflow.md
+    // 检查清单提取到 references/shipping-workflow.md
     const shipping = await readRepoFile("plugins/compound-engineering/skills/ce-work-beta/references/shipping-workflow.md")
 
-    // Testing deliberation stays in SKILL.md (Phase 2 content)
-    expect(beta).toContain("Assess testing coverage")
+    // 测试审议保留在 SKILL.md 中（阶段 2 内容）
+    expect(beta).toContain("评估测试覆盖")
 
-    // New checklist language in reference file
-    expect(shipping).toContain("Testing addressed")
+    // 引用文件中包含新的检查清单表述
+    expect(shipping).toContain("测试已处理")
 
-    // Old language removed from both
+    // 旧表述从两者中移除
     expect(beta).not.toContain("Tests pass (run project's test command)")
     expect(beta).not.toContain("- All tests pass")
     expect(shipping).not.toContain("Tests pass (run project's test command)")
   })
 
-  test("SKILL.md stub points to shipping-workflow reference", async () => {
+  test("SKILL.md 存根指向 shipping-workflow 引用", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work/SKILL.md")
 
-    // Stub references the shipping-workflow file
+    // 存根引用 shipping-workflow 文件
     expect(content).toContain("`references/shipping-workflow.md`")
 
-    // Extracted content is not in SKILL.md
+    // 提取的内容不在 SKILL.md 中
     expect(content).not.toContain("2. **Code Review**")
     expect(content).not.toContain("## Quality Checklist")
     expect(content).not.toContain("## Code Review Tiers")
   })
 
-  test("ce:work-beta SKILL.md stub points to shipping-workflow reference", async () => {
+  test("ce:work-beta SKILL.md 存根指向 shipping-workflow 引用", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work-beta/SKILL.md")
 
-    // Stub references the shipping-workflow file
+    // 存根引用 shipping-workflow 文件
     expect(content).toContain("`references/shipping-workflow.md`")
 
-    // Extracted content is not in SKILL.md
+    // 提取的内容不在 SKILL.md 中
     expect(content).not.toContain("2. **Code Review**")
     expect(content).not.toContain("## Quality Checklist")
     expect(content).not.toContain("## Code Review Tiers")
   })
 
-  test("ce:work remains the stable non-delegating surface", async () => {
+  test("ce:work 保持稳定的非委托表面", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work/SKILL.md")
 
-    expect(content).not.toContain("## Argument Parsing")
-    expect(content).not.toContain("## Codex Delegation Mode")
+    expect(content).not.toContain("## 参数解析")
+    expect(content).not.toContain("## Codex 委托模式")
     expect(content).not.toContain("delegate:codex")
   })
 })
 
-describe("ce:work-beta codex delegation contract", () => {
-  test("has argument parsing with delegate tokens", async () => {
+describe("ce:work-beta codex 委托契约", () => {
+  test("具有带委托标记的参数解析", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work-beta/SKILL.md")
 
-    // Argument parsing section exists with delegation tokens
-    expect(content).toContain("## Argument Parsing")
+    // 参数解析部分存在，并包含委托标记
+    expect(content).toContain("## 参数解析")
     expect(content).toContain("`delegate:codex`")
     expect(content).toContain("`delegate:local`")
 
-    // Resolution chain present
+    // 解析链存在
     expect(content).toContain("### Settings Resolution Chain")
     expect(content).toContain("work_delegate")
     expect(content).toContain("config.local.yaml")
   })
 
-  test("argument-hint includes delegate:codex for discoverability", async () => {
+  test("argument-hint 包含 delegate:codex 以提高可发现性", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work-beta/SKILL.md")
 
     expect(content).toContain("argument-hint:")
     expect(content).toContain("delegate:codex")
   })
 
-  test("remains manual-invocation beta during rollout", async () => {
+  test("在推出期间保持手动调用的 beta 状态", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work-beta/SKILL.md")
 
     expect(content).toContain("disable-model-invocation: true")
-    expect(content).toContain("Invoke `ce:work-beta` manually")
+    expect(content).toContain("手动调用 `ce:work-beta`")
     expect(content).toContain("planning and workflow handoffs remain pointed at stable `ce:work`")
   })
 
-  test("SKILL.md has delegation routing stub pointing to reference", async () => {
+  test("SKILL.md 包含指向引用的委托路由存根", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work-beta/SKILL.md")
 
-    expect(content).toContain("## Codex Delegation Mode")
+    expect(content).toContain("## Codex 委托模式")
     expect(content).toContain("references/codex-delegation-workflow.md")
-    // Delegation details are NOT in SKILL.md body — they're in the reference
-    expect(content).not.toContain("### Pre-Delegation Checks")
+    // 委托详情不在 SKILL.md 正文中 —— 它们在引用文件中
+    expect(content).not.toContain("### 委托前检查")
     expect(content).not.toContain("### Prompt Template")
     expect(content).not.toContain("### Execution Loop")
   })
 
-  test("delegation routing gate in Phase 1 Step 4", async () => {
+  test("阶段 1 第 4 步中的委托路由门控", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work-beta/SKILL.md")
 
     const gateIdx = content.indexOf("Delegation routing gate")
@@ -187,61 +187,61 @@ describe("ce:work-beta codex delegation contract", () => {
     expect(content).toContain("Codex delegation requires a plan file")
   })
 
-  test("delegation branches in Phase 2 task loop", async () => {
+  test("阶段 2 任务循环中的委托分支", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work-beta/SKILL.md")
 
-    expect(content).toContain("If delegation_active: branch to the Codex Delegation Execution Loop")
+    expect(content).toContain("如果 delegation_active：分支到 Codex 委托执行循环")
   })
 
-  test("delegation reference has all required sections", async () => {
+  test("委托引用包含所有必需的部分", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work-beta/references/codex-delegation-workflow.md")
 
-    // Pre-delegation checks
-    expect(content).toContain("## Pre-Delegation Checks")
+    // 委托前检查
+    expect(content).toContain("## 委托前检查")
     expect(content).toContain("Platform Gate")
     expect(content).toContain("CODEX_SANDBOX")
     expect(content).toContain("command -v codex")
     expect(content).toContain("Consent Flow")
 
-    // Batching
+    // 批处理
     expect(content).toContain("## Batching")
 
-    // Prompt template
+    // 提示词模板
     expect(content).toContain("## Prompt Template")
     expect(content).toContain("<task>")
     expect(content).toContain("<constraints>")
     expect(content).toContain("<output_contract>")
     expect(content).toContain("the orchestrator will not re-run verification independently")
 
-    // Result schema and execution loop
+    // 结果模式和执行循环
     expect(content).toContain("## Result Schema")
     expect(content).toContain("## Execution Loop")
     expect(content).toContain("codex exec")
 
-    // Circuit breaker
+    // 熔断器
     expect(content).toContain("consecutive_failures")
     expect(content).toContain("3 consecutive failures")
 
-    // Rollback safety
+    // 回滚安全
     expect(content).toContain("git diff --quiet HEAD")
     expect(content).toContain("git checkout -- .")
     expect(content).toContain("Do NOT use bare `git clean -fd` without path arguments")
 
-    // Mixed-model attribution
+    // 混合模型归因
     expect(content).toContain("## Mixed-Model Attribution")
   })
 
-  test("delegation reference has decision prompts for ask mode", async () => {
+  test("委托引用包含 ask 模式的决策提示词", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work-beta/references/codex-delegation-workflow.md")
 
-    expect(content).toContain("## Delegation Decision")
+    expect(content).toContain("## 委托决策")
     expect(content).toContain("work_delegate_decision")
     expect(content).toContain("Execute with Claude Code instead")
     expect(content).toContain("Delegate to Codex anyway")
     expect(content).toContain("the cost of delegating outweighs having Claude Code do them")
   })
 
-  test("settings resolution includes delegation decision setting", async () => {
+  test("设置解析包含委托决策设置", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work-beta/SKILL.md")
 
     expect(content).toContain("work_delegate_decision")
@@ -249,7 +249,7 @@ describe("ce:work-beta codex delegation contract", () => {
     expect(content).toContain("`ask`")
   })
 
-  test("has frontend design guidance ported from beta", async () => {
+  test("包含从 beta 移植的前端设计指导", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-work-beta/SKILL.md")
 
     expect(content).toContain("**Frontend Design Guidance**")
@@ -257,94 +257,94 @@ describe("ce:work-beta codex delegation contract", () => {
   })
 })
 
-describe("ce:plan remains neutral during ce:work-beta rollout", () => {
-  test("removes delegation-specific execution posture guidance", async () => {
+describe("ce:plan 在 ce:work-beta 推出期间保持中立", () => {
+  test("移除委托特定的执行姿态指导", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-plan/SKILL.md")
 
-    // Old tag removed from execution posture signals
+    // 从执行姿态信号中移除旧标签
     expect(content).not.toContain("add `Execution target: external-delegate`")
 
-    // Old tag removed from execution note examples
+    // 从执行注释示例中移除旧标签
     expect(content).not.toContain("Execution note: Execution target: external-delegate")
 
-    // Planner stays neutral instead of teaching beta-only invocation
+    // 规划者保持中立，而不是教授仅 beta 可用的调用方式
     expect(content).not.toContain("delegate:codex")
   })
 })
 
-describe("ce:brainstorm review contract", () => {
-  test("requires document review before handoff", async () => {
+describe("ce:brainstorm 审查契约", () => {
+  test("在交接前要求文档审查", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-brainstorm/SKILL.md")
 
-    // Phase 3.5 exists and runs document-review
-    expect(content).toContain("### Phase 3.5: Document Review")
+    // 阶段 3.5 存在并运行 document-review
+    expect(content).toContain("### 阶段 3.5：文档审查")
     expect(content).toContain("`document-review` skill")
 
-    // Phase 3 and Phase 4 are extracted to references for token optimization
+    // 阶段 3 和阶段 4 提取到引用文件中以优化 token
     expect(content).toContain("`references/requirements-capture.md`")
     expect(content).toContain("`references/handoff.md`")
 
-    // Handoff option is for additional passes, not the first review (now in extracted reference)
+    // 交接选项用于额外轮次，而非首次审查（现在在提取的引用文件中）
     const handoff = await readRepoFile("plugins/compound-engineering/skills/ce-brainstorm/references/handoff.md")
     expect(handoff).toContain("**Run additional document review**")
     expect(handoff).not.toContain("**Review and refine**")
   })
 })
 
-describe("ce:plan testing contract", () => {
-  test("flags blank test scenarios on feature-bearing units as incomplete", async () => {
+describe("ce:plan 测试契约", () => {
+  test("将功能单元上的空白测试场景标记为不完整", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-plan/SKILL.md")
 
-    // Phase 5.1 review checklist addresses blank test scenarios
-    expect(content).toContain("blank or missing test scenarios")
+    // 阶段 5.1 审查检查清单处理空白测试场景
+    expect(content).toContain("空白或缺失的测试场景")
     expect(content).toContain("Test expectation: none")
 
-    // Template comment mentions the annotation convention
+    // 模板注释提到注释约定
     expect(content).toContain("Test expectation: none -- [reason]")
   })
 })
 
-describe("ce:plan review contract", () => {
-  test("requires document review after confidence check", async () => {
-    // Document review instructions extracted to references/plan-handoff.md
+describe("ce:plan 审查契约", () => {
+  test("在置信度检查后要求文档审查", async () => {
+    // 文档审查说明提取到 references/plan-handoff.md
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-plan/references/plan-handoff.md")
 
-    // Phase 5.3.8 runs document-review before final checks (5.3.9)
+    // 阶段 5.3.8 在最终检查（5.3.9）之前运行 document-review
     expect(content).toContain("## 5.3.8 Document Review")
     expect(content).toContain("`document-review` skill")
 
-    // Document review must come before final checks so auto-applied edits are validated
+    // 文档审查必须在最终检查之前进行，以便自动应用的编辑得到验证
     const docReviewIdx = content.indexOf("5.3.8 Document Review")
     const finalChecksIdx = content.indexOf("5.3.9 Final Checks")
     expect(docReviewIdx).toBeLessThan(finalChecksIdx)
   })
 
-  test("SKILL.md stub points to plan-handoff reference", async () => {
+  test("SKILL.md 存根指向 plan-handoff 引用", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-plan/SKILL.md")
 
-    // Stub references the handoff file and marks document review as mandatory
+    // 存根引用交接文件并将文档审查标记为强制
     expect(content).toContain("`references/plan-handoff.md`")
-    expect(content).toContain("Document review is mandatory")
+    expect(content).toContain("文档审查是强制的")
   })
 
-  test("uses headless mode in pipeline context", async () => {
+  test("在流水线上下文中使用无头模式", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-plan/references/plan-handoff.md")
 
-    // Pipeline mode runs document-review headlessly, not skipping it
+    // 流水线模式以无头方式运行 document-review，而不是跳过它
     expect(content).toContain("document-review` with `mode:headless`")
     expect(content).not.toContain("skip document-review and return control")
   })
 
-  test("handoff options recommend ce:work after review", async () => {
+  test("交接选项在审查后推荐 ce:work", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-plan/references/plan-handoff.md")
 
-    // ce:work is recommended (review already happened)
+    // 推荐 ce:work（审查已完成）
     expect(content).toContain("**Start `/ce:work`** - Begin implementing this plan in the current environment (recommended)")
 
-    // Document review option is for additional passes
+    // 文档审查选项用于额外轮次
     expect(content).toContain("**Run additional document review**")
 
-    // No conditional ordering based on plan depth (review already ran)
+    // 不基于计划深度的条件排序（审查已运行）
     expect(content).not.toContain("**Options when document-review is recommended:**")
     expect(content).not.toContain("**Options for Standard or Lightweight plans:**")
   })

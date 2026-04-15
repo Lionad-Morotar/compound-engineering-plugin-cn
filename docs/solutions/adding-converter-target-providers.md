@@ -1,5 +1,5 @@
 ---
-title: Adding New Converter Target Providers
+title: 添加新的转换器目标提供方
 category: architecture
 tags: [converter, target-provider, plugin-conversion, multi-platform, pattern]
 created: 2026-02-23
@@ -9,105 +9,105 @@ problem_type: best_practice
 root_cause: architectural_pattern
 ---
 
-# Adding New Converter Target Providers
+# 添加新的转换器目标提供方
 
-## Problem
+## 问题
 
-When adding support for a new AI platform (e.g., Copilot, Windsurf, Qwen), the converter CLI architecture requires consistent implementation across types, converters, writers, CLI integration, and tests. Without documented patterns and learnings, new targets take longer to implement and risk architectural inconsistency.
+为新的 AI 平台（如 Copilot、Windsurf、Qwen）添加支持时，转换器 CLI 架构要求跨类型、转换器、写入器、CLI 集成和测试保持一致实现。如果没有文档化的模式和经验，新目标需要更长时间实现，且存在架构不一致的风险。
 
-## Solution
+## 解决方案
 
-The compound-engineering-plugin uses a proven **6-phase target provider pattern** that has been successfully applied to 10 targets:
+compound-engineering-plugin 使用一种经过验证的 **6 阶段目标提供方模式**，已成功应用于 10 个目标：
 
-1. **OpenCode** (primary target, reference implementation)
-2. **Codex** (second target, established pattern)
-3. **Droid/Factory** (workflow/agent conversion)
-4. **Pi** (MCPorter ecosystem)
-5. **Gemini CLI** (content transformation patterns)
-6. **Copilot** (GitHub native, MCP prefixing)
-7. **Kiro** (limited MCP support)
-8. **Windsurf** (rules-based format)
-9. **OpenClaw** (open agent format)
-10. **Qwen** (Qwen agent format)
+1. **OpenCode**（主要目标，参考实现）
+2. **Codex**（第二个目标，已建立模式）
+3. **Droid/Factory**（工作流/智能体转换）
+4. **Pi**（MCPorter 生态系统）
+5. **Gemini CLI**（内容转换模式）
+6. **Copilot**（GitHub 原生，MCP 前缀）
+7. **Kiro**（有限的 MCP 支持）
+8. **Windsurf**（基于规则的格式）
+9. **OpenClaw**（开放智能体格式）
+10. **Qwen**（Qwen 智能体格式）
 
-Each implementation follows this architecture precisely, ensuring consistency and maintainability.
+每次实现都严格遵循这一架构，确保一致性和可维护性。
 
-## Architecture: The 6-Phase Pattern
+## 架构：6 阶段模式
 
-### Phase 1: Type Definitions (`src/types/{target}.ts`)
+### Phase 1：类型定义（`src/types/{target}.ts`）
 
-**Purpose:** Define TypeScript types for the intermediate bundle format
+**目的：** 为中间 bundle 格式定义 TypeScript 类型
 
-**Key Pattern:**
+**关键模式：**
 
 ```typescript
-// Exported bundle type used by converter and writer
+// 转换器和写入器使用的导出 bundle 类型
 export type {TargetName}Bundle = {
-  // Component arrays matching the target format
+  // 与目标格式匹配的组件数组
   agents?: {TargetName}Agent[]
   commands?: {TargetName}Command[]
   skillDirs?: {TargetName}SkillDir[]
   mcpServers?: Record<string, {TargetName}McpServer>
-  // Target-specific fields
-  setup?: string  // Instructions file content
+  // 目标特定字段
+  setup?: string  // 说明文件内容
 }
 
-// Individual component types
+// 单个组件类型
 export type {TargetName}Agent = {
   name: string
-  content: string  // Full file content (with frontmatter if applicable)
-  category?: string  // e.g., "agent", "rule", "playbook"
-  meta?: Record<string, unknown>  // Target-specific metadata
+  content: string  // 完整文件内容（如适用，含 frontmatter）
+  category?: string  // 例如 "agent"、"rule"、"playbook"
+  meta?: Record<string, unknown>  // 目标特定元数据
 }
 ```
 
-**Key Learnings:**
+**关键经验：**
 
-- Always include a `content` field (full file text) rather than decomposed fields — it's simpler and matches how files are written
-- Use intermediate types for complex sections to make section building independently testable
-- Avoid target-specific fields in the base bundle unless essential — aim for shared structure across targets
-- Include a `category` field if the target has file-type variants (agents vs. commands vs. rules)
+- 始终包含 `content` 字段（完整文件文本）而非分解字段 — 更简单，且与文件写入方式匹配
+- 对复杂部分使用中间类型，使各部分构建可独立测试
+- 除非必要，避免在基础 bundle 中放置目标特定字段 — 力求跨目标共享结构
+- 如果目标有文件类型变体（智能体 vs. 命令 vs. 规则），则包含 `category` 字段
 
-**Reference Implementations:**
-- OpenCode: `src/types/opencode.ts` (command + agent split)
-- Copilot: `src/types/copilot.ts` (agents + skills + MCP)
-- Windsurf: `src/types/windsurf.ts` (rules-based format)
+**参考实现：**
+- OpenCode：`src/types/opencode.ts`（命令 + 智能体拆分）
+- Copilot：`src/types/copilot.ts`（智能体 + skills + MCP）
+- Windsurf：`src/types/windsurf.ts`（基于规则的格式）
 
 ---
 
-### Phase 2: Converter (`src/converters/claude-to-{target}.ts`)
+### Phase 2：转换器（`src/converters/claude-to-{target}.ts`）
 
-**Purpose:** Transform Claude Code plugin format → target-specific bundle format
+**目的：** 将 Claude Code 插件格式 → 目标特定的 bundle 格式
 
-**Key Pattern:**
+**关键模式：**
 
 ```typescript
-export type ClaudeTo{Target}Options = ClaudeToOpenCodeOptions  // Reuse common options
+export type ClaudeTo{Target}Options = ClaudeToOpenCodeOptions  // 复用通用选项
 
 export function convertClaudeTo{Target}(
   plugin: ClaudePlugin,
   _options: ClaudeTo{Target}Options,
 ): {Target}Bundle {
-  // Pre-scan: build maps for cross-reference resolution (agents, commands)
-  // Needed if target requires deduplication or reference tracking
+  // 预扫描：构建交叉引用解析的映射（智能体、命令）
+  // 如果目标需要去重或引用跟踪，则需要
   const refMap: Record<string, string> = {}
   for (const agent of plugin.agents) {
     refMap[normalize(agent.name)] = macroName(agent.name)
   }
 
-  // Phase 1: Convert agents
+  // Phase 1：转换智能体
   const agents = plugin.agents.map(a => convert{Target}Agent(a, usedNames, refMap))
 
-  // Phase 2: Convert commands (may depend on agent names for dedup)
+  // Phase 2：转换命令（可能依赖智能体名称进行去重）
   const commands = plugin.commands.map(c => convert{Target}Command(c, usedNames, refMap))
 
-  // Phase 3: Handle skills (usually pass-through, sometimes conversion)
+  // Phase 3：处理 skills（通常是透传，有时需要转换）
   const skillDirs = plugin.skills.map(s => ({ name: s.name, sourceDir: s.sourceDir }))
 
-  // Phase 4: Convert MCP servers (target-specific prefixing/type mapping)
+  // Phase 4：转换 MCP 服务器（目标特定的前缀/类型映射）
   const mcpConfig = convertMcpServers(plugin.mcpServers)
 
-  // Phase 5: Warn on unsupported features
+  // Phase 5：对不支持的功能发出警告
   if (plugin.hooks && Object.keys(plugin.hooks.hooks).length > 0) {
     console.warn("Warning: {Target} does not support hooks. Hooks were skipped.")
   }
@@ -116,50 +116,50 @@ export function convertClaudeTo{Target}(
 }
 ```
 
-**Content Transformation (`transformContentFor{Target}`):**
+**内容转换（`transformContentFor{Target}`）：**
 
-Applied to both agent bodies and command bodies to rewrite paths, command references, and agent mentions:
+同时应用于智能体正文和命令正文，以重写路径、命令引用和智能体提及：
 
 ```typescript
 export function transformContentFor{Target}(body: string): string {
   let result = body
 
-  // 1. Rewrite paths (.claude/ → .github/, ~/.claude/ → ~/.{target}/)
+  // 1. 重写路径（.claude/ → .github/，~/.claude/ → ~/.{target}/）
   result = result
     .replace(/~\/\.claude\//g, `~/.${targetDir}/`)
     .replace(/\.claude\//g, `.${targetDir}/`)
 
-  // 2. Transform Task agent calls (to natural language)
+  // 2. 转换 Task 智能体调用（为自然语言）
   const taskPattern = /Task\s+([a-z][a-z0-9-]*)\(([^)]+)\)/gm
   result = result.replace(taskPattern, (_match, agentName: string, args: string) => {
     const skillName = normalize(agentName)
     return `Use the ${skillName} skill to: ${args.trim()}`
   })
 
-  // 3. Flatten slash commands (/workflows:plan → /plan)
+  // 3. 扁平化斜杠命令（/workflows:plan → /plan）
   const slashPattern = /(?<![:\w])\/([a-z][a-z0-9_:-]*?)(?=[\s,."')\]}`]|$)/gi
   result = result.replace(slashPattern, (match, commandName: string) => {
-    if (commandName.includes("/")) return match  // Skip file paths
+    if (commandName.includes("/")) return match  // 跳过文件路径
     const normalized = normalize(commandName)
     return `/${normalized}`
   })
 
-  // 4. Transform @agent-name references
+  // 4. 转换 @agent-name 引用
   const agentPattern = /@([a-z][a-z0-9-]*-(?:agent|reviewer|analyst|...))/gi
   result = result.replace(agentPattern, (_match, agentName: string) => {
-    return `the ${normalize(agentName)} agent`  // or "rule", "playbook", etc.
+    return `the ${normalize(agentName)} agent`  // 或 "rule"、"playbook" 等
   })
 
-  // 5. Remove examples (if target doesn't support them)
+  // 5. 移除示例（如果目标不支持）
   result = result.replace(/<examples>[\s\S]*?<\/examples>/g, "")
 
   return result
 }
 ```
 
-**Deduplication Pattern (`uniqueName`):**
+**去重模式（`uniqueName`）：**
 
-Used when target has flat namespaces (Copilot, Windsurf) or when name collisions occur:
+当目标具有扁平命名空间（Copilot、Windsurf）或发生名称冲突时使用：
 
 ```typescript
 function uniqueName(base: string, used: Set<string>): string {
@@ -189,50 +189,50 @@ function normalizeName(value: string): string {
   return normalized || "item"
 }
 
-// Flatten: drops namespace prefix (workflows:plan → plan)
+// 扁平化：去掉命名空间前缀（workflows:plan → plan）
 function flattenCommandName(name: string): string {
   const normalized = normalizeName(name)
-  return normalized.replace(/^[a-z]+-/, "")  // Drop prefix before first dash
+  return normalized.replace(/^[a-z]+-/, "")  // 去掉第一个短横线前的前缀
 }
 ```
 
-**Key Learnings:**
+**关键经验：**
 
-1. **Pre-scan for cross-references** — If target requires reference names (macros, URIs, IDs), build a map before conversion to avoid name collisions and enable deduplication.
+1. **预扫描交叉引用** — 如果目标需要引用名称（宏、URI、ID），在转换前构建映射以避免名称冲突并实现去重。
 
-2. **Content transformation is fragile** — Test extensively. Patterns that work for slash commands might false-match on file paths. Use negative lookahead to skip `/etc`, `/usr`, `/var`, etc.
+2. **内容转换很脆弱** — 大量测试。适用于斜杠命令的模式可能会误匹配文件路径。使用负向前瞻跳过 `/etc`、`/usr`、`/var` 等。
 
-3. **Simplify heuristics, trust structural mapping** — Don't try to parse agent body for "You are..." or "NEVER do..." patterns. Instead, map agent.description → Overview, agent.body → Procedure, agent.capabilities → Specifications. Heuristics fail on edge cases and are hard to test.
+3. **简化启发式，信任结构映射** — 不要尝试解析智能体正文中的 "You are..." 或 "NEVER do..." 模式。而是将 agent.description → Overview、agent.body → Procedure、agent.capabilities → Specifications。启发式在边界情况下会失败，且难以测试。
 
-4. **Normalize early and consistently** — Use the same `normalizeName()` function throughout. Inconsistent normalization causes deduplication bugs.
+4. **尽早并一致地规范化** — 在整个过程中使用相同的 `normalizeName()` 函数。不一致的规范化会导致去重 bug。
 
-5. **MCP servers need target-specific handling:**
-   - **OpenCode:** Merge into `opencode.json` (preserve user keys)
-   - **Copilot:** Prefix env vars with `COPILOT_MCP_`, emit JSON
-   - **Windsurf:** Write MCP config in target-specific format
-   - **Kiro:** Limited MCP support, check compatibility
+5. **MCP 服务器需要目标特定的处理：**
+   - **OpenCode：** 合并到 `opencode.json`（保留用户键）
+   - **Copilot：** 环境变量前缀为 `COPILOT_MCP_`，输出 JSON
+   - **Windsurf：** 以目标特定格式写入 MCP 配置
+   - **Kiro：** 有限的 MCP 支持，检查兼容性
 
-6. **Warn on unsupported features** — Hooks, Gemini extensions, Kiro-incompatible MCP types. Emit to stderr and continue conversion.
+6. **对不支持的功能发出警告** — Hooks、Gemini 扩展、Kiro 不兼容的 MCP 类型。输出到 stderr 并继续转换。
 
-**Reference Implementations:**
-- OpenCode: `src/converters/claude-to-opencode.ts` (most comprehensive)
-- Copilot: `src/converters/claude-to-copilot.ts` (MCP prefixing pattern)
-- Windsurf: `src/converters/claude-to-windsurf.ts` (rules-based conversion)
+**参考实现：**
+- OpenCode：`src/converters/claude-to-opencode.ts`（最全面）
+- Copilot：`src/converters/claude-to-copilot.ts`（MCP 前缀模式）
+- Windsurf：`src/converters/claude-to-windsurf.ts`（基于规则的转换）
 
 ---
 
-### Phase 3: Writer (`src/targets/{target}.ts`)
+### Phase 3：写入器（`src/targets/{target}.ts`）
 
-**Purpose:** Write converted bundle to disk in target-specific directory structure
+**目的：** 将转换后的 bundle 以目标特定的目录结构写入磁盘
 
-**Key Pattern:**
+**关键模式：**
 
 ```typescript
 export async function write{Target}Bundle(outputRoot: string, bundle: {Target}Bundle): Promise<void> {
   const paths = resolve{Target}Paths(outputRoot)
   await ensureDir(paths.root)
 
-  // Write each component type
+  // 写入每种组件类型
   if (bundle.agents?.length > 0) {
     const agentsDir = path.join(paths.root, "agents")
     for (const agent of bundle.agents) {
@@ -247,7 +247,7 @@ export async function write{Target}Bundle(outputRoot: string, bundle: {Target}Bu
     }
   }
 
-  // Copy skills (pass-through case)
+  // 复制 skills（透传情况）
   if (bundle.skillDirs?.length > 0) {
     const skillsDir = path.join(paths.root, "skills")
     for (const skill of bundle.skillDirs) {
@@ -255,7 +255,7 @@ export async function write{Target}Bundle(outputRoot: string, bundle: {Target}Bu
     }
   }
 
-  // Write generated skills (converted from commands)
+  // 写入生成的 skills（从命令转换而来）
   if (bundle.generatedSkills?.length > 0) {
     const skillsDir = path.join(paths.root, "skills")
     for (const skill of bundle.generatedSkills) {
@@ -263,9 +263,9 @@ export async function write{Target}Bundle(outputRoot: string, bundle: {Target}Bu
     }
   }
 
-  // Write MCP config (target-specific location and format)
+  // 写入 MCP 配置（目标特定的位置和格式）
   if (bundle.mcpServers && Object.keys(bundle.mcpServers).length > 0) {
-    const mcpPath = path.join(paths.root, "mcp.json")  // or copilot-mcp-config.json, etc.
+    const mcpPath = path.join(paths.root, "mcp.json")  // 或 copilot-mcp-config.json 等
     const backupPath = await backupFile(mcpPath)
     if (backupPath) {
       console.log(`Backed up existing MCP config to ${backupPath}`)
@@ -273,31 +273,31 @@ export async function write{Target}Bundle(outputRoot: string, bundle: {Target}Bu
     await writeJson(mcpPath, { mcpServers: bundle.mcpServers })
   }
 
-  // Write instructions or setup guides
+  // 写入说明或设置指南
   if (bundle.setupInstructions) {
     const setupPath = path.join(paths.root, "setup-instructions.md")
     await writeText(setupPath, bundle.setupInstructions + "\n")
   }
 }
 
-// Avoid double-nesting (.target/.target/)
+// 避免双重嵌套（.target/.target/）
 function resolve{Target}Paths(outputRoot: string) {
   const base = path.basename(outputRoot)
-  // If already pointing at .target, write directly into it
+  // 如果已经指向 .target，直接写入其中
   if (base === ".target") {
     return { root: outputRoot }
   }
-  // Otherwise nest under .target
+  // 否则嵌套在 .target 下
   return { root: path.join(outputRoot, ".target") }
 }
 ```
 
-**Backup Pattern (MCP configs only):**
+**备份模式（仅 MCP 配置）：**
 
-MCP configs are often pre-existing and user-edited. Backup before overwrite:
+MCP 配置通常是预先存在且由用户编辑的。覆盖前备份：
 
 ```typescript
-// From src/utils/files.ts
+// 来自 src/utils/files.ts
 export async function backupFile(filePath: string): Promise<string | null> {
   if (!existsSync(filePath)) return null
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-")
@@ -311,44 +311,44 @@ export async function backupFile(filePath: string): Promise<string | null> {
 }
 ```
 
-**Key Learnings:**
+**关键经验：**
 
-1. **Always check for double-nesting** — If output root is already `.target`, don't nest again. Pattern:
+1. **始终检查双重嵌套** — 如果输出根已经是 `.target`，不要再嵌套。模式：
    ```typescript
    if (path.basename(outputRoot) === ".target") {
-     return { root: outputRoot }  // Write directly
+     return { root: outputRoot }  // 直接写入
    }
-   return { root: path.join(outputRoot, ".target") }  // Nest
+   return { root: path.join(outputRoot, ".target") }  // 嵌套
    ```
 
-2. **Use `writeText` and `writeJson` helpers** — These handle directory creation and line endings consistently
+2. **使用 `writeText` 和 `writeJson` 辅助函数** — 它们一致地处理目录创建和行尾
 
-3. **Backup MCP configs before overwriting** — MCP JSON files are often hand-edited. Always backup with timestamp.
+3. **覆盖前备份 MCP 配置** — MCP JSON 文件通常是手写的。始终带时间戳备份。
 
-4. **Empty bundles should succeed gracefully** — Don't fail if a component array is empty. Many plugins may have no commands or no skills.
+4. **空 bundle 应优雅成功** — 如果组件数组为空，不要失败。许多插件可能没有命令或没有 skills。
 
-5. **File extensions matter** — Match target conventions exactly:
-   - Copilot: `.agent.md` (note the dot)
-   - Windsurf: `.md` for rules
-   - OpenCode: `.md` for commands
+5. **文件扩展名很重要** — 精确匹配目标约定：
+   - Copilot：`.agent.md`（注意中间的点）
+   - Windsurf：规则用 `.md`
+   - OpenCode：命令用 `.md`
 
-6. **Permissions for sensitive files** — MCP config with API keys should use `0o600`:
+6. **敏感文件的权限** — 包含 API 密钥的 MCP 配置应使用 `0o600`：
    ```typescript
    await writeJson(mcpPath, config, { mode: 0o600 })
    ```
 
-**Reference Implementations:**
-- Droid: `src/targets/droid.ts` (simpler pattern, good for learning)
-- Copilot: `src/targets/copilot.ts` (double-nesting pattern)
-- Windsurf: `src/targets/windsurf.ts` (rules-based output)
+**参考实现：**
+- Droid：`src/targets/droid.ts`（更简单的模式，适合学习）
+- Copilot：`src/targets/copilot.ts`（双重嵌套防护模式）
+- Windsurf：`src/targets/windsurf.ts`（基于规则的输出）
 
 ---
 
-### Phase 4: CLI Wiring
+### Phase 4：CLI 接线
 
-**File: `src/targets/index.ts`**
+**文件：`src/targets/index.ts`**
 
-Register the new target in the global target registry:
+在全局目标注册表中注册新目标：
 
 ```typescript
 import { convertClaudeTo{Target} } from "../converters/claude-to-{target}"
@@ -356,7 +356,7 @@ import { write{Target}Bundle } from "./{target}"
 import type { {Target}Bundle } from "../types/{target}"
 
 export const targets: Record<string, TargetHandler<any>> = {
-  // ... existing targets ...
+  // ... 现有目标 ...
   {target}: {
     name: "{target}",
     implemented: true,
@@ -366,27 +366,27 @@ export const targets: Record<string, TargetHandler<any>> = {
 }
 ```
 
-**File: `src/commands/convert.ts` and `src/commands/install.ts`**
+**文件：`src/commands/convert.ts` 和 `src/commands/install.ts`**
 
-Add output root resolution:
+添加输出根解析：
 
 ```typescript
-// In resolveTargetOutputRoot()
+// 在 resolveTargetOutputRoot() 中
 if (targetName === "{target}") {
   return path.join(outputRoot, ".{target}")
 }
 
-// Update --to flag description
+// 更新 --to 标志描述
 const toDescription = "Target format (opencode | codex | droid | cursor | pi | copilot | gemini | kiro | windsurf | openclaw | qwen | all)"
 ```
 
 ---
 
-### Phase 5: Sync Support (Optional)
+### Phase 5：同步支持（可选）
 
-**File: `src/sync/{target}.ts`**
+**文件：`src/sync/{target}.ts`**
 
-If the target supports syncing personal skills and MCP servers:
+如果目标支持同步个人 skills 和 MCP 服务器：
 
 ```typescript
 export async function syncTo{Target}(outputRoot: string): Promise<void> {
@@ -396,7 +396,7 @@ export async function syncTo{Target}(outputRoot: string): Promise<void> {
   const skillsDest = path.join(outputRoot, ".{target}", "skills")
   await ensureDir(skillsDest)
 
-  // Symlink personal skills
+  // 符号链接个人 skills
   if (existsSync(personalSkillsDir)) {
     const skills = readdirSync(personalSkillsDir)
     for (const skill of skills) {
@@ -407,7 +407,7 @@ export async function syncTo{Target}(outputRoot: string): Promise<void> {
     }
   }
 
-  // Merge MCP servers if applicable
+  // 如适用，合并 MCP 服务器
   if (personalSettings.mcpServers) {
     const mcpPath = path.join(outputRoot, ".{target}", "mcp.json")
     const existing = readJson(mcpPath) || {}
@@ -423,17 +423,17 @@ export async function syncTo{Target}(outputRoot: string): Promise<void> {
 }
 ```
 
-**File: `src/commands/sync.ts`**
+**文件：`src/commands/sync.ts`**
 
 ```typescript
-// Add to validTargets array
+// 添加到 validTargets 数组
 const validTargets = ["opencode", "codex", "droid", "pi", "copilot", "gemini", "kiro", "windsurf", "openclaw", "qwen", "{target}"] as const
 
-// In resolveOutputRoot()
+// 在 resolveOutputRoot() 中
 case "{target}":
   return path.join(process.cwd(), ".{target}")
 
-// In main switch
+// 在 main switch 中
 case "{target}":
   await syncTo{Target}(outputRoot)
   break
@@ -441,11 +441,11 @@ case "{target}":
 
 ---
 
-### Phase 6: Tests
+### Phase 6：测试
 
-**File: `tests/{target}-converter.test.ts`**
+**文件：`tests/{target}-converter.test.ts`**
 
-Test converter using inline `ClaudePlugin` fixtures:
+使用内联 `ClaudePlugin` fixture 测试转换器：
 
 ```typescript
 describe("convertClaudeTo{Target}", () => {
@@ -521,9 +521,9 @@ describe("convertClaudeTo{Target}", () => {
 })
 ```
 
-**File: `tests/{target}-writer.test.ts`**
+**文件：`tests/{target}-writer.test.ts`**
 
-Test writer using temp directories (from `tmp` package):
+使用临时目录（来自 `tmp` 包）测试写入器：
 
 ```typescript
 describe("write{Target}Bundle", () => {
@@ -554,7 +554,7 @@ describe("write{Target}Bundle", () => {
 
     await write{Target}Bundle(targetDir, bundle)
 
-    // Should write to targetDir directly, not targetDir/.{target}
+    // 应直接写入 targetDir，而非 targetDir/.{target}
     const written = path.join(targetDir, "agents", "test.ext")
     expect(existsSync(written)).toBe(true)
   })
@@ -574,118 +574,118 @@ describe("write{Target}Bundle", () => {
 
     await write{Target}Bundle(tmpDir.path, bundle)
 
-    // Backup should exist
+    // 备份应存在
     const backups = readdirSync(path.dirname(mcpPath)).filter(f => f.includes("mcp") && f.includes("-"))
     expect(backups.length).toBeGreaterThan(0)
   })
 })
 ```
 
-**Key Testing Patterns:**
+**关键测试模式：**
 
-- Test normalization, deduplication, content transformation separately
-- Use inline plugin fixtures (not file-based)
-- For writer tests, use temp directories and verify file existence
-- Test edge cases: empty names, empty bodies, special characters
-- Test error handling: missing files, permission issues
-
----
-
-## Documentation Requirements
-
-**File: `docs/specs/{target}.md`**
-
-Document the target format specification:
-
-- Last verified date (link to official docs)
-- Config file locations (project-level vs. user-level)
-- Agent/command/skill format with field descriptions
-- MCP configuration structure
-- Character limits (if any)
-- Example file
-
-**File: `README.md`**
-
-Add to supported targets list and include usage examples.
+- 分别测试规范化、去重、内容转换
+- 使用内联插件 fixture（非基于文件）
+- 对于写入器测试，使用临时目录并验证文件存在性
+- 测试边界情况：空名称、空正文、特殊字符
+- 测试错误处理：缺失文件、权限问题
 
 ---
 
-## Common Pitfalls and Solutions
+## 文档要求
 
-| Pitfall | Solution |
+**文件：`docs/specs/{target}.md`**
+
+记录目标格式规范：
+
+- 最后验证日期（链接到官方文档）
+- 配置文件位置（项目级 vs. 用户级）
+- 智能体/命令/skill 格式及字段描述
+- MCP 配置结构
+- 字符限制（如有）
+- 示例文件
+
+**文件：`README.md`**
+
+添加到支持目标列表并包含使用示例。
+
+---
+
+## 常见陷阱与解决方案
+
+| 陷阱 | 解决方案 |
 |---------|----------|
-| **Double-nesting** (`.copilot/.copilot/`) | Check `path.basename(outputRoot)` before nesting |
-| **Inconsistent name normalization** | Use single `normalizeName()` function everywhere |
-| **Fragile content transformation** | Test regex patterns against edge cases (file paths, URLs) |
-| **Heuristic section extraction fails** | Use structural mapping (description → Overview, body → Procedure) instead |
-| **MCP config overwrites user edits** | Always backup with timestamp before overwriting |
-| **Skill body not loaded** | Verify `ClaudeSkill` has `skillPath` field for file reading |
-| **Missing deduplication** | Build `usedNames` set before conversion, pass to each converter |
-| **Unsupported features cause silent loss** | Always warn to stderr (hooks, incompatible MCP types, etc.) |
-| **Test isolation failures** | Use unique temp directories per test, clean up afterward |
-| **Command namespace collisions after flattening** | Use `uniqueName()` with deduplication, test multiple collisions |
+| **双重嵌套**（`.copilot/.copilot/`） | 嵌套前检查 `path.basename(outputRoot)` |
+| **名称规范化不一致** | 在所有地方使用同一个 `normalizeName()` 函数 |
+| **脆弱的内容转换** | 针对边界情况测试正则模式（文件路径、URL） |
+| **启发式章节提取失败** | 使用结构映射（description → Overview，body → Procedure） |
+| **MCP 配置覆盖用户编辑** | 覆盖前始终带时间戳备份 |
+| **Skill 正文未加载** | 验证 `ClaudeSkill` 具有用于文件读取的 `skillPath` 字段 |
+| **缺少去重** | 在转换前构建 `usedNames` 集合，传递给每个转换器 |
+| **不支持的功能导致静默丢失** | 始终向 stderr 发出警告（hooks、不兼容的 MCP 类型等） |
+| **测试隔离失败** | 每个测试使用唯一的临时目录，之后清理 |
+| **扁平化后的命令命名空间冲突** | 使用 `uniqueName()` 进行去重，测试多次冲突 |
 
 ---
 
-## Checklist for Adding a New Target
+## 添加新目标的检查清单
 
-Use this checklist when adding a new target provider:
+添加新目标提供方时使用此检查清单：
 
-### Implementation
-- [ ] Create `src/types/{target}.ts` with bundle and component types
-- [ ] Implement `src/converters/claude-to-{target}.ts` with converter and content transformer
-- [ ] Implement `src/targets/{target}.ts` with writer
-- [ ] Register target in `src/targets/index.ts`
-- [ ] Update `src/commands/convert.ts` (add output root resolution, update help text)
-- [ ] Update `src/commands/install.ts` (same as convert.ts)
-- [ ] (Optional) Implement `src/sync/{target}.ts` and update `src/commands/sync.ts`
+### 实现
+- [ ] 创建 `src/types/{target}.ts`，包含 bundle 和组件类型
+- [ ] 实现 `src/converters/claude-to-{target}.ts`，包含转换器和内容转换器
+- [ ] 实现 `src/targets/{target}.ts`，包含写入器
+- [ ] 在 `src/targets/index.ts` 中注册目标
+- [ ] 更新 `src/commands/convert.ts`（添加输出根解析、更新帮助文本）
+- [ ] 更新 `src/commands/install.ts`（与 convert.ts 相同）
+- [ ] （可选）实现 `src/sync/{target}.ts` 并更新 `src/commands/sync.ts`
 
-### Testing
-- [ ] Create `tests/{target}-converter.test.ts` with converter tests
-- [ ] Create `tests/{target}-writer.test.ts` with writer tests
-- [ ] (Optional) Create `tests/sync-{target}.test.ts` with sync tests
-- [ ] Run full test suite: `bun test`
-- [ ] Manual test: `bun run src/index.ts convert --to {target} ./plugins/compound-engineering`
+### 测试
+- [ ] 创建 `tests/{target}-converter.test.ts`，包含转换器测试
+- [ ] 创建 `tests/{target}-writer.test.ts`，包含写入器测试
+- [ ] （可选）创建 `tests/sync-{target}.test.ts`，包含同步测试
+- [ ] 运行完整测试套件：`bun test`
+- [ ] 手动测试：`bun run src/index.ts convert --to {target} ./plugins/compound-engineering`
 
-### Documentation
-- [ ] Create `docs/specs/{target}.md` with format specification
-- [ ] Update `README.md` with target in list and usage examples
-- [ ] Do not hand-add release notes; release automation owns GitHub release notes and release-owned versions
+### 文档
+- [ ] 创建 `docs/specs/{target}.md`，包含格式规范
+- [ ] 更新 `README.md`，在列表中包含目标及使用示例
+- [ ] 不要手动添加发布说明；发布自动化负责 GitHub 发布说明和发布拥有的版本
 
-### Version Bumping
-- [ ] Use a conventional `feat:` or `fix:` title so release automation can infer the right bump
-- [ ] Do not hand-start or hand-bump release-owned version lines in `package.json` or plugin manifests
-- [ ] Run `bun run release:validate` if component counts or descriptions changed
-
----
-
-## References
-
-### Implementation Examples
-
-**Reference implementations by priority (easiest to hardest):**
-
-1. **Droid** (`src/targets/droid.ts`, `src/converters/claude-to-droid.ts`) — Simplest pattern, good learning baseline
-2. **Copilot** (`src/targets/copilot.ts`, `src/converters/claude-to-copilot.ts`) — MCP prefixing, double-nesting guard
-3. **Windsurf** (`src/targets/windsurf.ts`, `src/converters/claude-to-windsurf.ts`) — Rules-based conversion
-4. **OpenCode** (`src/converters/claude-to-opencode.ts`) — Most comprehensive, handles command structure and config merging
-
-### Key Utilities
-
-- `src/utils/frontmatter.ts` — `formatFrontmatter()` and `parseFrontmatter()`
-- `src/utils/files.ts` — `writeText()`, `writeJson()`, `copyDir()`, `backupFile()`, `ensureDir()`
-- `src/utils/resolve-home.ts` — `expandHome()` for `~/.{target}` path resolution
-
-### Existing Tests
-
-- `tests/copilot-writer.test.ts` — Writer tests with temp directories
-- `tests/sync-copilot.test.ts` — Sync pattern with symlinks and config merge
+### 版本提升
+- [ ] 使用 conventional `feat:` 或 `fix:` 标题，以便发布自动化推断正确的提升
+- [ ] 不要手动启动或手动提升 `package.json` 或插件清单中的发布拥有版本行
+- [ ] 如果组件计数或描述发生变化，运行 `bun run release:validate`
 
 ---
 
-## Related Files
+## 参考
 
-- `plugins/compound-engineering/.claude-plugin/plugin.json` — Version and component counts
-- `CHANGELOG.md` — Pointer to canonical GitHub release history
-- `README.md` — Usage examples for all targets
-- `docs/solutions/plugin-versioning-requirements.md` — Checklist for releases
+### 实现示例
+
+**按优先级排序的参考实现（从易到难）：**
+
+1. **Droid**（`src/targets/droid.ts`、`src/converters/claude-to-droid.ts`）— 最简单的模式，良好的学习基线
+2. **Copilot**（`src/targets/copilot.ts`、`src/converters/claude-to-copilot.ts`）— MCP 前缀、双重嵌套防护
+3. **Windsurf**（`src/targets/windsurf.ts`、`src/converters/claude-to-windsurf.ts`）— 基于规则的转换
+4. **OpenCode**（`src/converters/claude-to-opencode.ts`）— 最全面，处理命令结构和配置合并
+
+### 关键工具
+
+- `src/utils/frontmatter.ts` — `formatFrontmatter()` 和 `parseFrontmatter()`
+- `src/utils/files.ts` — `writeText()`、`writeJson()`、`copyDir()`、`backupFile()`、`ensureDir()`
+- `src/utils/resolve-home.ts` — `expandHome()` 用于 `~/.{target}` 路径解析
+
+### 现有测试
+
+- `tests/copilot-writer.test.ts` — 使用临时目录的写入器测试
+- `tests/sync-copilot.test.ts` — 符号链接和配置合并的同步模式
+
+---
+
+## 相关文件
+
+- `plugins/compound-engineering/.claude-plugin/plugin.json` — 版本和组件计数
+- `CHANGELOG.md` — 指向 canonical GitHub 发布历史的指针
+- `README.md` — 所有目标的使用示例
+- `docs/solutions/plugin-versioning-requirements.md` — 发布检查清单

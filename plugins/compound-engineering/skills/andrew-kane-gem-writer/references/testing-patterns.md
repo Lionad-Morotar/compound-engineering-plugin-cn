@@ -1,8 +1,8 @@
-# Testing Patterns
+# 测试模式
 
-## Minitest Setup
+## Minitest 配置
 
-Kane exclusively uses Minitest—never RSpec.
+Kane 只使用 Minitest——从不用 RSpec。
 
 ```ruby
 # test/test_helper.rb
@@ -11,24 +11,24 @@ Bundler.require(:default)
 require "minitest/autorun"
 require "minitest/pride"
 
-# Load the gem
+# 加载 gem
 require "gemname"
 
-# Test database setup (if needed)
+# 测试数据库配置（如需要）
 ActiveRecord::Base.establish_connection(
   adapter: "postgresql",
   database: "gemname_test"
 )
 
-# Base test class
+# 基础测试类
 class Minitest::Test
   def setup
-    # Reset state before each test
+    # 每次测试前重置状态
   end
 end
 ```
 
-## Test File Structure
+## 测试文件结构
 
 ```ruby
 # test/model_test.rb
@@ -58,9 +58,9 @@ class ModelTest < Minitest::Test
 end
 ```
 
-## Multi-Version Testing
+## 多版本测试
 
-Test against multiple Rails/Ruby versions using gemfiles:
+使用 gemfile 测试多个 Rails/Ruby 版本：
 
 ```
 test/
@@ -89,7 +89,7 @@ gem "activerecord", "~> 7.2.0"
 gem "sqlite3"
 ```
 
-Run with specific gemfile:
+使用特定 gemfile 运行：
 
 ```bash
 BUNDLE_GEMFILE=test/gemfiles/activerecord70.gemfile bundle install
@@ -148,10 +148,10 @@ jobs:
       - run: bundle exec rake test
 ```
 
-## Database-Specific Testing
+## 数据库特定测试
 
 ```yaml
-# .github/workflows/build.yml (with services)
+# .github/workflows/build.yml（带 services）
 services:
   postgres:
     image: postgres:15
@@ -170,13 +170,13 @@ env:
   DATABASE_URL: postgres://postgres:postgres@localhost/gemname_test
 ```
 
-## Test Database Setup
+## 测试数据库配置
 
 ```ruby
 # test/test_helper.rb
 require "active_record"
 
-# Connect to database
+# 连接数据库
 ActiveRecord::Base.establish_connection(
   ENV["DATABASE_URL"] || {
     adapter: "postgresql",
@@ -184,7 +184,7 @@ ActiveRecord::Base.establish_connection(
   }
 )
 
-# Create tables
+# 创建表
 ActiveRecord::Schema.define do
   create_table :users, force: true do |t|
     t.string :email
@@ -193,22 +193,22 @@ ActiveRecord::Schema.define do
   end
 end
 
-# Define models
+# 定义模型
 class User < ActiveRecord::Base
   gemname_feature :email
 end
 ```
 
-## Assertion Patterns
+## 断言模式
 
 ```ruby
-# Basic assertions
+# 基础断言
 assert result
 assert_equal expected, actual
 assert_nil value
 assert_empty array
 
-# Exception testing
+# 异常测试
 assert_raises(ArgumentError) { bad_code }
 
 error = assert_raises(GemName::Error) do
@@ -216,13 +216,13 @@ error = assert_raises(GemName::Error) do
 end
 assert_match /expected message/, error.message
 
-# Refutations
+# 否定断言
 refute condition
 refute_equal unexpected, actual
 refute_nil value
 ```
 
-## Test Helpers
+## 测试辅助方法
 
 ```ruby
 # test/test_helper.rb
@@ -247,12 +247,12 @@ class Minitest::Test
 end
 ```
 
-## Skipping Tests
+## 跳过测试
 
 ```ruby
 def test_postgresql_specific
   skip "PostgreSQL only" unless postgresql?
-  # test code
+  # 测试代码
 end
 
 def postgresql?

@@ -1,82 +1,82 @@
-# `/ce-optimize` Usage Guide
+# `/ce-optimize` 使用指南
 
-## What This Skill Is For
+## 此 skill 的用途
 
-`/ce-optimize` is for hard engineering problems where:
+`/ce-optimize` 适用于以下类型的困难工程问题：
 
-1. You can try multiple code or config variants.
-2. You can run the same evaluation against each variant.
-3. You want the skill to keep the good variants and reject the bad ones.
+1. 你可以尝试多种代码或配置变体。
+2. 你可以对每个变体运行相同的评估。
+3. 你希望 skill 保留好的变体，丢弃差的变体。
 
-It is best for "search the space and score the results" work, not one-shot implementation work.
+它最适合"搜索空间并评分结果"的工作，而非一次性实现工作。
 
-## When To Use It
+## 何时使用它
 
-Use `/ce-optimize` when the problem looks like:
+当问题看起来像这样时，请使用 `/ce-optimize`：
 
-- "Find the smallest memory limit that stops OOM crashes without wasting RAM."
-- "Tune clustering parameters without collapsing everything into one garbage cluster."
-- "Find a prompt that is cheaper but still produces summaries good enough for downstream clustering."
-- "Compare several ranking, retrieval, batching, or threshold strategies against the same harness."
+- "找到能阻止 OOM 崩溃且不浪费 RAM 的最小内存限制。"
+- "调整聚类参数，避免所有内容都坍缩成一个垃圾聚类。"
+- "找到一个更便宜但仍能生成足够好的摘要以供下游聚类使用的提示词。"
+- "在同一套评估工具下比较多种排序、检索、批处理或阈值策略。"
 
-Choose `type: hard` when success is objective and cheap to measure:
+当成功是客观的且测量成本低廉时，选择 `type: hard`：
 
-- Memory usage
-- Latency
-- Throughput
-- Test pass rate
-- Build time
+- 内存使用
+- 延迟
+- 吞吐量
+- 测试通过率
+- 构建时间
 
-Choose `type: judge` when a numeric metric can be gamed or when human usefulness matters:
+当数字指标可能被操纵或人类可用性更重要时，选择 `type: judge`：
 
-- Cluster coherence
-- Search relevance
-- Summary quality
-- Prompt quality
-- Classification quality with semantic edge cases
+- 聚类一致性
+- 搜索相关性
+- 摘要质量
+- 提示词质量
+- 带有语义边缘情况的分类质量
 
-## When Not To Use It
+## 何时不使用它
 
-`/ce-optimize` is usually the wrong tool when:
+以下情况通常不适合使用 `/ce-optimize`：
 
-- The fix is obvious and does not need experimentation
-- There is no repeatable measurement harness
-- The search space is fake and only has one plausible answer
-- The cost of evaluating variants is too high to justify multiple runs
+- 修复显而易见，无需实验
+- 没有可重复的测量工具
+- 搜索空间是虚假的，只有一个看似合理的答案
+- 评估变体的成本过高，无法支持多次运行
 
-## How To Think About It
+## 如何理解它
 
-The pattern is:
+模式如下：
 
-1. Define the target.
-2. Build or validate the measurement harness first.
-3. Generate multiple plausible variants.
-4. Run the same evaluation loop against each variant.
-5. Keep the variants that improve the target without violating guard rails.
+1. 定义目标。
+2. 首先构建或验证测量工具。
+3. 生成多个合理的变体。
+4. 对每个变体运行相同的评估循环。
+5. 保留在不违反护栏的前提下改善目标的变体。
 
-The core rule is simple:
+核心规则很简单：
 
-- If a hard metric captures "better," optimize the hard metric.
-- If a hard metric can be gamed, add LLM-as-judge.
+- 如果硬指标能捕捉"更好"，就优化硬指标。
+- 如果硬指标可能被操纵，就添加 LLM-as-judge。
 
-Example: lowering a clustering threshold may increase cluster coverage. That sounds good until everything ends up in one giant cluster. Hard metrics may say "improved"; an LLM judge sampling real clusters can say "this is trash."
+示例：降低聚类阈值可能会增加聚类覆盖率。这听起来不错，直到所有内容都落入一个巨大的聚类中。硬指标可能会说"改善了"；而一个采样真实聚类的 LLM judge 则可以说"这是垃圾"。
 
-## First-Run Advice
+## 首次运行建议
 
-For the first run:
+对于首次运行：
 
-- Prefer `execution.mode: serial`
-- Set `execution.max_concurrent: 1`
-- Keep `stopping.max_iterations` small
-- Keep `stopping.max_hours` small
-- Avoid new dependencies until the baseline is trustworthy
-- In judge mode, use a small sample and a low cost cap
+- 优先使用 `execution.mode: serial`
+- 设置 `execution.max_concurrent: 1`
+- 保持 `stopping.max_iterations` 较小
+- 保持 `stopping.max_hours` 较小
+- 在基线可信之前，避免引入新依赖
+- 在 judge 模式下，使用小样本和低成本上限
 
-The goal of the first run is to validate the harness, not to win the optimization immediately.
+首次运行的目标是验证工具，而不是立即赢得优化。
 
-## Example Prompts
+## 示例提示词
 
-### 1. Memory Tuning
+### 1. 内存调优
 
 ```text
 Use /ce-optimize to find the smallest memory setting that keeps this service stable under our load test.
@@ -89,7 +89,7 @@ The current container limit is 512 MB and the app sometimes OOM-crashes. Do not 
 Prefer the smallest memory limit that passes the guard rails.
 ```
 
-### 2. Clustering Quality
+### 2. 聚类质量
 
 ```text
 Use /ce-optimize to improve issue and PR clustering quality.
@@ -101,7 +101,7 @@ Do not mutate the shared default database. Copy it for the run, then use per-exp
 Do not optimize only for coverage. Use LLM-as-judge to sample clusters and confirm they still preserve real semantic similarity instead of collapsing into giant low-quality clusters.
 ```
 
-### 3. Prompt Optimization
+### 3. 提示词优化
 
 ```text
 Use /ce-optimize to create a summarization prompt for issues and PRs that minimizes token spend while still producing summaries that are good enough for downstream clustering.
@@ -109,19 +109,19 @@ Use /ce-optimize to create a summarization prompt for issues and PRs that minimi
 I want the loop to compare prompt variants, measure token cost, and judge whether the summaries preserve the distinctions needed to cluster related issues together without merging unrelated ones.
 ```
 
-## Choosing Between Hard Metrics And Judge Mode
+## 在硬指标和 Judge 模式之间选择
 
-Use hard metrics alone when:
+仅在以下情况单独使用硬指标：
 
-- "Better" is obvious from the numbers.
+- "更好"从数字上看是显而易见的。
 
-Add judge mode when:
+在以下情况添加 judge 模式：
 
-- The numbers can improve while the real output gets worse.
+- 数字可能改善，但实际输出却变差了。
 
-Common pattern:
+常见模式：
 
-- Hard gates reject broken outputs.
-- Judge mode scores the surviving candidates for actual usefulness.
+- 硬指标门槛用于拒绝损坏的输出。
+- Judge 模式对通过门槛的候选者进行实际有用性评分。
 
-That hybrid setup is often the best default for ranking, clustering, and prompt work.
+这种混合设置通常是排序、聚类和提示词工作的最佳默认选择。

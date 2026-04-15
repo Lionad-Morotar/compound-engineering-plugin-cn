@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Index all tutorials by extracting their YAML frontmatter.
+通过提取 YAML frontmatter 为所有教程建立索引。
 
-Usage:
+用法：
     python index_tutorials.py
     python index_tutorials.py --tutorials-dir /path/to/tutorials
     python index_tutorials.py --format json
@@ -18,23 +18,23 @@ from pathlib import Path
 
 
 def get_tutorials_directory():
-    """Get the tutorials directory (~/coding-tutor-tutorials/)."""
+    """获取教程目录（~/coding-tutor-tutorials/）。"""
     return Path.home() / "coding-tutor-tutorials"
 
 
 def extract_frontmatter(filepath):
     """
-    Extract YAML frontmatter from a markdown file.
+    从 Markdown 文件中提取 YAML frontmatter。
 
-    Args:
-        filepath: Path to markdown file
+    参数：
+        filepath: Markdown 文件的路径
 
-    Returns:
-        dict with frontmatter fields or None if no frontmatter found
+    返回：
+        包含 frontmatter 字段的字典，如果未找到 frontmatter 则返回 None
     """
     content = filepath.read_text()
 
-    # Match YAML frontmatter between --- delimiters
+    # 匹配 --- 分隔符之间的 YAML frontmatter
     match = re.match(r'^---\s*\n(.*?)\n---\s*\n', content, re.DOTALL)
     if not match:
         return None
@@ -42,7 +42,7 @@ def extract_frontmatter(filepath):
     frontmatter_text = match.group(1)
     frontmatter = {}
 
-    # Parse simple YAML key: value pairs
+    # 解析简单的 YAML key: value 键值对
     for line in frontmatter_text.split('\n'):
         line = line.strip()
         if ':' in line:
@@ -50,7 +50,7 @@ def extract_frontmatter(filepath):
             key = key.strip()
             value = value.strip()
 
-            # Convert understanding_score to int, or None if "null"
+            # 将 understanding_score 转换为整数，如果是 "null" 则为 None
             if key == 'understanding_score':
                 if value == 'null' or not value:
                     value = None
@@ -60,13 +60,13 @@ def extract_frontmatter(filepath):
                     except ValueError:
                         pass
 
-            # Handle null values for last_quizzed
+            # 处理 last_quizzed 的 null 值
             if key == 'last_quizzed' and value == 'null':
                 value = None
 
-            # Handle list/array values for prerequisites
+            # 处理 prerequisites 的列表/数组值
             if key == 'prerequisites' and value.startswith('['):
-                # Simple list parsing - extract items between brackets
+                # 简单的列表解析——提取方括号内的项目
                 value = value.strip('[]').strip()
                 if value:
                     frontmatter[key] = [item.strip() for item in value.split(',')]
@@ -80,13 +80,13 @@ def extract_frontmatter(filepath):
 
 def index_tutorials(tutorials_dir=None):
     """
-    Index all tutorials from the tutorials directory.
+    为教程目录中的所有教程建立索引。
 
-    Args:
-        tutorials_dir: Path to tutorials directory (defaults to ~/coding-tutor-tutorials/)
+    参数：
+        tutorials_dir: 教程目录的路径（默认为 ~/coding-tutor-tutorials/）
 
-    Returns:
-        list of dicts with tutorial metadata
+    返回：
+        包含教程元数据的字典列表
     """
     tutorials = []
 
@@ -98,7 +98,7 @@ def index_tutorials(tutorials_dir=None):
     if not tutorials_path.exists():
         return tutorials
 
-    # Find all .md files in tutorials directory
+    # 在教程目录中查找所有 .md 文件
     for filepath in sorted(tutorials_path.glob("*.md")):
         frontmatter = extract_frontmatter(filepath)
 
@@ -120,7 +120,7 @@ def index_tutorials(tutorials_dir=None):
 
 
 def format_human_readable(tutorials):
-    """Format tutorials as human-readable text."""
+    """将教程格式化为人类可读的文本。"""
     if not tutorials:
         return "No tutorials found. Check if ~/coding-tutor-tutorials/learner_profile.md exists - if not, onboard the learner first. If it exists, create their first tutorial using their profile context."
 

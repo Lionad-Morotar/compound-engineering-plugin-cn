@@ -1,250 +1,250 @@
-# Feature: OpenCode Commands as .md Files, Config Merge, and Permissions Default Fix
+# 特性：OpenCode 命令作为 .md 文件、配置合并及权限默认值修复
 
-**Type:** feature + bug fix (consolidated)
-**Date:** 2026-02-20
-**Starting point:** Branch `main` at commit `174cd4c`
-**Create feature branch:** `feature/opencode-commands-md-merge-permissions`
-**Baseline tests:** 180 pass, 0 fail (run `bun test` to confirm before starting)
+**类型：** feature + bug fix（合并）
+**日期：** 2026-02-20
+**起点：** 分支 `main`，提交 `174cd4c`
+**创建特性分支：** `feature/opencode-commands-md-merge-permissions`
+**基线测试：** 180 通过，0 失败（开始前运行 `bun test` 确认）
 
 ---
 
-## Context
+## 上下文
 
-### User-Facing Goal
+### 用户可见目标
 
-When running `bunx @every-env/compound-plugin install compound-engineering --to opencode`, three problems exist:
+运行 `bunx @every-env/compound-plugin install compound-engineering --to opencode` 时，存在三个问题：
 
-1. **Commands overwrite `opencode.json`**: Plugin commands are written into the `command` key of `opencode.json`, which replaces the user's existing configuration file (the writer does `writeJson(configPath, bundle.config)` — a full overwrite). The user loses their personal settings (model, theme, provider keys, MCP servers they previously configured).
+1. **命令覆盖 `opencode.json`**：插件命令被写入 `opencode.json` 的 `command` 键，这会替换用户的现有配置文件（写入器执行 `writeJson(configPath, bundle.config)` — 完全覆盖）。用户丢失其个人设置（模型、主题、provider 密钥、之前配置的 MCP 服务器）。
 
-2. **Commands should be `.md` files, not JSON**: OpenCode supports defining commands as individual `.md` files in `~/.config/opencode/commands/`. This is additive and non-destructive — one file per command, never touches `opencode.json`.
+2. **命令应为 `.md` 文件，而非 JSON**：OpenCode 支持将命令定义为 `~/.config/opencode/commands/` 中的独立 `.md` 文件。这是增量且非破坏性的 — 每个命令一个文件，从不触碰 `opencode.json`。
 
-3. **`--permissions broad` is the default and pollutes global config**: The `--permissions` flag defaults to `"broad"`, which writes 14 `permission: allow` entries and 14 `tools: true` entries into `opencode.json` on every install. These are global settings that affect ALL OpenCode sessions, not just plugin commands. Even `--permissions from-commands` is semantically wrong — it unions per-command `allowedTools` restrictions into a single global block, which inverts restriction semantics (a command allowing only `Read` gets merged with one allowing `Bash`, producing global `bash: allow`).
+3. **`--permissions broad` 是默认值并污染全局配置**：`--permissions` 标志默认为 `"broad"`，每次安装时都会向 `opencode.json` 写入 14 条 `permission: allow` 和 14 条 `tools: true`。这些是影响**所有** OpenCode 会话的全局设置，而不仅仅是插件命令。即使 `--permissions from-commands` 在语义上也是错误的 — 它将每个命令的 `allowedTools` 限制合并到一个全局块中，这反转了限制语义（一个仅允许 `Read` 的命令与允许 `Bash` 的命令合并后，产生全局 `bash: allow`）。
 
-### Expected Behavior After This Plan
+### 本计划实施后的预期行为
 
-- Commands are written as `~/.config/opencode/commands/<name>.md` with YAML frontmatter (`description`, `model`). The `command` key is never written to `opencode.json`.
-- `opencode.json` is deep-merged (not overwritten): existing user keys survive, plugin's MCP servers are added. User values win on conflict.
-- `--permissions` defaults to `"none"` — no `permission` or `tools` entries are written to `opencode.json` unless the user explicitly passes `--permissions broad` or `--permissions from-commands`.
+- 命令被写入 `~/.config/opencode/commands/<name>.md`，带有 YAML frontmatter（`description`、`model`）。`command` 键永远不会写入 `opencode.json`。
+- `opencode.json` 进行深度合并（而非覆盖）：现有用户键保留，插件的 MCP 服务器被添加。冲突时用户值胜出。
+- `--permissions` 默认变为 `"none"` — 除非用户显式传递 `--permissions broad` 或 `--permissions from-commands`，否则不会向 `opencode.json` 写入 `permission` 或 `tools` 条目。
 
-### Relevant File Paths
+### 相关文件路径
 
-| File | Current State on `main` | What Changes |
+| 文件 | `main` 上的当前状态 | 变更内容 |
 |---|---|---|
-| `src/types/opencode.ts` | `OpenCodeBundle` has no `commandFiles` field. Has `OpenCodeCommandConfig` type and `command` field on `OpenCodeConfig`. | Add `OpenCodeCommandFile` type. Add `commandFiles` to `OpenCodeBundle`. Remove `OpenCodeCommandConfig` type and `command` field from `OpenCodeConfig`. |
-| `src/converters/claude-to-opencode.ts` | `convertCommands()` returns `Record<string, OpenCodeCommandConfig>`. Result set on `config.command`. `applyPermissions()` writes `config.permission` and `config.tools`. | `convertCommands()` returns `OpenCodeCommandFile[]`. `config.command` is never set. No changes to `applyPermissions()` itself. |
-| `src/targets/opencode.ts` | `writeOpenCodeBundle()` does `writeJson(configPath, bundle.config)` — full overwrite. No `commandsDir`. No merge logic. | Add `commandsDir` to path resolver. Write command `.md` files with backup. Replace overwrite with `mergeOpenCodeConfig()` — read existing, deep-merge, write back. |
-| `src/commands/install.ts` | `--permissions` default is `"broad"` (line 51). | Change default to `"none"`. Update description string. |
-| `src/utils/files.ts` | Has `readJson()`, `pathExists()`, `backupFile()` already. | No changes needed — utilities already exist. |
-| `tests/converter.test.ts` | Tests reference `bundle.config.command` (lines 19, 74, 202-214, 243). Test `"maps commands, permissions, and agents"` tests `from-commands` mode. | Update all to use `bundle.commandFiles`. Rename permission-related test to clarify opt-in nature. |
-| `tests/opencode-writer.test.ts` | 4 tests, none have `commandFiles` in bundles. `"backs up existing opencode.json before overwriting"` test expects full overwrite. | Add `commandFiles: []` to all existing bundles. Rewrite backup test to test merge behavior. Add new tests for command file writing and merge. |
-| `tests/cli.test.ts` | 10 tests. None check for commands directory. | Add test for `--permissions none` default. Add test for command `.md` file existence. |
-| `AGENTS.md` | Line 10: "Keep OpenCode output at `opencode.json` and `.opencode/{agents,skills,plugins}`." | Update to document commands go to `commands/<name>.md`, `opencode.json` is deep-merged. |
-| `README.md` | Line 54: "OpenCode output is written to `~/.config/opencode` by default, with `opencode.json` at the root..." | Update to document `.md` command files, merge behavior, `--permissions` default. |
+| `src/types/opencode.ts` | `OpenCodeBundle` 没有 `commandFiles` 字段。有 `OpenCodeCommandConfig` 类型和 `OpenCodeConfig` 上的 `command` 字段。 | 添加 `OpenCodeCommandFile` 类型。向 `OpenCodeBundle` 添加 `commandFiles`。从 `OpenCodeConfig` 移除 `OpenCodeCommandConfig` 类型和 `command` 字段。 |
+| `src/converters/claude-to-opencode.ts` | `convertCommands()` 返回 `Record<string, OpenCodeCommandConfig>`。结果设置到 `config.command` 上。`applyPermissions()` 写入 `config.permission` 和 `config.tools`。 | `convertCommands()` 返回 `OpenCodeCommandFile[]`。`config.command` 不再设置。`applyPermissions()` 本身无变更。 |
+| `src/targets/opencode.ts` | `writeOpenCodeBundle()` 执行 `writeJson(configPath, bundle.config)` — 完全覆盖。无 `commandsDir`。无合并逻辑。 | 向路径解析器添加 `commandsDir`。写入命令 `.md` 文件并备份。用 `mergeOpenCodeConfig()` 替换覆盖 — 读取现有文件、深度合并、写回。 |
+| `src/commands/install.ts` | `--permissions` 默认是 `"broad"`（第 51 行）。 | 将默认值改为 `"none"`。更新描述字符串。 |
+| `src/utils/files.ts` | 已有 `readJson()`、`pathExists()`、`backupFile()`。 | 无需更改 — 工具已存在。 |
+| `tests/converter.test.ts` | 测试引用 `bundle.config.command`（第 19、74、202-214、243 行）。测试 `"maps commands, permissions, and agents"` 测试 `from-commands` 模式。 | 全部更新为使用 `bundle.commandFiles`。重命名与权限相关的测试以明确其选择性加入性质。 |
+| `tests/opencode-writer.test.ts` | 4 个测试，bundle 中均没有 `commandFiles`。`"backs up existing opencode.json before overwriting"` 测试期望完全覆盖。 | 向所有现有 bundle 添加 `commandFiles: []`。重写备份测试以测试合并行为。新增命令文件写入和合并测试。 |
+| `tests/cli.test.ts` | 10 个测试。均不检查 commands 目录。 | 添加 `--permissions none` 默认测试。添加命令 `.md` 文件存在性测试。 |
+| `AGENTS.md` | 第 10 行："Keep OpenCode output at `opencode.json` and `.opencode/{agents,skills,plugins}`." | 更新为记录命令输出到 `commands/<name>.md`，`opencode.json` 进行深度合并。 |
+| `README.md` | 第 54 行："OpenCode output is written to `~/.config/opencode` by default, with `opencode.json` at the root..." | 更新为记录 `.md` 命令文件、合并行为、`--permissions` 默认值。 |
 
-### Prior Context (Pre-Investigation)
+### 前期上下文（调查前）
 
-- **No `docs/decisions/` directory on `main`**: ADRs will be created fresh during this plan.
-- **No prior plans touch the same area**: The `2026-02-08-feat-convert-local-md-settings-for-opencode-codex-plan.md` discusses path rewriting in command bodies but does not touch command output format or permissions.
-- **OpenCode docs (confirmed via context7 MCP, library `/sst/opencode`):**
-  - Command `.md` frontmatter supports: `description`, `agent`, `model`. Does NOT support `permission` or `tools`. Placed in `~/.config/opencode/commands/` (global) or `.opencode/commands/` (project).
-  - Agent `.md` frontmatter supports: `description`, `mode`, `model`, `temperature`, `tools`, `permission`. Placed in `~/.config/opencode/agents/` or `.opencode/agents/`.
-  - `opencode.json` is the only place for: `mcp`, global `permission`, global `tools`, `model`, `provider`, `theme`, `server`, `compaction`, `watcher`, `share`.
+- **`main` 上无 `docs/decisions/` 目录**：ADRs 将在本计划期间新建。
+- **无先前计划触及同一区域**：`2026-02-08-feat-convert-local-md-settings-for-opencode-codex-plan.md` 讨论命令体中的路径重写，但不涉及命令输出格式或权限。
+- **OpenCode 文档（通过 context7 MCP 确认，库 `/sst/opencode`）：**
+  - 命令 `.md` frontmatter 支持：`description`、`agent`、`model`。不支持 `permission` 或 `tools`。放置于 `~/.config/opencode/commands/`（全局）或 `.opencode/commands/`（项目）。
+  - 智能体 `.md` frontmatter 支持：`description`、`mode`、`model`、`temperature`、`tools`、`permission`。放置于 `~/.config/opencode/agents/` 或 `.opencode/agents/`。
+  - `opencode.json` 是唯一存放以下配置的地方：`mcp`、全局 `permission`、全局 `tools`、`model`、`provider`、`theme`、`server`、`compaction`、`watcher`、`share`。
 
-### Rejected Approaches
+### 被拒绝的方案
 
-**1. Map `allowedTools` to per-agent `.md` frontmatter permissions.**
-Rejected: Claude commands are not agents. There is no per-command-to-per-agent mapping. Commands don't specify which agent to run with. Even if they did, the union of multiple commands' restrictions onto a single agent's permissions loses the per-command scoping. Agent `.md` files DO support `permission` in frontmatter, but this would require creating synthetic agents just to hold permissions — misleading and fragile.
+**1. 将 `allowedTools` 映射到每个智能体 `.md` frontmatter 的权限。**
+拒绝：Claude 命令不是智能体。没有命令到智能体的一对一映射。命令不指定使用哪个智能体运行。即使指定了，将多个命令的限制合并到单个智能体的权限上也会丢失每个命令的作用域。智能体 `.md` 文件确实支持 frontmatter 中的 `permission`，但这需要创建仅用于承载权限的合成智能体 — 具有误导性且脆弱。
 
-**2. Write permissions into command `.md` file frontmatter.**
-Rejected: OpenCode command `.md` files only support `description`, `agent`, `model` in frontmatter. There is no `permission` or `tools` key. Confirmed via context7 docs. Anything else is silently ignored.
+**2. 将权限写入命令 `.md` 文件的 frontmatter。**
+拒绝：OpenCode 命令 `.md` 文件仅在 frontmatter 中支持 `description`、`agent`、`model`。没有 `permission` 或 `tools` 键。已通过 context7 文档确认。任何其他内容都会被静默忽略。
 
-**3. Keep `from-commands` as the default but fix the flattening logic.**
-Rejected: There is no correct way to flatten per-command tool restrictions into a single global permission block. Any flattening loses information and inverts semantics.
+**3. 保持 `from-commands` 为默认值但修复扁平化逻辑。**
+拒绝：没有正确的方式将每个命令的工具限制扁平化为单个全局权限块。任何扁平化都会丢失信息并反转语义。
 
-**4. Remove the `--permissions` flag entirely.**
-Rejected: Some users may want to write permissions to `opencode.json` as a convenience. Keeping the flag with a changed default preserves optionality.
+**4. 完全移除 `--permissions` 标志。**
+拒绝：某些用户可能希望将权限写入 `opencode.json` 以方便使用。保留该标志并更改默认值保留了选择权。
 
-**5. Write commands as both `.md` files AND in `opencode.json` `command` block.**
-Rejected: Redundant and defeats the purpose of avoiding `opencode.json` pollution. `.md` files are the sole output format.
-
----
-
-## Decision Record
-
-### Decision 1: Commands emitted as individual `.md` files, never in `opencode.json`
-
-- **Decision:** `convertCommands()` returns `OpenCodeCommandFile[]` (one `.md` file per command with YAML frontmatter). The `command` key is never set on `OpenCodeConfig`. The writer creates `<commandsDir>/<name>.md` for each file.
-- **Context:** OpenCode supports two equivalent formats for commands — JSON in config and `.md` files. The `.md` format is additive (new files) rather than destructive (rewriting JSON). This is consistent with how agents and skills are already handled as `.md` files.
-- **Alternatives rejected:** JSON-only (destructive), both formats (redundant). See Rejected Approaches above.
-- **Assumptions:** OpenCode resolves commands from the `commands/` directory at runtime. Confirmed via docs.
-- **Reversal trigger:** If OpenCode deprecates `.md` command files or the format changes incompatibly.
-
-### Decision 2: `opencode.json` deep-merged, not overwritten
-
-- **Decision:** `writeOpenCodeBundle()` reads the existing `opencode.json` (if present), deep-merges plugin-provided keys (MCP servers, and optionally permission/tools if `--permissions` is not `none`) without overwriting user-set values, and writes the merged result. User keys always win on conflict.
-- **Context:** Users have personal configuration in `opencode.json` (API keys, model preferences, themes, existing MCP servers). The current full-overwrite destroys all of this.
-- **Alternatives rejected:** Skip writing `opencode.json` entirely — rejected because MCP servers must be written there (no `.md` alternative exists for MCP).
-- **Assumptions:** `readJson()` and `pathExists()` already exist in `src/utils/files.ts`. Malformed JSON in existing file should warn and fall back to plugin-only config (do not crash, do not destroy).
-- **Reversal trigger:** If OpenCode adds a separate mechanism for plugin MCP server registration that doesn't involve `opencode.json`.
-
-### Decision 3: `--permissions` default changed from `"broad"` to `"none"`
-
-- **Decision:** The `--permissions` CLI flag default changes from `"broad"` to `"none"`. No `permission` or `tools` keys are written to `opencode.json` unless the user explicitly opts in.
-- **Context:** `"broad"` silently writes 14 global tool permissions. `"from-commands"` has a semantic inversion bug (unions per-command restrictions into global allows). Both are destructive to user config. `applyPermissions()` already short-circuits on `"none"` (line 299: `if (mode === "none") return`), so no changes to that function are needed.
-- **Alternatives rejected:** Fix `from-commands` flattening — impossible to do correctly with global-only target. Remove flag entirely — too restrictive for power users.
-- **Assumptions:** The `applyPermissions()` function with mode `"none"` leaves `config.permission` and `config.tools` as `undefined`.
-- **Reversal trigger:** If OpenCode adds per-command permission scoping, `from-commands` could become meaningful again.
+**5. 将命令同时写成 `.md` 文件和 `opencode.json` 的 `command` 块。**
+拒绝：冗余，且违背了避免污染 `opencode.json` 的目的。`.md` 文件是唯一输出格式。
 
 ---
 
-## ADRs To Create
+## 决策记录
 
-Create `docs/decisions/` directory (does not exist on `main`). ADRs follow `AGENTS.md` numbering convention: `0001-short-title.md`.
+### 决策 1：命令作为独立 `.md` 文件发出，从不写入 `opencode.json`
 
-### ADR 0001: OpenCode commands written as `.md` files, not in `opencode.json`
+- **决策：** `convertCommands()` 返回 `OpenCodeCommandFile[]`（每个命令一个带有 YAML frontmatter 的 `.md` 文件）。`command` 键从不在 `OpenCodeConfig` 上设置。写入器为每个文件创建 `<commandsDir>/<name>.md`。
+- **上下文：** OpenCode 支持两种等效的命令格式 — JSON 配置和 `.md` 文件。`.md` 格式是增量（新文件）而非破坏性的（重写 JSON）。这与智能体和 skills 已作为 `.md` 文件处理的方式一致。
+- **被拒绝的替代方案：** 仅 JSON（破坏性）、两种格式（冗余）。见上文被拒绝的方案。
+- **假设：** OpenCode 在运行时从 `commands/` 目录解析命令。已通过文档确认。
+- **反转触发条件：** 如果 OpenCode 弃用 `.md` 命令文件或格式不兼容地改变。
 
-- **Context:** OpenCode supports two equivalent formats for custom commands. Writing to `opencode.json` requires overwriting or merging the user's config file. Writing `.md` files is additive and non-destructive.
-- **Decision:** The OpenCode target always emits commands as individual `.md` files in the `commands/` subdirectory. The `command` key is never written to `opencode.json` by this tool.
-- **Consequences:**
-  - Positive: Installs are non-destructive. Commands are visible as individual files, easy to inspect. Consistent with agents/skills handling.
-  - Negative: Users inspecting `opencode.json` won't see plugin commands; they must look in `commands/`.
-  - Neutral: Requires OpenCode >= the version with command file support (confirmed stable).
+### 决策 2：`opencode.json` 深度合并，而非覆盖
 
-### ADR 0002: Plugin merges into existing `opencode.json` rather than replacing it
+- **决策：** `writeOpenCodeBundle()` 读取现有的 `opencode.json`（如果存在），深度合并插件提供的键（MCP 服务器，以及当 `--permissions` 不是 `none` 时可选的 permission/tools），不覆盖用户设置的值，然后写入合并结果。冲突时用户键始终胜出。
+- **上下文：** 用户在 `opencode.json` 中有个人配置（API 密钥、模型偏好、主题、现有 MCP 服务器）。当前的完全覆盖会破坏所有这些。
+- **被拒绝的替代方案：** 完全跳过写入 `opencode.json` — 拒绝，因为 MCP 服务器必须写在那里（没有 `.md` 替代方案）。
+- **假设：** `src/utils/files.ts` 中已存在 `readJson()` 和 `pathExists()`。现有文件中格式错误的 JSON 应发出警告并回退到仅插件配置（不要崩溃，不要破坏）。
+- **反转触发条件：** 如果 OpenCode 添加了不需要 `opencode.json` 的插件 MCP 服务器注册机制。
 
-- **Context:** Users have existing `opencode.json` files with personal configuration. The install command previously backed up and replaced this file entirely, destroying user settings.
-- **Decision:** `writeOpenCodeBundle` reads existing `opencode.json` (if present), deep-merges plugin-provided keys without overwriting user-set values, and writes the merged result. User keys always win on conflict.
-- **Consequences:**
-  - Positive: User config preserved across installs. Re-installs are idempotent for user-set values.
-  - Negative: Plugin cannot remove or update an MCP server entry if the user already has one with the same name.
-  - Neutral: Backup of pre-merge file is still created for safety.
+### 决策 3：`--permissions` 默认值从 `"broad"` 改为 `"none"`
 
-### ADR 0003: Global permissions not written to `opencode.json` by default
-
-- **Context:** Claude commands carry `allowedTools` as per-command restrictions. OpenCode has no per-command permission mechanism. Writing per-command restrictions as global permissions is semantically incorrect and pollutes the user's global config.
-- **Decision:** `--permissions` defaults to `"none"`. The plugin never writes `permission` or `tools` to `opencode.json` unless the user explicitly passes `--permissions broad` or `--permissions from-commands`.
-- **Consequences:**
-  - Positive: User's global OpenCode permissions are never silently modified.
-  - Negative: Users who relied on auto-set permissions must now pass the flag explicitly.
-  - Neutral: The `"broad"` and `"from-commands"` modes still work as documented for opt-in use.
+- **决策：** `--permissions` CLI 标志默认值从 `"broad"` 变为 `"none"`。除非用户显式选择加入，否则不会向 `opencode.json` 写入 `permission` 或 `tools` 键。
+- **上下文：** `"broad"` 会静默写入 14 条全局工具权限。`"from-commands"` 存在语义反转 bug（将每个命令的限制合并为全局允许）。两者都会破坏用户配置。`applyPermissions()` 在 `"none"` 时已提前返回（第 299 行：`if (mode === "none") return`），因此该函数无需更改。
+- **被拒绝的替代方案：** 修复 `from-commands` 扁平化 — 在仅有全局目标的情况下无法正确实现。完全移除标志 — 对高级用户过于限制。
+- **假设：** 模式为 `"none"` 的 `applyPermissions()` 函数使 `config.permission` 和 `config.tools` 保持 `undefined`。
+- **反转触发条件：** 如果 OpenCode 添加了每个命令的权限作用域，`from-commands` 可能再次变得有意义。
 
 ---
 
-## Assumptions & Invalidation Triggers
+## 待创建 ADR
 
-- **Assumption:** OpenCode command `.md` frontmatter supports `description`, `agent`, `model` and does NOT support `permission` or `tools`.
-  - **If this changes:** The converter could emit per-command permissions in command frontmatter, making `from-commands` mode semantically correct. Phase 2 would need a new code path.
+创建 `docs/decisions/` 目录（在 `main` 上不存在）。ADRs 遵循 `AGENTS.md` 编号约定：`0001-short-title.md`。
 
-- **Assumption:** `readJson()` and `pathExists()` exist in `src/utils/files.ts` and work as expected.
-  - **If this changes:** Phase 4's merge logic needs alternative I/O utilities.
+### ADR 0001：OpenCode 命令写成 `.md` 文件，而非写入 `opencode.json`
 
-- **Assumption:** `applyPermissions()` with mode `"none"` returns early at line 299 and does not set `config.permission` or `config.tools`.
-  - **If this changes:** The merge logic in Phase 4 might still merge stale data. Verify before implementing.
+- **上下文：** OpenCode 支持两种等效的自定义命令格式。写入 `opencode.json` 需要覆盖或合并用户的配置文件。写入 `.md` 文件是增量且非破坏性的。
+- **决策：** OpenCode 目标始终将命令作为 `commands/` 子目录中的独立 `.md` 文件发出。`command` 键从不会由此工具写入 `opencode.json`。
+- **后果：**
+  - 正面：安装是非破坏性的。命令作为独立文件可见，易于检查。与智能体/skills 处理方式一致。
+  - 负面：检查 `opencode.json` 的用户看不到插件命令；他们必须查看 `commands/`。
+  - 中性：需要支持命令文件的 OpenCode 版本（已确认稳定版支持）。
 
-- **Assumption:** 180 tests pass on `main` at commit `174cd4c` with `bun test`.
-  - **If this changes:** Do not proceed until the discrepancy is understood.
+### ADR 0002：插件合并到现有 `opencode.json` 而非替换
 
-- **Assumption:** `formatFrontmatter()` in `src/utils/frontmatter.ts` handles `Record<string, unknown>` data and string body, producing valid YAML frontmatter. It filters out `undefined` values (line 35). It already supports nested objects/arrays via `formatYamlLine()`.
-  - **If this changes:** Phase 2's command file content generation would produce malformed output.
+- **上下文：** 用户拥有包含个人配置的现有 `opencode.json` 文件。安装命令此前会备份并完全替换该文件，破坏用户设置。
+- **决策：** `writeOpenCodeBundle` 读取现有 `opencode.json`（如果存在），深度合并插件提供的键而不覆盖用户设置的值，然后写入合并结果。冲突时用户键始终胜出。
+- **后果：**
+  - 正面：用户配置在安装间保留。重新安装对用户设置的值是幂等的。
+  - 负面：如果用户已有一个同名 MCP 服务器条目，插件无法移除或更新它。
+  - 中性：仍会为安全起见创建合并前文件的备份。
 
-- **Assumption:** The `backupFile()` function in `src/utils/files.ts` returns `null` if the file does not exist, and returns the backup path if it does. It does NOT throw on missing files.
-  - **If this changes:** Phase 4's backup-before-write for command files would need error handling.
+### ADR 0003：默认不向 `opencode.json` 写入全局权限
+
+- **上下文：** Claude 命令将 `allowedTools` 作为每个命令的限制携带。OpenCode 没有每个命令的权限机制。将每个命令的限制写成全局权限在语义上不正确，并污染用户的全局配置。
+- **决策：** `--permissions` 默认值为 `"none"`。除非用户显式传递 `--permissions broad` 或 `--permissions from-commands`，否则插件永远不会向 `opencode.json` 写入 `permission` 或 `tools`。
+- **后果：**
+  - 正面：用户的全局 OpenCode 权限从不会被静默修改。
+  - 负面：依赖自动设置权限的用户现在必须显式传递该标志。
+  - 中性：`"broad"` 和 `"from-commands"` 模式仍按文档所述工作，供选择加入使用。
 
 ---
 
-## Phases
+## 假设与失效触发条件
 
-### Phase 1: Add `OpenCodeCommandFile` type and update `OpenCodeBundle`
+- **假设：** OpenCode 命令 `.md` frontmatter 支持 `description`、`agent`、`model`，不支持 `permission` 或 `tools`。
+  - **如果改变：** 转换器可以在命令 frontmatter 中发出每个命令的权限，使 `from-commands` 模式在语义上正确。Phase 2 需要新的代码路径。
 
-**What:** In `src/types/opencode.ts`:
-- Add a new type `OpenCodeCommandFile` with `name: string` (command name, used as filename stem) and `content: string` (full file content: YAML frontmatter + body).
-- Add `commandFiles: OpenCodeCommandFile[]` field to `OpenCodeBundle`.
-- Remove `command?: Record<string, OpenCodeCommandConfig>` from `OpenCodeConfig`.
-- Remove the `OpenCodeCommandConfig` type entirely (lines 23-28).
+- **假设：** `readJson()` 和 `pathExists()` 存在于 `src/utils/files.ts` 中并按预期工作。
+  - **如果改变：** Phase 4 的合并逻辑需要替代的 I/O 工具。
 
-**Why:** This is the foundational type change that all subsequent phases depend on. Commands move from the config object to individual file entries in the bundle.
+- **假设：** 模式为 `"none"` 的 `applyPermissions()` 在第 299 行提前返回，不设置 `config.permission` 或 `config.tools`。
+  - **如果改变：** Phase 4 的合并逻辑可能仍会合并陈旧数据。实施前请验证。
 
-**Test first:**
+- **假设：** 在提交 `174cd4c` 的 `main` 上，180 个测试通过 `bun test`。
+  - **如果改变：** 在理解差异之前不要继续。
 
-File: `tests/converter.test.ts`
+- **假设：** `src/utils/frontmatter.ts` 中的 `formatFrontmatter()` 处理 `Record<string, unknown>` 数据和字符串体，生成有效的 YAML frontmatter。它过滤掉 `undefined` 值（第 35 行）。已通过 `formatYamlLine()` 支持嵌套对象/数组。
+  - **如果改变：** Phase 2 的命令文件内容生成将产生格式错误的输出。
 
-Before making any type changes, update the test file to reflect the new shape. The existing tests will fail because they reference `bundle.config.command` and `OpenCodeBundle` doesn't have `commandFiles` yet.
+- **假设：** `src/utils/files.ts` 中的 `backupFile()` 函数在文件不存在时返回 `null`，存在时返回备份路径。它在文件缺失时**不会**抛出。
+  - **如果改变：** Phase 4 的命令文件写入前备份将需要错误处理。
 
-Tests to modify (they will fail after type changes, then pass after Phase 2):
-- `"maps commands, permissions, and agents"` (line 11): Change `bundle.config.command?.["workflows:review"]` to `bundle.commandFiles.find(f => f.name === "workflows:review")`. Change `bundle.config.command?.["plan_review"]` to `bundle.commandFiles.find(f => f.name === "plan_review")`.
-- `"normalizes models and infers temperature"` (line 60): Change `bundle.config.command?.["workflows:work"]` to check `bundle.commandFiles.find(f => f.name === "workflows:work")` and parse its frontmatter for model.
-- `"excludes commands with disable-model-invocation from command map"` (line 202): Change `bundle.config.command?.["deploy-docs"]` to `bundle.commandFiles.find(f => f.name === "deploy-docs")`.
-- `"rewrites .claude/ paths to .opencode/ in command bodies"` (line 217): Change `bundle.config.command?.["review"]?.template` to access `bundle.commandFiles.find(f => f.name === "review")?.content`.
+---
 
-Also update `tests/opencode-writer.test.ts`:
-- Add `commandFiles: []` to every `OpenCodeBundle` literal in all 4 existing tests (lines 20, 43, 67, 98). These bundles currently only have `config`, `agents`, `plugins`, `skillDirs`.
+## 阶段
 
-**Implementation:**
+### Phase 1：添加 `OpenCodeCommandFile` 类型并更新 `OpenCodeBundle`
 
-In `src/types/opencode.ts`:
-1. Remove lines 23-28 (`OpenCodeCommandConfig` type).
-2. Remove line 10 (`command?: Record<string, OpenCodeCommandConfig>`) from `OpenCodeConfig`.
-3. Add after line 47:
+**内容：** 在 `src/types/opencode.ts` 中：
+- 添加新类型 `OpenCodeCommandFile`，包含 `name: string`（命令名，用作文件名主干）和 `content: string`（完整文件内容：YAML frontmatter + 正文）。
+- 向 `OpenCodeBundle` 添加 `commandFiles: OpenCodeCommandFile[]` 字段。
+- 从 `OpenCodeConfig` 移除 `command?: Record<string, OpenCodeCommandConfig>`。
+- 完全移除 `OpenCodeCommandConfig` 类型（第 23-28 行）。
+
+**原因：** 这是所有后续阶段依赖的基础类型变更。命令从配置对象移动到 bundle 中的独立文件条目。
+
+**测试先行：**
+
+文件：`tests/converter.test.ts`
+
+在进行任何类型变更之前，先更新测试文件以反映新结构。现有测试会失败，因为它们引用 `bundle.config.command` 且 `OpenCodeBundle` 还没有 `commandFiles`。
+
+需要修改的测试（在类型变更后会失败，然后在 Phase 2 后通过）：
+- `"maps commands, permissions, and agents"`（第 11 行）：将 `bundle.config.command?.["workflows:review"]` 改为 `bundle.commandFiles.find(f => f.name === "workflows:review")`。将 `bundle.config.command?.["plan_review"]` 改为 `bundle.commandFiles.find(f => f.name === "plan_review")`。
+- `"normalizes models and infers temperature"`（第 60 行）：将 `bundle.config.command?.["workflows:work"]` 改为检查 `bundle.commandFiles.find(f => f.name === "workflows:work")` 并解析其 frontmatter 中的 model。
+- `"excludes commands with disable-model-invocation from command map"`（第 202 行）：将 `bundle.config.command?.["deploy-docs"]` 改为 `bundle.commandFiles.find(f => f.name === "deploy-docs")`。
+- `"rewrites .claude/ paths to .opencode/ in command bodies"`（第 217 行）：将 `bundle.config.command?.["review"]?.template` 改为访问 `bundle.commandFiles.find(f => f.name === "review")?.content`。
+
+同时更新 `tests/opencode-writer.test.ts`：
+- 向所有 4 个现有测试中的每个 `OpenCodeBundle` 字面量添加 `commandFiles: []`（第 20、43、67、98 行）。这些 bundle 目前只有 `config`、`agents`、`plugins`、`skillDirs`。
+
+**实现：**
+
+在 `src/types/opencode.ts` 中：
+1. 删除第 23-28 行（`OpenCodeCommandConfig` 类型）。
+2. 从 `OpenCodeConfig` 中删除第 10 行（`command?: Record<string, OpenCodeCommandConfig>`）。
+3. 在第 47 行之后添加：
 ```typescript
 export type OpenCodeCommandFile = {
   name: string    // command name, used as the filename stem: <name>.md
   content: string // full file content: YAML frontmatter + body
 }
 ```
-4. Add `commandFiles: OpenCodeCommandFile[]` to `OpenCodeBundle` (between `agents` and `plugins`).
+4. 向 `OpenCodeBundle` 添加 `commandFiles: OpenCodeCommandFile[]`（在 `agents` 和 `plugins` 之间）。
 
-In `src/converters/claude-to-opencode.ts`:
-- Update the import on line 11: Remove `OpenCodeCommandConfig` from the import. Add `OpenCodeCommandFile`.
+在 `src/converters/claude-to-opencode.ts` 中：
+- 更新第 11 行的导入：移除 `OpenCodeCommandConfig`。添加 `OpenCodeCommandFile`。
 
-**Code comments required:**
-- Above the `commandFiles` field in `OpenCodeBundle`: `// Commands are written as individual .md files, not in opencode.json. See ADR-001.`
+**所需代码注释：**
+- 在 `OpenCodeBundle` 的 `commandFiles` 字段上方：`// Commands are written as individual .md files, not in opencode.json. See ADR-001.`
 
-**Verification:** `bun test` will show failures in converter tests (they reference the old command format). This is expected — Phase 2 fixes them.
+**验证：** `bun test` 会显示转换器测试中的失败（它们引用旧的命令格式）。这是预期的 — Phase 2 会修复它们。
 
 ---
 
-### Phase 2: Convert `convertCommands()` to emit `.md` command files
+### Phase 2：将 `convertCommands()` 转换为输出 `.md` 命令文件
 
-**What:** In `src/converters/claude-to-opencode.ts`:
-- Rewrite `convertCommands()` (line 114) to return `OpenCodeCommandFile[]` instead of `Record<string, OpenCodeCommandConfig>`.
-- Each command becomes a `.md` file with YAML frontmatter (`description`, optionally `model`) and body (the template text with Claude path rewriting applied).
-- In `convertClaudeToOpenCode()` (line 64): replace `commandMap` with `commandFiles`. Remove `config.command` assignment. Add `commandFiles` to returned bundle.
+**内容：** 在 `src/converters/claude-to-opencode.ts` 中：
+- 重写 `convertCommands()`（第 114 行）以返回 `OpenCodeCommandFile[]` 而非 `Record<string, OpenCodeCommandConfig>`。
+- 每个命令变成一个带有 YAML frontmatter（`description`、可选 `model`）和正文（应用了 Claude 路径重写的模板文本）的 `.md` 文件。
+- 在 `convertClaudeToOpenCode()`（第 64 行）中：将 `commandMap` 替换为 `commandFiles`。移除 `config.command` 赋值。向返回的 bundle 添加 `commandFiles`。
 
-**Why:** This is the core conversion logic change that implements ADR-001.
+**原因：** 这是实现 ADR-001 的核心转换逻辑变更。
 
-**Test first:**
+**测试先行：**
 
-File: `tests/converter.test.ts`
+文件：`tests/converter.test.ts`
 
-The tests were already updated in Phase 1 to reference `bundle.commandFiles`. Now they need to pass. Specific assertions:
+测试已在 Phase 1 中更新为引用 `bundle.commandFiles`。现在它们需要通过。具体断言：
 
-1. Rename `"maps commands, permissions, and agents"` to `"from-commands mode: maps allowedTools to global permission block"` — to clarify this tests an opt-in mode, not the default.
-   - Assert `bundle.config.command` is `undefined` (it no longer exists on the type, but accessing it returns `undefined`).
-   - Assert `bundle.commandFiles.find(f => f.name === "workflows:review")` is defined.
-   - Assert `bundle.commandFiles.find(f => f.name === "plan_review")` is defined.
-   - Permission assertions remain unchanged (they test `from-commands` mode explicitly).
+1. 将 `"maps commands, permissions, and agents"` 重命名为 `"from-commands mode: maps allowedTools to global permission block"` — 以明确这是测试选择性加入模式，而非默认模式。
+   - 断言 `bundle.config.command` 为 `undefined`（它不再存在于类型上，但访问它返回 `undefined`）。
+   - 断言 `bundle.commandFiles.find(f => f.name === "workflows:review")` 已定义。
+   - 断言 `bundle.commandFiles.find(f => f.name === "plan_review")` 已定义。
+   - 权限断言保持不变（它们显式测试 `from-commands` 模式）。
 
-2. `"normalizes models and infers temperature"`:
-   - Find `workflows:work` in `bundle.commandFiles`, parse its frontmatter with `parseFrontmatter()`, assert `data.model === "openai/gpt-4o"`.
+2. `"normalizes models and infers temperature"`：
+   - 在 `bundle.commandFiles` 中找到 `workflows:work`，用 `parseFrontmatter()` 解析其 frontmatter，断言 `data.model === "openai/gpt-4o"`。
 
-3. `"excludes commands with disable-model-invocation from command map"` — rename to `"excludes commands with disable-model-invocation from commandFiles"`:
-   - Assert `bundle.commandFiles.find(f => f.name === "deploy-docs")` is `undefined`.
-   - Assert `bundle.commandFiles.find(f => f.name === "workflows:review")` is defined.
+3. `"excludes commands with disable-model-invocation from command map"` — 重命名为 `"excludes commands with disable-model-invocation from commandFiles"`：
+   - 断言 `bundle.commandFiles.find(f => f.name === "deploy-docs")` 为 `undefined`。
+   - 断言 `bundle.commandFiles.find(f => f.name === "workflows:review")` 已定义。
 
-4. `"rewrites .claude/ paths to .opencode/ in command bodies"`:
-   - Find `review` in `bundle.commandFiles`, assert `content` contains `"compound-engineering.local.md"`.
+4. `"rewrites .claude/ paths to .opencode/ in command bodies"`：
+   - 在 `bundle.commandFiles` 中找到 `review`，断言 `content` 包含 `"compound-engineering.local.md"`。
 
-5. Add NEW test: `"command .md files include description in frontmatter"`:
-   - Create a minimal `ClaudePlugin` with one command (`name: "test-cmd"`, `description: "Test description"`, `body: "Do the thing"`).
-   - Convert with `permissions: "none"`.
-   - Find the command file, parse frontmatter, assert `data.description === "Test description"`.
-   - Assert the body (after frontmatter) contains `"Do the thing"`.
+5. 添加**新**测试：`"command .md files include description in frontmatter"`：
+   - 创建一个最小 `ClaudePlugin`，包含一个命令（`name: "test-cmd"`、`description: "Test description"`、`body: "Do the thing"`）。
+   - 用 `permissions: "none"` 转换。
+   - 找到命令文件，解析 frontmatter，断言 `data.description === "Test description"`。
+   - 断言正文（frontmatter 之后）包含 `"Do the thing"`。
 
-**Implementation:**
+**实现：**
 
-In `src/converters/claude-to-opencode.ts`:
+在 `src/converters/claude-to-opencode.ts` 中：
 
-Replace lines 114-128 (`convertCommands` function):
+替换第 114-128 行（`convertCommands` 函数）：
 ```typescript
 // Commands are written as individual .md files rather than entries in opencode.json.
 // Chosen over JSON map because opencode resolves commands by filename at runtime (ADR-001).
@@ -265,52 +265,52 @@ function convertCommands(commands: ClaudeCommand[]): OpenCodeCommandFile[] {
 }
 ```
 
-Replace lines 64-87 (`convertClaudeToOpenCode` function body):
-- Change line 69: `const commandFiles = convertCommands(plugin.commands)`
-- Change lines 73-77 (config construction): Remove the `command: ...` line. Config should only have `$schema` and `mcp`.
-- Change line 81-86 (return): Replace `plugins` in the return with `commandFiles, plugins` (add `commandFiles` field to returned bundle).
+替换第 64-87 行（`convertClaudeToOpenCode` 函数体）：
+- 更改第 69 行：`const commandFiles = convertCommands(plugin.commands)`
+- 更改第 73-77 行（config 构造）：移除 `command: ...` 行。Config 应只有 `$schema` 和 `mcp`。
+- 更改第 81-86 行（return）：在 return 中将 `plugins` 替换为 `commandFiles, plugins`（向返回的 bundle 添加 `commandFiles` 字段）。
 
-**Code comments required:**
-- Above `convertCommands()`: `// Commands are written as individual .md files rather than entries in opencode.json.` and `// Chosen over JSON map because opencode resolves commands by filename at runtime (ADR-001).`
+**所需代码注释：**
+- 在 `convertCommands()` 上方：`// Commands are written as individual .md files rather than entries in opencode.json.` 和 `// Chosen over JSON map because opencode resolves commands by filename at runtime (ADR-001).`
 
-**Verification:** Run `bun test tests/converter.test.ts`. All converter tests must pass. Then run `bun test` — writer tests should still fail (they expect the old bundle shape; fixed in Phase 1's test updates) but converter tests pass.
+**验证：** 运行 `bun test tests/converter.test.ts`。所有转换器测试必须通过。然后运行 `bun test` — 写入器测试仍应失败（它们期望旧的 bundle 结构；在 Phase 1 的测试更新中修复）但转换器测试通过。
 
 ---
 
-### Phase 3: Add `commandsDir` to path resolver and write command files
+### Phase 3：向路径解析器添加 `commandsDir` 并写入命令文件
 
-**What:** In `src/targets/opencode.ts`:
-- Add `commandsDir` to the return value of `resolveOpenCodePaths()` for both branches (global and custom output dir).
-- In `writeOpenCodeBundle()`, iterate `bundle.commandFiles` and write each as `<commandsDir>/<name>.md` with backup-before-overwrite.
+**内容：** 在 `src/targets/opencode.ts` 中：
+- 向 `resolveOpenCodePaths()` 的返回值添加 `commandsDir`，两个分支（全局和自定义输出目录）都要添加。
+- 在 `writeOpenCodeBundle()` 中，遍历 `bundle.commandFiles` 并将每个写入为 `<commandsDir>/<name>.md`，覆盖前备份。
 
-**Why:** This creates the file output mechanism for command `.md` files. Separated from Phase 4 (merge logic) for testability.
+**原因：** 这为命令 `.md` 文件创建文件输出机制。与 Phase 4（合并逻辑）分离以提高可测试性。
 
-**Test first:**
+**测试先行：**
 
-File: `tests/opencode-writer.test.ts`
+文件：`tests/opencode-writer.test.ts`
 
-Add these new tests:
+添加以下新测试：
 
-1. `"writes command files as .md in commands/ directory"`:
-   - Create a bundle with one `commandFiles` entry: `{ name: "my-cmd", content: "---\ndescription: Test\n---\n\nDo something." }`.
-   - Use an output root of `path.join(tempRoot, ".config", "opencode")` (global-style).
-   - Assert `exists(path.join(outputRoot, "commands", "my-cmd.md"))` is true.
-   - Read the file, assert content matches (with trailing newline: `content + "\n"`).
+1. `"writes command files as .md in commands/ directory"`：
+   - 创建一个 bundle，包含一个 `commandFiles` 条目：`{ name: "my-cmd", content: "---\ndescription: Test\n---\n\nDo something." }`。
+   - 使用输出根 `path.join(tempRoot, ".config", "opencode")`（全局风格）。
+   - 断言 `exists(path.join(outputRoot, "commands", "my-cmd.md"))` 为 true。
+   - 读取文件，断言内容匹配（带尾部换行：`content + "\n"`）。
 
-2. `"backs up existing command .md file before overwriting"`:
-   - Pre-create `commands/my-cmd.md` with old content.
-   - Write a bundle with a `commandFiles` entry for `my-cmd`.
-   - Assert a `.bak.` file exists in `commands/` directory.
-   - Assert new content is written.
+2. `"backs up existing command .md file before overwriting"`：
+   - 预先创建 `commands/my-cmd.md`，内容为旧内容。
+   - 写入一个包含 `my-cmd` 的 `commandFiles` 条目的 bundle。
+   - 断言 `commands/` 目录中存在 `.bak.` 文件。
+   - 断言新内容已写入。
 
-**Implementation:**
+**实现：**
 
-In `resolveOpenCodePaths()`:
-- In the global branch (line 39-46): Add `commandsDir: path.join(outputRoot, "commands")` with comment: `// .md command files; alternative to the command key in opencode.json`
-- In the custom branch (line 49-56): Add `commandsDir: path.join(outputRoot, ".opencode", "commands")` with same comment.
+在 `resolveOpenCodePaths()` 中：
+- 在全局分支（第 39-46 行）：添加 `commandsDir: path.join(outputRoot, "commands")`，注释为：`// .md command files; alternative to the command key in opencode.json`
+- 在自定义分支（第 49-56 行）：添加 `commandsDir: path.join(outputRoot, ".opencode", "commands")`，注释相同。
 
-In `writeOpenCodeBundle()`:
-- After the agents loop (line 18), add:
+在 `writeOpenCodeBundle()` 中：
+- 在智能体循环（第 18 行）之后，添加：
 ```typescript
 const commandsDir = paths.commandsDir
 for (const commandFile of bundle.commandFiles) {
@@ -323,56 +323,56 @@ for (const commandFile of bundle.commandFiles) {
 }
 ```
 
-**Code comments required:**
-- Inline comment on `commandsDir` in both `resolveOpenCodePaths` branches: `// .md command files; alternative to the command key in opencode.json`
+**所需代码注释：**
+- 在 `resolveOpenCodePaths` 两个分支的 `commandsDir` 内联注释：`// .md command files; alternative to the command key in opencode.json`
 
-**Verification:** Run `bun test tests/opencode-writer.test.ts`. The two new command file tests must pass. Existing tests must still pass (they have `commandFiles: []` from Phase 1 updates).
+**验证：** 运行 `bun test tests/opencode-writer.test.ts`。两个新的命令文件测试必须通过。现有测试仍必须通过（它们有来自 Phase 1 更新的 `commandFiles: []`）。
 
 ---
 
-### Phase 4: Replace config overwrite with deep-merge
+### Phase 4：用深度合并替换配置覆盖
 
-**What:** In `src/targets/opencode.ts`:
-- Replace `writeJson(paths.configPath, bundle.config)` (line 13) with a call to a new `mergeOpenCodeConfig()` function.
-- `mergeOpenCodeConfig()` reads the existing `opencode.json` (if present), merges plugin-provided keys using user-wins-on-conflict strategy, and returns the merged config.
-- Import `pathExists` and `readJson` from `../utils/files` (add to existing import on line 2).
+**内容：** 在 `src/targets/opencode.ts` 中：
+- 将 `writeJson(paths.configPath, bundle.config)`（第 13 行）替换为调用新的 `mergeOpenCodeConfig()` 函数。
+- `mergeOpenCodeConfig()` 读取现有的 `opencode.json`（如果存在），使用用户冲突胜出的策略合并插件提供的键，并返回合并后的配置。
+- 从 `../utils/files` 导入 `pathExists` 和 `readJson`（添加到第 2 行的现有导入中）。
 
-**Why:** This implements ADR-002 — the user's existing config is preserved across installs.
+**原因：** 这实现 ADR-002 — 用户的现有配置在安装间保留。
 
-**Test first:**
+**测试先行：**
 
-File: `tests/opencode-writer.test.ts`
+文件：`tests/opencode-writer.test.ts`
 
-Modify existing test and add new tests:
+修改现有测试并添加新测试：
 
-1. Rename `"backs up existing opencode.json before overwriting"` (line 88) to `"merges plugin config into existing opencode.json without destroying user keys"`:
-   - Pre-create `opencode.json` with `{ $schema: "https://opencode.ai/config.json", custom: "value" }`.
-   - Write a bundle with `config: { $schema: "...", mcp: { "plugin-server": { type: "local", command: "uvx", args: ["plugin-srv"] } } }`.
-   - Assert merged config has BOTH `custom: "value"` (user key) AND `mcp["plugin-server"]` (plugin key).
-   - Assert backup file exists with original content.
+1. 将 `"backs up existing opencode.json before overwriting"`（第 88 行）重命名为 `"merges plugin config into existing opencode.json without destroying user keys"`：
+   - 预先创建 `opencode.json`，内容为 `{ $schema: "https://opencode.ai/config.json", custom: "value" }`。
+   - 写入一个 bundle，其 `config: { $schema: "...", mcp: { "plugin-server": { type: "local", command: "uvx", args: ["plugin-srv"] } } }`。
+   - 断言合并后的配置同时包含 `custom: "value"`（用户键）和 `mcp["plugin-server"]`（插件键）。
+   - 断言备份文件存在且包含原始内容。
 
-2. NEW: `"merges mcp servers without overwriting user entries"`:
-   - Pre-create `opencode.json` with `{ mcp: { "user-server": { type: "local", command: "uvx", args: ["user-srv"] } } }`.
-   - Write a bundle with `config.mcp` containing both `"plugin-server"` (new) and `"user-server"` (conflict — different args).
-   - Assert both servers exist in merged output.
-   - Assert `user-server` keeps user's original args (user wins on conflict).
-   - Assert `plugin-server` is present with plugin's args.
+2. **新**测试：`"merges mcp servers without overwriting user entries"`：
+   - 预先创建 `opencode.json`，内容为 `{ mcp: { "user-server": { type: "local", command: "uvx", args: ["user-srv"] } } }`。
+   - 写入一个 bundle，其 `config.mcp` 同时包含 `"plugin-server"`（新）和 `"user-server"`（冲突 — 不同 args）。
+   - 断言两个服务器都存在于合并输出中。
+   - 断言 `user-server` 保留用户的原始 args（用户冲突胜出）。
+   - 断言 `plugin-server` 以插件的 args 存在。
 
-3. NEW: `"preserves unrelated user keys when merging opencode.json"`:
-   - Pre-create `opencode.json` with `{ model: "my-model", theme: "dark", mcp: {} }`.
-   - Write a bundle with `config: { $schema: "...", mcp: { "plugin-server": ... }, permission: { "bash": "allow" } }`.
-   - Assert `model` and `theme` are preserved.
-   - Assert plugin additions are present.
+3. **新**测试：`"preserves unrelated user keys when merging opencode.json"`：
+   - 预先创建 `opencode.json`，内容为 `{ model: "my-model", theme: "dark", mcp: {} }`。
+   - 写入一个 bundle，其 `config: { $schema: "...", mcp: { "plugin-server": ... }, permission: { "bash": "allow" } }`。
+   - 断言 `model` 和 `theme` 被保留。
+   - 断言插件新增项存在。
 
-**Implementation:**
+**实现：**
 
-Add to imports in `src/targets/opencode.ts` line 2:
+添加到 `src/targets/opencode.ts` 第 2 行的导入：
 ```typescript
 import { backupFile, copyDir, ensureDir, pathExists, readJson, writeJson, writeText } from "../utils/files"
 import type { OpenCodeBundle, OpenCodeConfig } from "../types/opencode"
 ```
 
-Add `mergeOpenCodeConfig()` function:
+添加 `mergeOpenCodeConfig()` 函数：
 ```typescript
 async function mergeOpenCodeConfig(
   configPath: string,
@@ -426,86 +426,86 @@ async function mergeOpenCodeConfig(
 }
 ```
 
-In `writeOpenCodeBundle()`, replace line 13 (`await writeJson(paths.configPath, bundle.config)`) with:
+在 `writeOpenCodeBundle()` 中，将第 13 行（`await writeJson(paths.configPath, bundle.config)`）替换为：
 ```typescript
 const merged = await mergeOpenCodeConfig(paths.configPath, bundle.config)
 await writeJson(paths.configPath, merged)
 ```
 
-**Code comments required:**
-- Above `mergeOpenCodeConfig()`: `// Merges plugin config into existing opencode.json. User keys win on conflict. See ADR-002.`
-- On the `...(existing.mcp ?? {})` line: `// existing takes precedence (overwrites same-named plugin entries)`
-- On malformed JSON catch: `// Safety first per AGENTS.md -- do not destroy user data even if their config is malformed.`
+**所需代码注释：**
+- 在 `mergeOpenCodeConfig()` 上方：`// Merges plugin config into existing opencode.json. User keys win on conflict. See ADR-002.`
+- 在 `...(existing.mcp ?? {})` 行上：`// existing takes precedence (overwrites same-named plugin entries)`
+- 在格式错误 JSON 的 catch 上：`// Safety first per AGENTS.md -- do not destroy user data even if their config is malformed.`
 
-**Verification:** Run `bun test tests/opencode-writer.test.ts`. All tests must pass including the renamed test and the 2 new merge tests.
-
----
-
-### Phase 5: Change `--permissions` default to `"none"`
-
-**What:** In `src/commands/install.ts`, change line 51 `default: "broad"` to `default: "none"`. Update the description string.
-
-**Why:** This implements ADR-003 — stops polluting user's global config with permissions by default.
-
-**Test first:**
-
-File: `tests/cli.test.ts`
-
-Add these tests:
-
-1. `"install --to opencode uses permissions:none by default"`:
-   - Run install with no `--permissions` flag against the fixture plugin.
-   - Read the written `opencode.json`.
-   - Assert it does NOT contain a `permission` key.
-   - Assert it does NOT contain a `tools` key.
-
-2. `"install --to opencode --permissions broad writes permission block"`:
-   - Run install with `--permissions broad` against the fixture plugin.
-   - Read the written `opencode.json`.
-   - Assert it DOES contain a `permission` key with values.
-
-**Implementation:**
-
-In `src/commands/install.ts`:
-- Line 51: Change `default: "broad"` to `default: "none"`.
-- Line 52: Change description to `"Permission mapping written to opencode.json: none (default) | broad | from-commands"`.
-
-**Code comments required:**
-- On the `default: "none"` line: `// Default is "none" -- writing global permissions to opencode.json pollutes user config. See ADR-003.`
-
-**Verification:** Run `bun test tests/cli.test.ts`. All CLI tests must pass including the 2 new permission tests. Then run `bun test` — all tests (180 original + new ones) must pass.
+**验证：** 运行 `bun test tests/opencode-writer.test.ts`。所有测试必须通过，包括重命名的测试和 2 个新的合并测试。
 
 ---
 
-### Phase 6: Update `AGENTS.md` and `README.md`
+### Phase 5：将 `--permissions` 默认值改为 `"none"`
 
-**What:** Update documentation to reflect all three changes.
+**内容：** 在 `src/commands/install.ts` 中，将第 51 行的 `default: "broad"` 改为 `default: "none"`。更新描述字符串。
 
-**Why:** Keeps docs accurate for future contributors and users.
+**原因：** 这实现 ADR-003 — 停止默认向用户全局配置污染权限。
 
-**Test first:** No tests required for documentation changes.
+**测试先行：**
 
-**Implementation:**
+文件：`tests/cli.test.ts`
 
-In `AGENTS.md` line 10, replace:
+添加以下测试：
+
+1. `"install --to opencode uses permissions:none by default"`：
+   - 对 fixture 插件运行不带 `--permissions` 标志的 install。
+   - 读取写入的 `opencode.json`。
+   - 断言它**不包含** `permission` 键。
+   - 断言它**不包含** `tools` 键。
+
+2. `"install --to opencode --permissions broad writes permission block"`：
+   - 对 fixture 插件运行带 `--permissions broad` 的 install。
+   - 读取写入的 `opencode.json`。
+   - 断言它**包含**带有值的 `permission` 键。
+
+**实现：**
+
+在 `src/commands/install.ts` 中：
+- 第 51 行：将 `default: "broad"` 改为 `default: "none"`。
+- 第 52 行：将描述改为 `"Permission mapping written to opencode.json: none (default) | broad | from-commands"`。
+
+**所需代码注释：**
+- 在 `default: "none"` 行上：`// Default is "none" -- writing global permissions to opencode.json pollutes user config. See ADR-003.`
+
+**验证：** 运行 `bun test tests/cli.test.ts`。所有 CLI 测试必须通过，包括 2 个新的权限测试。然后运行 `bun test` — 所有测试（180 个原始 + 新增）必须通过。
+
+---
+
+### Phase 6：更新 `AGENTS.md` 和 `README.md`
+
+**内容：** 更新文档以反映所有三项变更。
+
+**原因：** 为未来的贡献者和用户保持文档准确性。
+
+**测试先行：** 文档变更无需测试。
+
+**实现：**
+
+在 `AGENTS.md` 第 10 行，将：
 ```
 - **Output Paths:** Keep OpenCode output at `opencode.json` and `.opencode/{agents,skills,plugins}`.
 ```
-with:
+替换为：
 ```
 - **Output Paths:** Keep OpenCode output at `opencode.json` and `.opencode/{agents,skills,plugins}`. For OpenCode, commands go to `~/.config/opencode/commands/<name>.md`; `opencode.json` is deep-merged (never overwritten wholesale).
 ```
 
-In `README.md` line 54, replace:
+在 `README.md` 第 54 行，将：
 ```
 OpenCode output is written to `~/.config/opencode` by default, with `opencode.json` at the root and `agents/`, `skills/`, and `plugins/` alongside it.
 ```
-with:
+替换为：
 ```
 OpenCode output is written to `~/.config/opencode` by default. Commands are written as individual `.md` files to `~/.config/opencode/commands/<name>.md`. Agents, skills, and plugins are written to the corresponding subdirectories alongside. `opencode.json` (MCP servers) is deep-merged into any existing file -- user keys such as `model`, `theme`, and `provider` are preserved, and user values win on conflicts. Command files are backed up before being overwritten.
 ```
 
-Also update `AGENTS.md` to add a Repository Docs Conventions section if not present:
+如果 `AGENTS.md` 中不存在 Repository Docs Conventions 部分，也添加：
 ```
 ## Repository Docs Conventions
 
@@ -515,60 +515,60 @@ Also update `AGENTS.md` to add a Repository Docs Conventions section if not pres
 When recording a significant decision (new provider, output format change, merge strategy), create an ADR in `docs/decisions/` following the numbering sequence.
 ```
 
-**Code comments required:** None.
+**所需代码注释：** 无。
 
-**Verification:** Read the updated files and confirm accuracy. Run `bun test` to confirm no regressions.
-
----
-
-## TDD Enforcement
-
-The executing agent MUST follow this sequence for every phase that touches source code:
-
-1. Write the test(s) first in the test file.
-2. Run `bun test <test-file>` and confirm the new/modified tests FAIL (red).
-3. Implement the code change.
-4. Run `bun test <test-file>` and confirm the new/modified tests PASS (green).
-5. Run `bun test` (all tests) and confirm no regressions.
-
-**Exception:** Phase 6 is documentation only. Run `bun test` after to confirm no regressions but no red/green cycle needed.
-
-**Note on Phase 1:** Type changes alone will cause test failures. Phase 1 and Phase 2 are tightly coupled — the tests updated in Phase 1 will not pass until Phase 2's implementation is complete. The executing agent should:
-1. Update tests in Phase 1 (expect them to fail — both due to type errors and logic changes).
-2. Implement type changes in Phase 1.
-3. Implement converter changes in Phase 2.
-4. Confirm all converter tests pass after Phase 2.
+**验证：** 读取更新后的文件并确认准确性。运行 `bun test` 确认无回归。
 
 ---
 
-## Constraints
+## TDD 强制执行
 
-**Do not modify:**
-- `src/converters/claude-to-opencode.ts` lines 294-417 (`applyPermissions()`, `normalizeTool()`, `parseToolSpec()`, `normalizePattern()`) — these functions are correct for `"broad"` and `"from-commands"` modes. Only the default that triggers them is changing.
-- Any files under `tests/fixtures/` — these are data files, not test logic.
-- `src/types/claude.ts` — no changes to source types.
-- `src/parsers/claude.ts` — no changes to parser logic.
-- `src/utils/files.ts` — all needed utilities already exist. Do not add new utility functions.
-- `src/utils/frontmatter.ts` — already handles the needed formatting.
+执行智能体**必须**遵循以下顺序，针对每个触及源代码的阶段：
 
-**Dependencies not to add:** None. No new npm/bun packages.
+1. 先在测试文件中编写测试。
+2. 运行 `bun test <test-file>` 并确认新/修改的测试**失败**（红）。
+3. 实现代码变更。
+4. 运行 `bun test <test-file>` 并确认新/修改的测试**通过**（绿）。
+5. 运行 `bun test`（所有测试）并确认无回归。
 
-**Patterns to follow:**
-- Existing writer tests in `tests/opencode-writer.test.ts` use `fs.mkdtemp()` for temp directories and the local `exists()` helper function.
-- Existing CLI tests in `tests/cli.test.ts` use `Bun.spawn()` to invoke the CLI.
-- Existing converter tests in `tests/converter.test.ts` use `loadClaudePlugin(fixtureRoot)` for real fixtures and inline `ClaudePlugin` objects for isolated tests.
-- ADR format: Follow `AGENTS.md` numbering convention `0001-short-title.md` with sections: Status, Date, Context, Decision, Consequences, Plan Reference.
-- Commits: Use conventional commit format. Reference ADRs in commit bodies.
-- Branch: Create `feature/opencode-commands-md-merge-permissions` from `main`.
+**例外：** Phase 6 仅涉及文档。运行 `bun test` 确认无回归，但不需要红/绿循环。
 
-## Final Checklist
+**关于 Phase 1 的说明：** 仅类型变更就会导致测试失败。Phase 1 和 Phase 2 紧密耦合 — Phase 1 中更新的测试在 Phase 2 的实现完成前不会通过。执行智能体应：
+1. 在 Phase 1 中更新测试（预期它们会失败 — 由于类型错误和逻辑变更）。
+2. 在 Phase 1 中实现类型变更。
+3. 在 Phase 2 中实现转换器变更。
+4. 在 Phase 2 之后确认所有转换器测试通过。
 
-After all phases complete:
-- [ ] `bun test` passes all tests (180 original + new ones, 0 fail)
-- [ ] `docs/decisions/0001-opencode-command-output-format.md` exists
-- [ ] `docs/decisions/0002-opencode-json-merge-strategy.md` exists
-- [ ] `docs/decisions/0003-opencode-permissions-default-none.md` exists
-- [ ] `opencode.json` is never fully overwritten — merge logic confirmed by test
-- [ ] Commands are written as `.md` files — confirmed by test
-- [ ] `--permissions` defaults to `"none"` — confirmed by CLI test
-- [ ] `AGENTS.md` and `README.md` updated to reflect new behavior
+---
+
+## 约束
+
+**不要修改：**
+- `src/converters/claude-to-opencode.ts` 第 294-417 行（`applyPermissions()`、`normalizeTool()`、`parseToolSpec()`、`normalizePattern()`）— 这些函数对 `"broad"` 和 `"from-commands"` 模式是正确的。只有触发它们的默认值在改变。
+- `tests/fixtures/` 下的任何文件 — 这些是数据文件，不是测试逻辑。
+- `src/types/claude.ts` — 不对源类型进行更改。
+- `src/parsers/claude.ts` — 不对解析器逻辑进行更改。
+- `src/utils/files.ts` — 所有需要的工具都已存在。不要添加新工具函数。
+- `src/utils/frontmatter.ts` — 已处理所需的格式化。
+
+**不要添加的依赖：** 无。不添加新的 npm/bun 包。
+
+**遵循模式：**
+- `tests/opencode-writer.test.ts` 中的现有写入器测试使用 `fs.mkdtemp()` 创建临时目录和本地 `exists()` 辅助函数。
+- `tests/cli.test.ts` 中的现有 CLI 测试使用 `Bun.spawn()` 调用 CLI。
+- `tests/converter.test.ts` 中的现有转换器测试使用 `loadClaudePlugin(fixtureRoot)` 加载真实 fixture，并使用内联 `ClaudePlugin` 对象进行隔离测试。
+- ADR 格式：遵循 `AGENTS.md` 编号约定 `0001-short-title.md`，包含以下部分：Status、Date、Context、Decision、Consequences、Plan Reference。
+- 提交：使用 conventional commit 格式。在提交正文中引用 ADR。
+- 分支：从 `main` 创建 `feature/opencode-commands-md-merge-permissions`。
+
+## 最终检查清单
+
+所有阶段完成后：
+- [ ] `bun test` 通过所有测试（180 个原始 + 新增，0 失败）
+- [ ] `docs/decisions/0001-opencode-command-output-format.md` 存在
+- [ ] `docs/decisions/0002-opencode-json-merge-strategy.md` 存在
+- [ ] `docs/decisions/0003-opencode-permissions-default-none.md` 存在
+- [ ] `opencode.json` 从不被完全覆盖 — 测试已确认合并逻辑
+- [ ] 命令作为 `.md` 文件写入 — 测试已确认
+- [ ] `--permissions` 默认值为 `"none"` — CLI 测试已确认
+- [ ] `AGENTS.md` 和 `README.md` 已更新以反映新行为

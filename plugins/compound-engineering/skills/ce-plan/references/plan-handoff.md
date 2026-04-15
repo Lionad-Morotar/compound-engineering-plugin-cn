@@ -1,52 +1,52 @@
 # Plan Handoff
 
-This file contains post-plan-writing instructions: document review, post-generation options, and issue creation. Load it after the plan file has been written and the confidence check (5.3.1-5.3.7) is complete.
+此文件包含计划编写后的指令：文档审查、生成后选项和问题创建。在计划文件已写入且置信度检查（5.3.1-5.3.7）完成后加载它。
 
-## 5.3.8 Document Review
+## 5.3.8 文档审查
 
-After the confidence check (and any deepening), run the `document-review` skill on the plan file. Pass the plan path as the argument. When this step is reached, it is mandatory — do not skip it because the confidence check already ran. The two tools catch different classes of issues.
+在置信度检查（及任何深化）之后，对计划文件运行 `document-review` skill。将计划路径作为参数传递。当到达此步骤时，这是强制性的 — 不要因为置信度检查已经运行过就跳过它。这两个工具捕获不同类别的问题。
 
-The confidence check and document-review are complementary:
-- The confidence check strengthens rationale, sequencing, risk treatment, and grounding
-- Document-review checks coherence, feasibility, scope alignment, and surfaces role-specific issues
+置信度检查和 document-review 是互补的：
+- 置信度检查加强理由、排序、风险处理和支撑
+- Document-review 检查连贯性、可行性、范围对齐，并揭示特定角色的问题
 
-If document-review returns findings that were auto-applied, note them briefly when presenting handoff options. If residual P0/P1 findings were surfaced, mention them so the user can decide whether to address them before proceeding.
+如果 document-review 返回了自动应用的发现，在展示交接选项时简要提及它们。如果浮现了残留的 P0/P1 发现，提及它们以便用户可以在继续前决定是否处理。
 
-When document-review returns "Review complete", proceed to Final Checks.
+当 document-review 返回"Review complete"时，进入最终检查。
 
-**Pipeline mode:** If invoked from an automated workflow such as LFG, SLFG, or any `disable-model-invocation` context, run `document-review` with `mode:headless` and the plan path. Headless mode applies auto-fixes silently and returns structured findings without interactive prompts. Address any P0/P1 findings before returning control to the caller.
+**Pipeline 模式：** 如果从自动化工作流（如 LFG、SLFG 或任何 `disable-model-invocation` 上下文）调用，以 `mode:headless` 和计划路径运行 `document-review`。Headless 模式静默应用自动修复并返回结构化发现，没有交互式提示。在将控制权返回给调用者之前，处理任何 P0/P1 发现。
 
-## 5.3.9 Final Checks and Cleanup
+## 5.3.9 最终检查和清理
 
-Before proceeding to post-generation options:
-- Confirm the plan is stronger in specific ways, not merely longer
-- Confirm the planning boundary is intact
-- Confirm origin decisions were preserved when an origin document exists
+在进入生成后选项之前：
+- 确认计划以具体方式更强，而不仅仅是更长
+- 确认计划边界完好
+- 当原始文档存在时，确认原始决策被保留
 
-If artifact-backed mode was used:
-- Clean up the temporary scratch directory after the plan is safely updated
-- If cleanup is not practical on the current platform, note where the artifacts were left
+如果使用了 artifact-backed 模式：
+- 在计划安全更新后清理临时暂存目录
+- 如果当前平台不方便清理，记录 artifacts 被留下的位置
 
-## 5.4 Post-Generation Options
+## 5.4 生成后选项
 
-**Pipeline mode:** If invoked from an automated workflow such as LFG, SLFG, or any `disable-model-invocation` context, skip the interactive menu below and return control to the caller immediately. The plan file has already been written, the confidence check has already run, and document-review has already run — the caller (e.g., lfg, slfg) determines the next step.
+**Pipeline 模式：** 如果从自动化工作流（如 LFG、SLFG 或任何 `disable-model-invocation` 上下文）调用，跳过下面的交互式菜单并立即将控制权返回给调用者。计划文件已经写入，置信度检查已经运行，document-review 已经运行 — 调用者（例如 lfg、slfg）决定下一步。
 
-After document-review completes, present the options using the platform's blocking question tool when available (see Interaction Method). Otherwise present numbered options in chat and wait for the user's reply before proceeding.
+Document-review 完成后，当可用时使用平台的阻塞式提问工具展示选项（参见交互方式）。否则在聊天中展示编号选项并等待用户回复后再继续。
 
-**Question:** "Plan ready at `docs/plans/YYYY-MM-DD-NNN-<type>-<name>-plan.md`. What would you like to do next?"
+**问题：** "Plan ready at `docs/plans/YYYY-MM-DD-NNN-<type>-<name>-plan.md`. What would you like to do next?"
 
-**Options:**
-1. **Start `/ce:work`** - Begin implementing this plan in the current environment (recommended)
-2. **Open plan in editor** - Open the plan file for review
-3. **Run additional document review** - Another pass for further refinement
-4. **Share to Proof** - Upload the plan for collaborative review and sharing
-5. **Start `/ce:work` in another session** - Begin implementing in a separate agent session when the current platform supports it
-6. **Create Issue** - Create an issue in the configured tracker
+**选项：**
+1. **Start `/ce:work`** - 在当前环境中开始实施此计划（推荐）
+2. **Open plan in editor** - 在编辑器中打开计划文件以供审查
+3. **Run additional document review** - 再运行一轮以进一步细化
+4. **Share to Proof** - 上传计划以进行协作审查和分享
+5. **Start `/ce:work` in another session** - 当当前平台支持时，在单独的 agent 会话中开始实施
+6. **Create Issue** - 在配置的跟踪器中创建问题
 
-Based on selection:
-- **Open plan in editor** -> Open `docs/plans/<plan_filename>.md` using the current platform's file-open or editor mechanism (e.g., `open` on macOS, `xdg-open` on Linux, or the IDE's file-open API)
-- **Run additional document review** -> Load the `document-review` skill with the plan path for another pass
-- **Share to Proof** -> Upload the plan:
+根据选择：
+- **Open plan in editor** -> 使用当前平台的文件打开或编辑器机制打开 `docs/plans/<plan_filename>.md`（例如 macOS 上的 `open`、Linux 上的 `xdg-open` 或 IDE 的文件打开 API）
+- **Run additional document review** -> 用计划路径再次加载 `document-review` skill
+- **Share to Proof** -> 上传计划：
   ```bash
   CONTENT=$(cat docs/plans/<plan_filename>.md)
   TITLE="Plan: <plan title from frontmatter>"
@@ -55,33 +55,33 @@ Based on selection:
     -d "$(jq -n --arg title "$TITLE" --arg markdown "$CONTENT" --arg by "ai:compound" '{title: $title, markdown: $markdown, by: $by}')")
   PROOF_URL=$(echo "$RESPONSE" | jq -r '.tokenUrl')
   ```
-  Display `View & collaborate in Proof: <PROOF_URL>` if successful, then return to the options
-- **`/ce:work`** -> Call `/ce:work` with the plan path
-- **`/ce:work` in another session** -> If the current platform supports launching a separate agent session, start `/ce:work` with the plan path there. Otherwise, explain the limitation briefly and offer to run `/ce:work` in the current session instead.
-- **Create Issue** -> Follow the Issue Creation section below
-- **Other** -> Accept free text for revisions and loop back to options
+  如果成功，显示 `View & collaborate in Proof: <PROOF_URL>`，然后返回选项
+- **`/ce:work`** -> 用计划路径调用 `/ce:work`
+- **`/ce:work` in another session** -> 如果当前平台支持启动单独的 agent 会话，在那里用计划路径启动 `/ce:work`。否则，简要解释限制并提供在当前会话中运行 `/ce:work` 的替代方案
+- **Create Issue** -> 遵循下面的问题创建部分
+- **Other** -> 接受自由文本进行修订并循环回选项
 
-## Issue Creation
+## 问题创建
 
-When the user selects "Create Issue", detect their project tracker from `AGENTS.md` or, if needed for compatibility, `CLAUDE.md`:
+当用户选择"Create Issue"时，从 `AGENTS.md` 或（如果需要兼容性）`CLAUDE.md` 中检测其项目跟踪器：
 
-1. Look for `project_tracker: github` or `project_tracker: linear`
-2. If GitHub:
+1. 查找 `project_tracker: github` 或 `project_tracker: linear`
+2. 如果是 GitHub：
 
    ```bash
    gh issue create --title "<type>: <title>" --body-file <plan_path>
    ```
 
-3. If Linear:
+3. 如果是 Linear：
 
    ```bash
    linear issue create --title "<title>" --description "$(cat <plan_path>)"
    ```
 
-4. If no tracker is configured:
-   - Ask which tracker they use using the platform's blocking question tool when available (see Interaction Method)
-   - Suggest adding the tracker to `AGENTS.md` for future runs
+4. 如果没有配置跟踪器：
+   - 当可用时，使用平台的阻塞式提问工具询问他们使用哪个跟踪器（参见交互方式）
+   - 建议将跟踪器添加到 `AGENTS.md` 以供将来运行使用
 
-After issue creation:
-- Display the issue URL
-- Ask whether to proceed to `/ce:work`
+问题创建后：
+- 显示问题 URL
+- 询问是否继续到 `/ce:work`

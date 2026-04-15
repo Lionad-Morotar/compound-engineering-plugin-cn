@@ -1,78 +1,78 @@
 <overview>
-Mobile is a first-class platform for agent-native apps. It has unique constraints and opportunities. This guide covers why mobile matters, iOS storage architecture, checkpoint/resume patterns, and cost-aware design.
+移动端是智能体原生应用的一流平台。它有独特的约束和机会。本指南涵盖移动端为何重要、iOS 存储架构、检查点/恢复模式，以及成本感知设计。
 </overview>
 
 <why_mobile>
-## Why Mobile Matters
+## 移动端为何重要
 
-Mobile devices offer unique advantages for agent-native apps:
+移动设备为智能体原生应用提供了独特优势：
 
-### A File System
-Agents can work with files naturally, using the same primitives that work everywhere else. The filesystem is the universal interface.
+### 文件系统
+智能体可以自然地处理文件，使用与其他地方相同的原始工具。文件系统是通用接口。
 
-### Rich Context
-A walled garden you get access to. Health data, location, photos, calendars—context that doesn't exist on desktop or web. This enables deeply personalized agent experiences.
+### 丰富的上下文
+一个你能获得访问权限的围墙花园。健康数据、位置、照片、日历——这些在桌面或网页上都不存在的上下文。这使得深度个性化的智能体体验成为可能。
 
-### Local Apps
-Everyone has their own copy of the app. This opens opportunities that aren't fully realized yet: apps that modify themselves, fork themselves, evolve per-user. App Store policies constrain some of this today, but the foundation is there.
+### 本地应用
+每个人都有自己的应用副本。这打开了尚未充分实现的机会：可以自我修改、自我分叉、按用户演进的应用。App Store 政策今天限制了其中一些，但基础已经存在。
 
-### Cross-Device Sync
-If you use the file system with iCloud, all devices share the same file system. The agent's work on one device appears on all devices—without you having to build a server.
+### 跨设备同步
+如果你在 iCloud 中使用文件系统，所有设备共享同一个文件系统。智能体在一个设备上的工作会出现在所有设备上——无需你搭建服务器。
 
-### The Challenge
+### 挑战
 
-**Agents are long-running. Mobile apps are not.**
+**智能体是长时间运行的。移动应用不是。**
 
-An agent might need 30 seconds, 5 minutes, or an hour to complete a task. But iOS will background your app after seconds of inactivity, and may kill it entirely to reclaim memory. The user might switch apps, take a call, or lock their phone mid-task.
+一个智能体可能需要 30 秒、5 分钟或一个小时来完成任务。但 iOS 会在应用不活跃几秒后将其后台化，并可能为了回收内存而完全杀死它。用户可能会切换应用、接电话或锁屏，打断正在进行的任务。
 
-This means mobile agent apps need:
-- **Checkpointing** — Saving state so work isn't lost
-- **Resuming** — Picking up where you left off after interruption
-- **Background execution** — Using the limited time iOS gives you wisely
-- **On-device vs. cloud decisions** — What runs locally vs. what needs a server
+这意味着移动智能体应用需要：
+- **检查点（Checkpointing）** — 保存状态，防止工作丢失
+- **恢复（Resuming）** — 中断后从断点继续
+- **后台执行** — 明智利用 iOS 给予的有限后台时间
+- **本地 vs 云端决策** — 什么在本地运行，什么需要服务器
 </why_mobile>
 
 <ios_storage>
-## iOS Storage Architecture
+## iOS 存储架构
 
-> **Needs validation:** This is an approach that works well, but better solutions may exist.
+> **需要验证：** 这是一种效果很好的方法，但可能存在更好的方案。
 
-For agent-native iOS apps, use iCloud Drive's Documents folder for your shared workspace. This gives you **free, automatic multi-device sync** without building a sync layer or running a server.
+对于智能体原生 iOS 应用，使用 iCloud Drive 的 Documents 文件夹作为共享工作区。这样无需构建同步层或运行服务器，就能获得**免费、自动的多设备同步**。
 
-### Why iCloud Documents?
+### 为什么选择 iCloud Documents？
 
-| Approach | Cost | Complexity | Offline | Multi-Device |
+| 方案 | 成本 | 复杂度 | 离线 | 多设备 |
 |----------|------|------------|---------|--------------|
-| Custom backend + sync | $$$ | High | Manual | Yes |
-| CloudKit database | Free tier limits | Medium | Manual | Yes |
-| **iCloud Documents** | Free (user's storage) | Low | Automatic | Automatic |
+| 自定义后端 + 同步 | $$$ | 高 | 手动 | 是 |
+| CloudKit 数据库 | 免费额度限制 | 中 | 手动 | 是 |
+| **iCloud Documents** | 免费（用户存储） | 低 | 自动 | 自动 |
 
-iCloud Documents:
-- Uses user's existing iCloud storage (free 5GB, most users have more)
-- Automatic sync across all user's devices
-- Works offline, syncs when online
-- Files visible in Files.app for transparency
-- No server costs, no sync code to maintain
+iCloud Documents：
+- 使用用户现有的 iCloud 存储（免费 5GB，大多数用户有更多）
+- 自动跨用户所有设备同步
+- 离线可用，联网时同步
+- 文件在 Files.app 中可见，透明度高
+- 无服务器成本，无需维护同步代码
 
-### Implementation: iCloud-First with Local Fallback
+### 实现：iCloud 优先，本地回退
 
 ```swift
-// Get the iCloud Documents container
+// 获取 iCloud Documents 容器
 func iCloudDocumentsURL() -> URL? {
     FileManager.default.url(forUbiquityContainerIdentifier: nil)?
         .appendingPathComponent("Documents")
 }
 
-// Your shared workspace lives in iCloud
+// 共享工作区位于 iCloud
 class SharedWorkspace {
     let rootURL: URL
 
     init() {
-        // Use iCloud if available, fall back to local
+        // 如果 iCloud 可用则使用，否则回退到本地
         if let iCloudURL = iCloudDocumentsURL() {
             self.rootURL = iCloudURL
         } else {
-            // Fallback to local Documents (user not signed into iCloud)
+            // 回退到本地 Documents（用户未登录 iCloud）
             self.rootURL = FileManager.default.urls(
                 for: .documentDirectory,
                 in: .userDomainMask
@@ -80,7 +80,7 @@ class SharedWorkspace {
         }
     }
 
-    // All file operations go through this root
+    // 所有文件操作都通过这个根目录
     func researchPath(for bookId: String) -> URL {
         rootURL.appendingPathComponent("Research/\(bookId)")
     }
@@ -91,35 +91,35 @@ class SharedWorkspace {
 }
 ```
 
-### Directory Structure in iCloud
+### iCloud 中的目录结构
 
 ```
 iCloud Drive/
-└── YourApp/                          # Your app's container
-    └── Documents/                    # Visible in Files.app
+└── YourApp/                          # 你的应用容器
+    └── Documents/                    # 在 Files.app 中可见
         ├── Journal/
         │   ├── user/
-        │   │   └── 2025-01-15.md     # Syncs across devices
+        │   │   └── 2025-01-15.md     # 跨设备同步
         │   └── agent/
-        │       └── 2025-01-15.md     # Agent observations sync too
+        │       └── 2025-01-15.md     # 智能体观察也同步
         ├── Research/
         │   └── {bookId}/
         │       ├── full_text.txt
         │       └── sources/
         ├── Chats/
         │   └── {conversationId}.json
-        └── context.md                # Agent's accumulated knowledge
+        └── context.md                # 智能体累积的知识
 ```
 
-### Handling iCloud File States
+### 处理 iCloud 文件状态
 
-iCloud files may not be downloaded locally. Handle this:
+iCloud 文件可能尚未下载到本地。需要这样处理：
 
 ```swift
 func readFile(at url: URL) throws -> String {
-    // iCloud may create .icloud placeholder files
+    // iCloud 可能创建 .icloud 占位文件
     if url.pathExtension == "icloud" {
-        // Trigger download
+        // 触发下载
         try FileManager.default.startDownloadingUbiquitousItem(at: url)
         throw FileNotYetAvailableError()
     }
@@ -127,7 +127,7 @@ func readFile(at url: URL) throws -> String {
     return try String(contentsOf: url, encoding: .utf8)
 }
 
-// For writes, use coordinated file access
+// 写入时使用协调文件访问
 func writeFile(_ content: String, to url: URL) throws {
     let coordinator = NSFileCoordinator()
     var error: NSError?
@@ -144,16 +144,16 @@ func writeFile(_ content: String, to url: URL) throws {
 }
 ```
 
-### What iCloud Enables
+### iCloud 能实现什么
 
-1. **User starts experiment on iPhone** → Agent creates config file
-2. **User opens app on iPad** → Same experiment visible, no sync code needed
-3. **Agent logs observation on iPhone** → Syncs to iPad automatically
-4. **User edits journal on iPad** → iPhone sees the edit
+1. **用户在 iPhone 上开始实验** → 智能体创建配置文件
+2. **用户在 iPad 上打开应用** → 无需同步代码，同一实验可见
+3. **智能体在 iPhone 上记录观察** → 自动同步到 iPad
+4. **用户在 iPad 上编辑日记** → iPhone 上看到编辑
 
-### Entitlements Required
+### 需要的 Entitlements
 
-Add to your app's entitlements:
+添加到你的应用 entitlements：
 
 ```xml
 <key>com.apple.developer.icloud-container-identifiers</key>
@@ -170,44 +170,44 @@ Add to your app's entitlements:
 </array>
 ```
 
-### When NOT to Use iCloud Documents
+### 何时不应使用 iCloud Documents
 
-- **Sensitive data** - Use Keychain or encrypted local storage instead
-- **High-frequency writes** - iCloud sync has latency; use local + periodic sync
-- **Large media files** - Consider CloudKit Assets or on-demand resources
-- **Shared between users** - iCloud Documents is single-user; use CloudKit for sharing
+- **敏感数据** - 改用 Keychain 或加密本地存储
+- **高频写入** - iCloud 同步有延迟；使用本地 + 定期同步
+- **大媒体文件** - 考虑 CloudKit Assets 或按需资源
+- **多用户共享** - iCloud Documents 是单用户的；共享用 CloudKit
 </ios_storage>
 
 <background_execution>
-## Background Execution & Resumption
+## 后台执行与恢复
 
-> **Needs validation:** These patterns work but better solutions may exist.
+> **需要验证：** 这些模式有效，但可能存在更好的方案。
 
-Mobile apps can be suspended or terminated at any time. Agents must handle this gracefully.
+移动应用可能随时被挂起或终止。智能体必须优雅地处理这种情况。
 
-### The Challenge
+### 挑战
 
 ```
-User starts research agent
+用户启动研究智能体
      ↓
-Agent begins web search
+智能体开始网络搜索
      ↓
-User switches to another app
+用户切换到其他应用
      ↓
-iOS suspends your app
+iOS 将你的应用后台化
      ↓
-Agent is mid-execution... what happens?
+智能体执行到一半... 会发生什么？
 ```
 
-### Checkpoint/Resume Pattern
+### 检查点/恢复模式
 
-Save agent state before backgrounding, restore on foreground:
+在应用进入后台前保存智能体状态，返回前台时恢复：
 
 ```swift
 class AgentOrchestrator: ObservableObject {
     @Published var activeSessions: [AgentSession] = []
 
-    // Called when app is about to background
+    // 应用即将进入后台时调用
     func handleAppWillBackground() {
         for session in activeSessions {
             saveCheckpoint(session)
@@ -215,7 +215,7 @@ class AgentOrchestrator: ObservableObject {
         }
     }
 
-    // Called when app returns to foreground
+    // 应用返回前台时调用
     func handleAppDidForeground() {
         for session in activeSessions where session.state == .backgrounded {
             if let checkpoint = loadCheckpoint(session.id) {
@@ -239,7 +239,7 @@ class AgentOrchestrator: ObservableObject {
         session.messages = checkpoint.conversationHistory
         session.pendingToolCalls = checkpoint.pendingToolCalls
 
-        // Resume execution if there were pending tool calls
+        // 如果有待处理的工具调用，恢复执行
         if !checkpoint.pendingToolCalls.isEmpty {
             session.transition(to: .running)
             Task { await executeNextTool(session) }
@@ -248,16 +248,16 @@ class AgentOrchestrator: ObservableObject {
 }
 ```
 
-### State Machine for Agent Lifecycle
+### 智能体生命周期状态机
 
 ```swift
 enum AgentState {
-    case idle           // Not running
-    case running        // Actively executing
-    case waitingForUser // Paused, waiting for user input
-    case backgrounded   // App backgrounded, state saved
-    case completed      // Finished successfully
-    case failed(Error)  // Finished with error
+    case idle           // 未运行
+    case running        // 正在执行
+    case waitingForUser // 暂停，等待用户输入
+    case backgrounded   // 应用后台化，状态已保存
+    case completed      // 成功完成
+    case failed(Error)  // 出错完成
 }
 
 class AgentSession: ObservableObject {
@@ -281,21 +281,21 @@ class AgentSession: ObservableObject {
 }
 ```
 
-### Background Task Extension (iOS)
+### 后台任务扩展（iOS）
 
-Request extra time when backgrounded during critical operations:
+在后台化期间的关键操作请求额外时间：
 
 ```swift
 class AgentOrchestrator {
     private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
 
     func handleAppWillBackground() {
-        // Request extra time for saving state
+        // 请求额外时间保存状态
         backgroundTask = UIApplication.shared.beginBackgroundTask { [weak self] in
             self?.endBackgroundTask()
         }
 
-        // Save all checkpoints
+        // 保存所有检查点
         Task {
             for session in activeSessions {
                 await saveCheckpoint(session)
@@ -313,9 +313,9 @@ class AgentOrchestrator {
 }
 ```
 
-### User Communication
+### 用户沟通
 
-Let users know what's happening:
+让用户知道发生了什么：
 
 ```swift
 struct AgentStatusView: View {
@@ -340,23 +340,23 @@ struct AgentStatusView: View {
 </background_execution>
 
 <permissions>
-## Permission Handling
+## 权限处理
 
-Mobile agents may need access to system resources. Handle permission requests gracefully.
+移动智能体可能需要访问系统资源。请优雅地处理权限请求。
 
-### Common Permissions
+### 常见权限
 
-| Resource | iOS Permission | Use Case |
+| 资源 | iOS 权限 | 用例 |
 |----------|---------------|----------|
-| Photo Library | PHPhotoLibrary | Profile generation from photos |
-| Files | Document picker | Reading user documents |
-| Camera | AVCaptureDevice | Scanning book covers |
-| Location | CLLocationManager | Location-aware recommendations |
-| Network | (automatic) | Web search, API calls |
+| 照片库 | PHPhotoLibrary | 从照片生成画像 |
+| 文件 | Document picker | 读取用户文档 |
+| 相机 | AVCaptureDevice | 扫描书籍封面 |
+| 位置 | CLLocationManager | 基于位置的推荐 |
+| 网络 | （自动） | 网页搜索、API 调用 |
 
-### Permission-Aware Tools
+### 感知权限的工具
 
-Check permissions before executing:
+执行前检查权限：
 
 ```swift
 struct PhotoTools {
@@ -369,12 +369,12 @@ struct PhotoTools {
                 "dateRange": .string("Date range filter").optional()
             ],
             execute: { params, context in
-                // Check permission first
+                // 先检查权限
                 let status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
 
                 switch status {
                 case .authorized, .limited:
-                    // Proceed with reading photos
+                    // 继续读取照片
                     let photos = await fetchPhotos(params)
                     return ToolResult(text: "Found \(photos.count) photos", images: photos)
 
@@ -399,9 +399,9 @@ struct PhotoTools {
 }
 ```
 
-### Graceful Degradation
+### 优雅降级
 
-When permissions aren't granted, offer alternatives:
+当权限未被授予时，提供替代方案：
 
 ```swift
 func readPhotos() async -> ToolResult {
@@ -409,7 +409,7 @@ func readPhotos() async -> ToolResult {
 
     switch status {
     case .denied, .restricted:
-        // Suggest alternative
+        // 建议替代方案
         return ToolResult(
             text: """
             I don't have access to your photos. You can either:
@@ -418,29 +418,29 @@ func readPhotos() async -> ToolResult {
 
             Would you like me to help with something else instead?
             """,
-            isError: false  // Not a hard error, just a limitation
+            isError: false  // 不是硬错误，只是限制
         )
     // ...
     }
 }
 ```
 
-### Permission Request Timing
+### 权限请求时机
 
-Don't request permissions until needed:
+不要一启动就请求权限：
 
 ```swift
-// BAD: Request all permissions at launch
+// 不好：启动时请求所有权限
 func applicationDidFinishLaunching() {
     requestPhotoAccess()
     requestCameraAccess()
     requestLocationAccess()
-    // User is overwhelmed with permission dialogs
+    // 用户被权限弹窗淹没
 }
 
-// GOOD: Request when the feature is used
+// 好：使用功能时再请求
 tool("analyze_book_cover", async ({ image }) => {
-    // Only request camera access when user tries to scan a cover
+    // 只在用户尝试扫描封面时请求相机权限
     let status = await AVCaptureDevice.requestAccess(for: .video)
     if status {
         return await scanCover(image)
@@ -452,13 +452,13 @@ tool("analyze_book_cover", async ({ image }) => {
 </permissions>
 
 <cost_awareness>
-## Cost-Aware Design
+## 成本感知设计
 
-Mobile users may be on cellular data or concerned about API costs. Design agents to be efficient.
+移动用户可能使用蜂窝数据，或担心 API 成本。设计智能体时要注重效率。
 
-### Model Tier Selection
+### 模型层级选择
 
-Use the cheapest model that achieves the outcome:
+使用能达成目标的最低成本模型：
 
 ```swift
 enum ModelTier {
@@ -475,19 +475,19 @@ enum ModelTier {
     }
 }
 
-// Match model to task complexity
+// 根据任务复杂度匹配模型
 let agentConfigs: [AgentType: ModelTier] = [
-    .quickLookup: .fast,        // "What's in my library?"
-    .chatAssistant: .balanced,  // General conversation
-    .researchAgent: .balanced,  // Web search + synthesis
-    .profileGenerator: .powerful, // Complex photo analysis
+    .quickLookup: .fast,        // "我的书库里有什么？"
+    .chatAssistant: .balanced,  // 一般对话
+    .researchAgent: .balanced,  // 网页搜索 + 综合
+    .profileGenerator: .powerful, // 复杂照片分析
     .introductionWriter: .balanced,
 ]
 ```
 
-### Token Budgets
+### Token 预算
 
-Limit tokens per agent session:
+限制每个智能体会话的 token：
 
 ```swift
 struct AgentConfig {
@@ -524,14 +524,14 @@ class AgentSession {
 }
 ```
 
-### Network-Aware Execution
+### 网络感知执行
 
-Defer heavy operations to WiFi:
+将重操作推迟到 WiFi：
 
 ```swift
 class NetworkMonitor: ObservableObject {
     @Published var isOnWiFi: Bool = false
-    @Published var isExpensive: Bool = false  // Cellular or hotspot
+    @Published var isExpensive: Bool = false  // 蜂窝或热点
 
     private let monitor = NWPathMonitor()
 
@@ -551,7 +551,7 @@ class AgentOrchestrator {
 
     func startResearchAgent(for book: Book) async {
         if network.isExpensive {
-            // Warn user or defer
+            // 警告用户或推迟
             let proceed = await showAlert(
                 "Research uses data",
                 message: "This will use approximately 1-2 MB of cellular data. Continue?"
@@ -559,30 +559,30 @@ class AgentOrchestrator {
             if !proceed { return }
         }
 
-        // Proceed with research
+        // 继续研究
         await runAgent(ResearchAgent.create(book: book))
     }
 }
 ```
 
-### Batch API Calls
+### 批量 API 调用
 
-Combine multiple small requests:
+合并多个小请求：
 
 ```swift
-// BAD: Many small API calls
+// 不好：大量小 API 调用
 for book in books {
     await agent.chat("Summarize \(book.title)")
 }
 
-// GOOD: Batch into one request
+// 好：批量成一个请求
 let bookList = books.map { $0.title }.joined(separator: ", ")
 await agent.chat("Summarize each of these books briefly: \(bookList)")
 ```
 
-### Caching
+### 缓存
 
-Cache expensive operations:
+缓存昂贵的操作：
 
 ```swift
 class ResearchCache {
@@ -591,7 +591,7 @@ class ResearchCache {
     func getCachedResearch(for bookId: String) -> CachedResearch? {
         guard let cached = cache[bookId] else { return nil }
 
-        // Expire after 24 hours
+        // 24 小时后过期
         if Date().timeIntervalSince(cached.timestamp) > 86400 {
             cache.removeValue(forKey: bookId)
             return nil
@@ -600,7 +600,7 @@ class ResearchCache {
         return cached
     }
 
-    func cacheResearch(_ research: Research, for bookId: String) {
+    func cacheResearch(_ research: CachedResearch, for bookId: String) {
         cache[bookId] = CachedResearch(
             research: research,
             timestamp: Date()
@@ -608,23 +608,23 @@ class ResearchCache {
     }
 }
 
-// In research tool
+// 在研究工具中
 tool("web_search", async ({ query, bookId }) => {
-    // Check cache first
+    // 先检查缓存
     if let cached = cache.getCachedResearch(for: bookId) {
         return ToolResult(text: cached.research.summary, cached: true)
     }
 
-    // Otherwise, perform search
+    // 否则执行搜索
     let results = await webSearch(query)
     cache.cacheResearch(results, for: bookId)
     return ToolResult(text: results.summary)
 })
 ```
 
-### Cost Visibility
+### 成本可见性
 
-Show users what they're spending:
+向用户展示花费：
 
 ```swift
 struct AgentCostView: View {
@@ -653,16 +653,16 @@ struct AgentCostView: View {
 </cost_awareness>
 
 <offline_handling>
-## Offline Graceful Degradation
+## 离线优雅降级
 
-Handle offline scenarios gracefully:
+优雅地处理离线场景：
 
 ```swift
 class ConnectivityAwareAgent {
     @ObservedObject var network = NetworkMonitor()
 
     func executeToolCall(_ toolCall: ToolCall) async -> ToolResult {
-        // Check if tool requires network
+        // 检查工具是否需要网络
         let requiresNetwork = ["web_search", "web_fetch", "call_api"]
             .contains(toolCall.name)
 
@@ -685,17 +685,17 @@ class ConnectivityAwareAgent {
 }
 ```
 
-### Offline-First Tools
+### 离线优先工具
 
-Some tools should work entirely offline:
+某些工具应完全离线工作：
 
 ```swift
 let offlineTools: Set<String> = [
     "read_file",
     "write_file",
     "list_files",
-    "read_library",  // Local database
-    "search_local",  // Local search
+    "read_library",  // 本地数据库
+    "search_local",  // 本地搜索
 ]
 
 let onlineTools: Set<String> = [
@@ -705,13 +705,13 @@ let onlineTools: Set<String> = [
 ]
 
 let hybridTools: Set<String> = [
-    "publish_to_feed",  // Works offline, syncs later
+    "publish_to_feed",  // 离线可用，稍后同步
 ]
 ```
 
-### Queued Actions
+### 队列操作
 
-Queue actions that require connectivity:
+将需要网络的操作排队：
 
 ```swift
 class OfflineQueue: ObservableObject {
@@ -743,9 +743,9 @@ class OfflineQueue: ObservableObject {
 </offline_handling>
 
 <battery_awareness>
-## Battery-Aware Execution
+## 电池感知执行
 
-Respect device battery state:
+尊重设备电池状态：
 
 ```swift
 class BatteryMonitor: ObservableObject {
@@ -790,7 +790,7 @@ class AgentOrchestrator {
             if !proceed { return }
         }
 
-        // Adjust model tier based on battery
+        // 根据电池状态调整模型层级
         let adjustedConfig = battery.isLowPowerMode
             ? config.withModelTier(.fast)
             : config
@@ -802,70 +802,70 @@ class AgentOrchestrator {
 </battery_awareness>
 
 <on_device_vs_cloud>
-## On-Device vs. Cloud
+## 本地 vs 云端
 
-Understanding what runs where in a mobile agent-native app:
+理解移动智能体原生应用中哪些在哪里运行：
 
-| Component | On-Device | Cloud |
+| 组件 | 本地 | 云端 |
 |-----------|-----------|-------|
-| Orchestration | ✅ | |
-| Tool execution | ✅ (file ops, photo access, HealthKit) | |
-| LLM calls | | ✅ (Anthropic API) |
-| Checkpoints | ✅ (local files) | Optional via iCloud |
-| Long-running agents | Limited by iOS | Possible with server |
+| 编排 | ✅ | |
+| 工具执行 | ✅（文件操作、照片访问、HealthKit） | |
+| 大语言模型调用 | | ✅（Anthropic API） |
+| 检查点 | ✅（本地文件） | 通过 iCloud 可选 |
+| 长时间运行智能体 | 受 iOS 限制 | 可通过服务器实现 |
 
-### Implications
+### 影响
 
-**Network required for reasoning:**
-- The app needs network connectivity for LLM calls
-- Design tools to degrade gracefully when network is unavailable
-- Consider offline caching for common queries
+**网络是推理必需的：**
+- 应用需要网络连接才能调用大语言模型
+- 设计工具在网络不可用时优雅降级
+- 考虑为常见查询做离线缓存
 
-**Data stays local:**
-- File operations happen on device
-- Sensitive data never leaves the device unless explicitly synced
-- Privacy is preserved by default
+**数据留在本地：**
+- 文件操作在设备上发生
+- 敏感数据永远不会离开设备，除非显式同步
+- 默认保护隐私
 
-**Long-running agents:**
-For truly long-running agents (hours), consider a server-side orchestrator that can run indefinitely, with the mobile app as a viewer and input mechanism.
+**长时间运行智能体：**
+对于真正长时间运行的智能体（数小时），考虑使用服务器端编排器，它可以无限期运行，而移动应用作为查看器和输入机制。
 </on_device_vs_cloud>
 
 <checklist>
-## Mobile Agent-Native Checklist
+## 移动智能体原生检查清单
 
-**iOS Storage:**
-- [ ] iCloud Documents as primary storage (or conscious alternative)
-- [ ] Local Documents fallback when iCloud unavailable
-- [ ] Handle `.icloud` placeholder files (trigger download)
-- [ ] Use NSFileCoordinator for conflict-safe writes
+**iOS 存储：**
+- [ ] iCloud Documents 作为主要存储（或有意识的替代方案）
+- [ ] iCloud 不可用时回退到本地 Documents
+- [ ] 处理 `.icloud` 占位文件（触发下载）
+- [ ] 写入时使用 NSFileCoordinator 避免冲突
 
-**Background Execution:**
-- [ ] Checkpoint/resume implemented for all agent sessions
-- [ ] State machine for agent lifecycle (idle, running, backgrounded, etc.)
-- [ ] Background task extension for critical saves (30 second window)
-- [ ] User-visible status for backgrounded agents
+**后台执行：**
+- [ ] 为所有智能体会话实现检查点/恢复
+- [ ] 智能体生命周期状态机（idle、running、backgrounded 等）
+- [ ] 后台任务扩展用于关键保存（30 秒窗口）
+- [ ] 后台化智能体的用户可见状态
 
-**Permissions:**
-- [ ] Permissions requested only when needed, not at launch
-- [ ] Graceful degradation when permissions denied
-- [ ] Clear error messages with Settings deep links
-- [ ] Alternative paths when permissions unavailable
+**权限：**
+- [ ] 只在需要时请求权限，不在启动时请求
+- [ ] 权限被拒绝时优雅降级
+- [ ] 清晰的错误信息，包含设置深层链接
+- [ ] 权限不可用时提供替代路径
 
-**Cost Awareness:**
-- [ ] Model tier matched to task complexity
-- [ ] Token budgets per session
-- [ ] Network-aware (defer heavy work to WiFi)
-- [ ] Caching for expensive operations
-- [ ] Cost visibility to users
+**成本感知：**
+- [ ] 模型层级与任务复杂度匹配
+- [ ] 每个会话的 token 预算
+- [ ] 网络感知（重操作推迟到 WiFi）
+- [ ] 昂贵操作的缓存
+- [ ] 向用户展示成本
 
-**Offline Handling:**
-- [ ] Offline-capable tools identified
-- [ ] Graceful degradation for online-only features
-- [ ] Action queue for sync when online
-- [ ] Clear user communication about offline state
+**离线处理：**
+- [ ] 识别支持离线的工具
+- [ ] 仅在线功能的优雅降级
+- [ ] 联网时同步的操作队列
+- [ ] 清晰地向用户传达离线状态
 
-**Battery Awareness:**
-- [ ] Battery monitoring for heavy operations
-- [ ] Low power mode detection
-- [ ] Defer or downgrade based on battery state
+**电池感知：**
+- [ ] 重操作监控电池状态
+- [ ] 检测低电量模式
+- [ ] 根据电池状态推迟或降级
 </checklist>

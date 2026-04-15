@@ -11,7 +11,7 @@ const invalidHooksPathRoot = path.join(import.meta.dir, "fixtures", "invalid-hoo
 const invalidMcpPathRoot = path.join(import.meta.dir, "fixtures", "invalid-mcp-path")
 
 describe("loadClaudePlugin", () => {
-  test("loads manifest, agents, commands, skills, hooks", async () => {
+  test("加载清单、智能体、命令、skill、hooks", async () => {
     const plugin = await loadClaudePlugin(fixtureRoot)
 
     expect(plugin.manifest.name).toBe("compound-engineering")
@@ -56,7 +56,7 @@ describe("loadClaudePlugin", () => {
     expect(plugin.mcpServers?.context7?.url).toBe("https://mcp.context7.com/mcp")
   })
 
-  test("parses disable-model-invocation from commands", async () => {
+  test("解析命令中的 disable-model-invocation", async () => {
     const plugin = await loadClaudePlugin(fixtureRoot)
 
     const disabledCommand = plugin.commands.find((command) => command.name === "deploy-docs")
@@ -67,7 +67,7 @@ describe("loadClaudePlugin", () => {
     expect(normalCommand?.disableModelInvocation).toBeUndefined()
   })
 
-  test("parses ce_platforms from skills", async () => {
+  test("解析 skill 中的 ce_platforms", async () => {
     const plugin = await loadClaudePlugin(fixtureRoot)
 
     const claudeOnly = plugin.skills.find((skill) => skill.name === "claude-only-skill")
@@ -78,7 +78,7 @@ describe("loadClaudePlugin", () => {
     expect(normalSkill?.ce_platforms).toBeUndefined()
   })
 
-  test("filterSkillsByPlatform includes skills without platforms field", async () => {
+  test("filterSkillsByPlatform 包含没有 platforms 字段的 skill", async () => {
     const plugin = await loadClaudePlugin(fixtureRoot)
     const codexSkills = filterSkillsByPlatform(plugin.skills, "codex")
 
@@ -87,7 +87,7 @@ describe("loadClaudePlugin", () => {
     expect(codexSkills.find((s) => s.name === "claude-only-skill")).toBeUndefined()
   })
 
-  test("filterSkillsByPlatform includes skills matching the platform", async () => {
+  test("filterSkillsByPlatform 包含匹配平台的 skill", async () => {
     const plugin = await loadClaudePlugin(fixtureRoot)
     const claudeSkills = filterSkillsByPlatform(plugin.skills, "claude")
 
@@ -95,7 +95,7 @@ describe("loadClaudePlugin", () => {
     expect(claudeSkills.find((s) => s.name === "claude-only-skill")).toBeDefined()
   })
 
-  test("parses disable-model-invocation from skills", async () => {
+  test("解析 skill 中的 disable-model-invocation", async () => {
     const plugin = await loadClaudePlugin(fixtureRoot)
 
     const disabledSkill = plugin.skills.find((skill) => skill.name === "disabled-skill")
@@ -106,12 +106,12 @@ describe("loadClaudePlugin", () => {
     expect(normalSkill?.disableModelInvocation).toBeUndefined()
   })
 
-  test("loads MCP servers from .mcp.json when manifest is empty", async () => {
+  test("当清单为空时从 .mcp.json 加载 MCP 服务器", async () => {
     const plugin = await loadClaudePlugin(mcpFixtureRoot)
     expect(plugin.mcpServers?.remote?.url).toBe("https://example.com/stream")
   })
 
-  test("merges default and custom component paths", async () => {
+  test("合并默认和自定义组件路径", async () => {
     const plugin = await loadClaudePlugin(customPathsRoot)
     expect(plugin.agents.map((agent) => agent.name).sort()).toEqual(["custom-agent", "default-agent"])
     expect(plugin.commands.map((command) => command.name).sort()).toEqual(["custom-command", "default-command"])
@@ -120,19 +120,19 @@ describe("loadClaudePlugin", () => {
     expect(plugin.hooks?.hooks.PostToolUse?.[0]?.hooks[0]?.command).toBe("echo custom")
   })
 
-  test("rejects custom component paths that escape the plugin root", async () => {
+  test("拒绝逃离插件根目录的自定义组件路径", async () => {
     await expect(loadClaudePlugin(invalidCommandPathRoot)).rejects.toThrow(
       "Invalid commands path: ../outside-commands. Paths must stay within the plugin root.",
     )
   })
 
-  test("rejects hook paths that escape the plugin root", async () => {
+  test("拒绝逃离插件根目录的 hook 路径", async () => {
     await expect(loadClaudePlugin(invalidHooksPathRoot)).rejects.toThrow(
       "Invalid hooks path: ../outside-hooks.json. Paths must stay within the plugin root.",
     )
   })
 
-  test("rejects MCP paths that escape the plugin root", async () => {
+  test("拒绝逃离插件根目录的 MCP 路径", async () => {
     await expect(loadClaudePlugin(invalidMcpPathRoot)).rejects.toThrow(
       "Invalid mcpServers path: ../outside-mcp.json. Paths must stay within the plugin root.",
     )

@@ -1,51 +1,51 @@
-# Gems - DHH Rails Style
+# Gems - DHH Rails 风格
 
 <what_they_use>
-## What 37signals Uses
+## 37signals 使用什么
 
-**Core Rails stack:**
+**核心 Rails 技术栈：**
 - turbo-rails, stimulus-rails, importmap-rails
 - propshaft (asset pipeline)
 
-**Database-backed services (Solid suite):**
-- solid_queue - background jobs
-- solid_cache - caching
+**数据库支撑的服务 (Solid suite)：**
+- solid_queue - 后台任务
+- solid_cache - 缓存
 - solid_cable - WebSockets/Action Cable
 
-**Authentication & Security:**
-- bcrypt (for any password hashing needed)
+**认证与安全：**
+- bcrypt (用于任何需要的密码哈希)
 
-**Their own gems:**
-- geared_pagination (cursor-based pagination)
-- lexxy (rich text editor)
-- mittens (mailer utilities)
+**他们自己的 gems：**
+- geared_pagination (基于游标的分页)
+- lexxy (富文本编辑器)
+- mittens (邮件工具)
 
-**Utilities:**
-- rqrcode (QR code generation)
-- redcarpet + rouge (Markdown rendering)
-- web-push (push notifications)
+**工具类：**
+- rqrcode (二维码生成)
+- redcarpet + rouge (Markdown 渲染)
+- web-push (推送通知)
 
-**Deployment & Operations:**
-- kamal (Docker deployment)
-- thruster (HTTP/2 proxy)
-- mission_control-jobs (job monitoring)
-- autotuner (GC tuning)
+**部署与运维：**
+- kamal (Docker 部署)
+- thruster (HTTP/2 代理)
+- mission_control-jobs (任务监控)
+- autotuner (GC 调优)
 </what_they_use>
 
 <what_they_avoid>
-## What They Deliberately Avoid
+## 他们刻意避免什么
 
-**Authentication:**
+**认证：**
 ```
-devise → Custom ~150-line auth
+devise → 约 150 行的自定义认证
 ```
-Why: Full control, no password liability with magic links, simpler.
+原因：完全可控，magic links 无需密码责任，更简单。
 
-**Authorization:**
+**授权：**
 ```
-pundit/cancancan → Simple role checks in models
+pundit/cancancan → 模型中的简单角色检查
 ```
-Why: Most apps don't need policy objects. A method on the model suffices:
+原因：大多数应用不需要 policy 对象。模型上的一个方法就够了：
 ```ruby
 class Board < ApplicationRecord
   def editable_by?(user)
@@ -54,83 +54,83 @@ class Board < ApplicationRecord
 end
 ```
 
-**Background Jobs:**
+**后台任务：**
 ```
 sidekiq → Solid Queue
 ```
-Why: Database-backed means no Redis, same transactional guarantees.
+原因：基于数据库意味着无需 Redis，具有相同的事务保证。
 
-**Caching:**
+**缓存：**
 ```
 redis → Solid Cache
 ```
-Why: Database is already there, simpler infrastructure.
+原因：数据库已经存在，基础设施更简单。
 
-**Search:**
+**搜索：**
 ```
-elasticsearch → Custom sharded search
+elasticsearch → 自定义分片搜索
 ```
-Why: Built exactly what they need, no external service dependency.
+原因：精确构建所需功能，不依赖外部服务。
 
-**View Layer:**
+**视图层：**
 ```
-view_component → Standard partials
+view_component → 标准 partials
 ```
-Why: Partials work fine. ViewComponents add complexity without clear benefit for their use case.
+原因：partials 已经够用了。ViewComponents 对他们的使用场景来说增加了复杂性却没有明显收益。
 
-**API:**
+**API：**
 ```
 GraphQL → REST with Turbo
 ```
-Why: REST is sufficient when you control both ends. GraphQL complexity not justified.
+原因：当两端都由你控制时，REST 已经足够。GraphQL 的复杂性不值得。
 
-**Factories:**
+**Factories：**
 ```
 factory_bot → Fixtures
 ```
-Why: Fixtures are simpler, faster, and encourage thinking about data relationships upfront.
+原因：fixtures 更简单、更快，并且鼓励提前思考数据关系。
 
-**Service Objects:**
+**Service Objects：**
 ```
 Interactor, Trailblazer → Fat models
 ```
-Why: Business logic stays in models. Methods like `card.close` instead of `CardCloser.call(card)`.
+原因：业务逻辑保留在模型中。使用 `card.close` 而不是 `CardCloser.call(card)`。
 
-**Form Objects:**
+**Form Objects：**
 ```
 Reform, dry-validation → params.expect + model validations
 ```
-Why: Rails 7.1's `params.expect` is clean enough. Contextual validations on model.
+原因：Rails 7.1 的 `params.expect` 已经足够简洁。在模型上使用上下文验证。
 
-**Decorators:**
+**Decorators：**
 ```
 Draper → View helpers + partials
 ```
-Why: Helpers and partials are simpler. No decorator indirection.
+原因：helpers 和 partials 更简单。没有 decorator 的间接层。
 
-**CSS:**
+**CSS：**
 ```
-Tailwind, Sass → Native CSS
+Tailwind, Sass → 原生 CSS
 ```
-Why: Modern CSS has nesting, variables, layers. No build step needed.
+原因：现代 CSS 已经支持嵌套、变量、layers。不需要构建步骤。
 
-**Frontend:**
+**前端：**
 ```
 React, Vue, SPAs → Turbo + Stimulus
 ```
-Why: Server-rendered HTML with sprinkles of JS. SPA complexity not justified.
+原因：服务端渲染 HTML 加少量 JS。SPA 的复杂性不值得。
 
-**Testing:**
+**测试：**
 ```
 RSpec → Minitest
 ```
-Why: Simpler, faster boot, less DSL magic, ships with Rails.
+原因：更简单、启动更快、更少 DSL 魔法、Rails 自带。
 </what_they_avoid>
 
 <testing_philosophy>
-## Testing Philosophy
+## 测试理念
 
-**Minitest** - simpler, faster:
+**Minitest** - 更简单、更快：
 ```ruby
 class CardTest < ActiveSupport::TestCase
   test "closing creates closure" do
@@ -143,7 +143,7 @@ class CardTest < ActiveSupport::TestCase
 end
 ```
 
-**Fixtures** - loaded once, deterministic:
+**Fixtures** - 只加载一次，确定性：
 ```yaml
 # test/fixtures/cards.yml
 open_card:
@@ -157,7 +157,7 @@ closed_card:
   creator: bob
 ```
 
-**Dynamic timestamps** with ERB:
+**使用 ERB 的动态时间戳：**
 ```yaml
 recent:
   title: Recent
@@ -168,7 +168,7 @@ old:
   created_at: <%= 1.month.ago %>
 ```
 
-**Time travel** for time-dependent tests:
+**Time travel** 用于依赖时间的测试：
 ```ruby
 test "expires after 15 minutes" do
   magic_link = MagicLink.create!(user: users(:alice))
@@ -179,7 +179,7 @@ test "expires after 15 minutes" do
 end
 ```
 
-**VCR** for external APIs:
+**VCR** 用于外部 API：
 ```ruby
 VCR.use_cassette("stripe/charge") do
   charge = Stripe::Charge.create(amount: 1000)
@@ -187,46 +187,46 @@ VCR.use_cassette("stripe/charge") do
 end
 ```
 
-**Tests ship with features** - same commit, not before or after.
+**测试与功能同一次提交** - 不前也不后。
 </testing_philosophy>
 
 <decision_framework>
-## Decision Framework
+## 决策框架
 
-Before adding a gem, ask:
+在添加 gem 之前，先问：
 
-1. **Can vanilla Rails do this?**
-   - ActiveRecord can do most things Sequel can
-   - ActionMailer handles email fine
-   - ActiveJob works for most job needs
+1. **原生 Rails 能做这个吗？**
+   - ActiveRecord 能做大多数 Sequel 能做的事
+   - ActionMailer 处理邮件没问题
+   - ActiveJob 对大多数任务需求都够用
 
-2. **Is the complexity worth it?**
-   - 150 lines of custom code vs. 10,000-line gem
-   - You'll understand your code better
-   - Fewer upgrade headaches
+2. **复杂度值得吗？**
+   - 150 行自定义代码 vs. 10,000 行的 gem
+   - 你会更理解自己的代码
+   - 更少的升级麻烦
 
-3. **Does it add infrastructure?**
-   - Redis? Consider database-backed alternatives
-   - External service? Consider building in-house
-   - Simpler infrastructure = fewer failure modes
+3. **它会增加基础设施吗？**
+   - Redis？考虑基于数据库的替代方案
+   - 外部服务？考虑内部构建
+   - 更简单的基础设施 = 更少的故障模式
 
-4. **Is it from someone you trust?**
-   - 37signals gems: battle-tested at scale
-   - Well-maintained, focused gems: usually fine
-   - Kitchen-sink gems: probably overkill
+4. **它来自你信任的人吗？**
+   - 37signals gems：经过大规模实战检验
+   - 维护良好、目标专注的 gems：通常没问题
+   - 大而全的 gems：可能过度设计
 
-**The philosophy:**
-> "Build solutions before reaching for gems."
+**理念：**
+> "在伸手拿 gems 之前，先构建解决方案。"
 
-Not anti-gem, but pro-understanding. Use gems when they genuinely solve a problem you have, not a problem you might have.
+不是反 gem，而是 pro-understanding。只在它们真正解决你现有的问题时使用 gems，而不是解决你可能有的问题。
 </decision_framework>
 
 <gem_patterns>
-## Gem Usage Patterns
+## Gem 使用模式
 
-**Pagination:**
+**分页：**
 ```ruby
-# geared_pagination - cursor-based
+# geared_pagination - 基于游标
 class CardsController < ApplicationController
   def index
     @cards = @board.cards.geared(page: params[:page])
@@ -234,7 +234,7 @@ class CardsController < ApplicationController
 end
 ```
 
-**Markdown:**
+**Markdown：**
 ```ruby
 # redcarpet + rouge
 class MarkdownRenderer
@@ -248,18 +248,18 @@ class MarkdownRenderer
 end
 ```
 
-**Background jobs:**
+**后台任务：**
 ```ruby
-# solid_queue - no Redis
+# solid_queue - 无需 Redis
 class ApplicationJob < ActiveJob::Base
   queue_as :default
-  # Just works, backed by database
+  # 直接可用，由数据库支撑
 end
 ```
 
-**Caching:**
+**缓存：**
 ```ruby
-# solid_cache - no Redis
+# solid_cache - 无需 Redis
 # config/environments/production.rb
 config.cache_store = :solid_cache_store
 ```

@@ -1,17 +1,17 @@
-# Tier: Screenshot Reel
+# 层级：截图演示动画
 
-Render styled terminal frames from text and stitch into an animated GIF. Each frame shows one step of a CLI demo (command + output).
+从文本渲染样式化的终端帧，并拼接成动画 GIF。每一帧展示一个 CLI 演示的一步（命令 + 输出）。
 
-**Best for:** CLI tools shown as discrete steps (command -> output -> next command -> output). Also useful when VHS breaks on quoting or special characters.
-**Output:** GIF (silicon PNGs stitched via ffmpeg)
-**Label:** "Demo"
-**Required tools:** silicon, ffmpeg
+**最适用于：** 以离散步骤展示的 CLI 工具（命令 -> 输出 -> 下一个命令 -> 输出）。当 VHS 在引号或特殊字符上出错时也很有用。
+**输出：** GIF（通过 ffmpeg 从 silicon PNG 拼接而成）
+**标签：** "Demo"
+**所需工具：** silicon、ffmpeg
 
-## Step 1: Write Demo Content
+## 步骤 1：编写演示内容
 
-Create a text file with `---` delimiters between frames. Each frame shows the terminal state for one step:
+创建一个文本文件，用 `---` 分隔符区分各帧。每一帧展示一步的终端状态：
 
-Write to `[RUN_DIR]/demo-steps.txt`:
+写入 `[RUN_DIR]/demo-steps.txt`：
 
 ```
 $ your-cli-command --flag value
@@ -27,35 +27,35 @@ $ your-cli-command --verify
 All checks passed
 ```
 
-**Tips:**
-- Include the `$` prompt to show what the user types
-- Keep each frame under ~80 characters wide for readability
-- 3-5 frames is ideal -- enough to tell the story, not so many the GIF is huge
-- Strip unicode characters that silicon's default font can't render (checkmarks, fancy arrows)
+**技巧：**
+- 包含 `$` 提示符以展示用户输入的内容
+- 每帧宽度保持在约 80 个字符以内以确保可读性
+- 3-5 帧为最佳 -- 足以讲述故事，又不会让 GIF 过大
+- 去除 silicon 默认字体无法渲染的 Unicode 字符（对勾、花哨箭头）
 
-## Step 2: Split into Frame Files
+## 步骤 2：拆分为帧文件
 
-Split the demo content on `---` lines into separate text files, one per frame:
+在 `---` 行处拆分演示内容，生成单独的文本文件，每帧一个：
 
 - `[RUN_DIR]/frame-001.txt`
 - `[RUN_DIR]/frame-002.txt`
 - `[RUN_DIR]/frame-003.txt`
-- etc.
+- 等等
 
-## Step 3: Render and Stitch
+## 步骤 3：渲染并拼接
 
-Use the capture pipeline script to render each text frame through silicon and stitch into an animated GIF in a single call:
+使用捕获流水线脚本，在一次调用中将每一帧文本通过 silicon 渲染并拼接成动画 GIF：
 
 ```bash
 python3 scripts/capture-demo.py screenshot-reel --output [RUN_DIR]/demo.gif --duration 2.5 --text [RUN_DIR]/frame-001.txt [RUN_DIR]/frame-002.txt [RUN_DIR]/frame-003.txt
 ```
 
-The script handles silicon rendering, dimension normalization, two-pass palette generation, and automatic frame reduction if the GIF exceeds limits. Default duration is 2.5 seconds per frame (faster than browser reels since terminal frames are quicker to read).
+该脚本处理 silicon 渲染、尺寸规范化、两遍调色板生成，以及当 GIF 超过限制时的自动帧缩减。默认每帧持续 2.5 秒（比浏览器演示动画更快，因为终端帧阅读起来更快）。
 
-**If the script fails** (silicon rendering error, stitching error, empty output): fall back to static screenshots tier. Include the raw terminal output as a code block in the PR description instead. Label as "Terminal output", not "Screenshots".
+**如果脚本失败**（silicon 渲染错误、拼接错误、空输出）：回退到静态截图层级。将原始终端输出作为代码块包含在 PR 描述中。标记为 "Terminal output"，而不是 "Screenshots"。
 
-## Step 4: Cleanup
+## 步骤 4：清理
 
-Remove individual PNGs and text files. Keep only the final GIF for upload.
+删除单个 PNG 和文本文件。仅保留最终的 GIF 用于上传。
 
-Proceed to `references/upload-and-approval.md`.
+继续执行 `references/upload-and-approval.md`。

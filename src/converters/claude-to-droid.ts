@@ -89,10 +89,10 @@ function convertAgent(agent: ClaudeAgent): DroidAgentFile {
   let body = agent.body.trim()
   if (agent.capabilities && agent.capabilities.length > 0) {
     const capabilities = agent.capabilities.map((c) => `- ${c}`).join("\n")
-    body = `## Capabilities\n${capabilities}\n\n${body}`.trim()
+    body = `## 能力\n${capabilities}\n\n${body}`.trim()
   }
   if (body.length === 0) {
-    body = `Instructions converted from the ${agent.name} agent.`
+    body = `从 ${agent.name} 智能体转换而来的指令。`
   }
 
   body = transformContentForDroid(body)
@@ -116,17 +116,17 @@ function mapAgentTools(agent: ClaudeAgent): string[] | undefined {
 }
 
 /**
- * Transform Claude Code content to Factory Droid-compatible content.
+ * 将 Claude Code 内容转换为 Factory Droid 兼容的内容。
  *
- * 1. Slash commands: /workflows:plan → /plan, /command-name stays as-is
- * 2. Task agent calls: Task agent-name(args) → Task agent-name: args
- * 3. Agent references: @agent-name → the agent-name droid
+ * 1. 斜杠命令: /workflows:plan → /plan, /command-name 保持不变
+ * 2. Task 智能体调用: Task agent-name(args) → Task agent-name: args
+ * 3. 智能体引用: @agent-name → the agent-name droid
  */
 export function transformContentForDroid(body: string): string {
   let result = body
 
-  // 1. Transform Task agent calls
-  // Match: Task repo-research-analyst(args) or Task compound-engineering:research:repo-research-analyst(args)
+  // 1. 转换 Task 智能体调用
+  // 匹配: Task repo-research-analyst(args) 或 Task compound-engineering:research:repo-research-analyst(args)
   const taskPattern = /^(\s*-?\s*)Task\s+([a-z][a-z0-9:-]*)\(([^)]*)\)/gm
   result = result.replace(taskPattern, (_match, prefix: string, agentName: string, args: string) => {
     const finalSegment = agentName.includes(":") ? agentName.split(":").pop()! : agentName
@@ -137,8 +137,8 @@ export function transformContentForDroid(body: string): string {
       : `${prefix}Task ${name}`
   })
 
-  // 2. Transform slash command references
-  // /workflows:plan → /plan, /command-name stays as-is
+  // 2. 转换斜杠命令引用
+  // /workflows:plan → /plan, /command-name 保持不变
   const slashCommandPattern = /(?<![:\w])\/([a-z][a-z0-9_:-]*?)(?=[\s,."')\]}`]|$)/gi
   result = result.replace(slashCommandPattern, (match, commandName: string) => {
     if (commandName.includes('/')) return match
@@ -147,17 +147,17 @@ export function transformContentForDroid(body: string): string {
     return `/${flattened}`
   })
 
-  // 3. Transform @agent-name references to droid references
+  // 3. 将 @agent-name 引用转换为 droid 引用
   const agentRefPattern = /@agent-([a-z][a-z0-9-]*)/gi
   result = result.replace(agentRefPattern, (_match, agentName: string) => {
-    return `the ${normalizeName(agentName)} droid`
+    return `${normalizeName(agentName)} droid`
   })
 
   return result
 }
 
 /**
- * Flatten a command name by stripping the namespace prefix.
+ * 通过去除命名空间前缀来扁平化命令名称。
  * "workflows:plan" → "plan"
  * "plan_review" → "plan_review"
  */

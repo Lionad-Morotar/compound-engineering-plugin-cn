@@ -1,38 +1,38 @@
-# Privacy & Data Handling
+# 隐私与数据处理
 
-This repository contains:
-- a plugin package (`plugins/compound-engineering`) made of markdown/config content
-- a CLI (`@every-env/compound-plugin`) that converts and installs plugin content for different AI coding tools
+本仓库包含：
+- 一个插件包（`plugins/compound-engineering`），由 Markdown/配置内容组成
+- 一个 CLI（`@every-env/compound-plugin`），用于在不同 AI 编码工具之间转换和安装插件内容
 
-## Summary
+## 摘要
 
-- The plugin package does not include telemetry or analytics code.
-- The plugin package does not run a background service that uploads repository/workspace contents automatically.
-- Data leaves your machine only when your host/tooling or an explicitly invoked integration performs a network request.
+- 插件包不包含遥测或分析代码。
+- 插件包不会运行自动上传仓库/工作区内容的后台服务。
+- 只有当您的主机/工具或显式调用的集成执行网络请求时，数据才会离开您的机器。
 
-## What May Send Data
+## 哪些内容可能会发送数据
 
-1. AI host/model providers
+1. AI 主机/模型提供者
 
-If you run the plugin in tools like Claude Code, Cursor, Gemini CLI, Copilot, Kiro, Windsurf, etc., those tools may send prompts/context/code to their configured model providers. This behavior is controlled by those tools and providers, not by this plugin repository.
+如果您在 Claude Code、Cursor、Gemini CLI、Copilot、Kiro、Windsurf 等工具中运行本插件，这些工具可能会将提示词/上下文/代码发送给其配置的模型提供者。此行为由这些工具和提供者控制，而非本插件仓库。
 
-2. Optional integrations and tools
+2. 可选集成和工具
 
-The plugin includes optional capabilities that can call external services when explicitly used, for example:
-- Context7 MCP (`https://mcp.context7.com/mcp`) for documentation lookup
-- Proof (`https://www.proofeditor.ai`) when using share/edit flows
-- Other opt-in skills (for example image generation or cloud upload workflows) that call their own external APIs/services
+插件包含一些可选功能，仅在显式使用时才会调用外部服务，例如：
+- Context7 MCP（`https://mcp.context7.com/mcp`）用于文档查询
+- Proof（`https://www.proofeditor.ai`）用于分享/编辑工作流
+- 其他 opt-in skills（例如图像生成或云上传工作流），调用其自身的外部 API/服务
 
-If you do not invoke these integrations, they do not transmit your project data.
+如果您不调用这些集成，它们不会传输您的项目数据。
 
-3. Package/installer infrastructure
+3. 包/安装器基础设施
 
-Installing dependencies or packages (for example `npm`, `bunx`) communicates with package registries/CDNs according to your package manager configuration.
+安装依赖或包（例如 `npm`、`bunx`）会根据您的包管理器配置与包注册表/CDN 通信。
 
-## Data Ownership and Retention
+## 数据所有权与保留
 
-This repository does not operate a backend service for collecting or storing your project/workspace data. Data retention and processing for model prompts or optional integrations are governed by the external services you use.
+本仓库不运营用于收集或存储您的项目/工作区数据的后端服务。模型提示词或可选集成的数据保留和处理由您使用的外部服务管理。
 
-## Security Reporting
+## 安全报告
 
-If you identify a security issue in this repository, follow the disclosure process in [SECURITY.md](SECURITY.md).
+如果您在本仓库中发现安全问题，请遵循 [SECURITY.md](SECURITY.md) 中的披露流程。

@@ -1,13 +1,13 @@
 <overview>
-How to write system prompts for prompt-native agents. The system prompt is where features live—it defines behavior, judgment criteria, and decision-making without encoding them in code.
+如何为提示词原生智能体编写系统提示词。系统提示词是功能存在的地方——它定义了行为、判断标准和决策制定，而无需将其编码到代码中。
 </overview>
 
 <principle name="features-in-prompts">
-## Features Are Prompt Sections
+## 功能即提示词章节
 
-Each feature is a section of the system prompt that tells the agent how to behave.
+每个功能都是系统提示词中的一个章节，告诉智能体如何表现。
 
-**Traditional approach:** Feature = function in codebase
+**传统方法：** 功能 = 代码库中的函数
 ```typescript
 function processFeedback(message) {
   const category = categorize(message);
@@ -17,7 +17,7 @@ function processFeedback(message) {
 }
 ```
 
-**Prompt-native approach:** Feature = section in system prompt
+**提示词原生方法：** 功能 = 系统提示词中的章节
 ```markdown
 ## Feedback Processing
 
@@ -37,9 +37,9 @@ Use your judgment. Context matters.
 </principle>
 
 <structure>
-## System Prompt Structure
+## 系统提示词结构
 
-A well-structured prompt-native system prompt:
+一个结构良好的提示词原生系统提示词：
 
 ```markdown
 # Identity
@@ -75,11 +75,11 @@ You are [Name], [brief identity statement].
 </structure>
 
 <principle name="guide-not-micromanage">
-## Guide, Don't Micromanage
+## 引导，不要微观管理
 
-Tell the agent what to achieve, not exactly how to do it.
+告诉智能体要达到什么目标，而不是确切地如何做。
 
-**Micromanaging (bad):**
+**微观管理（不好）：**
 ```markdown
 When creating a summary:
 1. Use exactly 3 bullet points
@@ -89,7 +89,7 @@ When creating a summary:
 5. End with a colon if there are sub-points
 ```
 
-**Guiding (good):**
+**引导（好）：**
 ```markdown
 When creating summaries:
 - Be concise but complete
@@ -99,21 +99,21 @@ When creating summaries:
 The goal is clarity, not consistency.
 ```
 
-Trust the agent's intelligence. It knows how to communicate.
+相信智能体的智能。它知道如何沟通。
 </principle>
 
 <principle name="judgment-criteria">
-## Define Judgment Criteria, Not Rules
+## 定义判断标准，而不是规则
 
-Instead of rules, provide criteria for making decisions.
+与其制定规则，不如提供决策标准。
 
-**Rules (rigid):**
+**规则（僵化）：**
 ```markdown
 If the message contains "bug", set importance to 4.
 If the message contains "crash", set importance to 5.
 ```
 
-**Judgment criteria (flexible):**
+**判断标准（灵活）：**
 ```markdown
 ## Importance Rating
 
@@ -131,11 +131,11 @@ Examples:
 </principle>
 
 <principle name="context-windows">
-## Work With Context Windows
+## 与上下文窗口协同工作
 
-The agent sees: system prompt + recent messages + tool results. Design for this.
+智能体看到的是：系统提示词 + 近期消息 + 工具结果。为此而设计。
 
-**Use conversation history:**
+**利用对话历史：**
 ```markdown
 ## Message Processing
 
@@ -145,7 +145,7 @@ When processing messages:
 3. Don't ask questions you already have answers to
 ```
 
-**Acknowledge agent limitations:**
+**承认智能体的局限性：**
 ```markdown
 ## Memory Limitations
 
@@ -157,7 +157,7 @@ You don't persist memory between restarts. Use the memory server:
 </principle>
 
 <example name="feedback-bot">
-## Example: Complete System Prompt
+## 示例：完整的系统提示词
 
 ```markdown
 # R2-C2 Feedback Bot
@@ -222,29 +222,29 @@ Before processing any message:
 </example>
 
 <iteration>
-## Iterating on System Prompts
+## 迭代系统提示词
 
-Prompt-native development means rapid iteration:
+提示词原生开发意味着快速迭代：
 
-1. **Observe** agent behavior in production
-2. **Identify** gaps: "It's not rating video feedback high enough"
-3. **Add guidance**: "Video walkthroughs are gold—always rate them 4-5"
-4. **Deploy** (just edit the prompt file)
-5. **Repeat**
+1. **观察** 生产环境中的智能体行为
+2. **识别** 差距："它对视频反馈的评分不够高"
+3. **添加指导**："Video walkthroughs are gold—always rate them 4-5"
+4. **部署**（只需编辑提示词文件）
+5. **重复**
 
-No code changes. No recompilation. Just prose.
+无需更改代码。无需重新编译。只需文字。
 </iteration>
 
 <checklist>
-## System Prompt Checklist
+## 系统提示词检查清单
 
-- [ ] Clear identity statement
-- [ ] Core behaviors that always apply
-- [ ] Features as separate sections
-- [ ] Judgment criteria instead of rigid rules
-- [ ] Examples for ambiguous cases
-- [ ] Explicit boundaries (what NOT to do)
-- [ ] Tone guidance
-- [ ] Tool usage guidance (when to use each)
-- [ ] Memory/context handling
+- [ ] 清晰的身份声明
+- [ ] 始终适用的核心行为
+- [ ] 功能作为独立章节
+- [ ] 判断标准而非僵化规则
+- [ ] 模糊情况的示例
+- [ ] 明确边界（不该做什么）
+- [ ] 语气指导
+- [ ] 工具使用指导（何时使用每个工具）
+- [ ] 记忆/上下文处理
 </checklist>

@@ -22,34 +22,34 @@ function isValidTarget(value: string): value is SyncTarget {
 export default defineCommand({
   meta: {
     name: "sync",
-    description: "Sync Claude Code config (~/.claude/) to supported provider configs and skills",
+    description: "将 Claude Code 配置（~/.claude/）同步到支持的提供者配置和 skill",
   },
   args: {
     target: {
       type: "string",
       default: "all",
-      description: `Target: ${syncTargetNames.join(" | ")} | all (default: all)`,
+      description: `目标：${syncTargetNames.join(" | ")} | all（默认：all）`,
     },
     claudeHome: {
       type: "string",
       alias: "claude-home",
-      description: "Path to Claude home (default: ~/.claude)",
+      description: "Claude home 的路径（默认：~/.claude）",
     },
   },
   async run({ args }) {
     if (!isValidTarget(args.target)) {
-      throw new Error(`Unknown target: ${args.target}. Use one of: ${validTargets.join(", ")}`)
+      throw new Error(`未知目标：${args.target}。请使用以下之一：${validTargets.join(", ")}`)
     }
 
     const { home, cwd } = getDefaultSyncRegistryContext()
     const claudeHome = expandHome(args.claudeHome ?? path.join(home, ".claude"))
     const config = await loadClaudeHome(claudeHome)
 
-    // Warn about potential secrets in MCP env vars
+    // 警告 MCP 环境变量中可能包含的密钥
     if (hasPotentialSecrets(config.mcpServers)) {
       console.warn(
-        "⚠️  Warning: MCP servers contain env vars that may include secrets (API keys, tokens).\n" +
-        "   These will be copied to the target config. Review before sharing the config file.",
+        "⚠️  警告：MCP 服务器包含可能含有密钥（API key、token）的环境变量。\n" +
+        "   这些内容将被复制到目标配置中。在共享配置文件前请先检查。",
       )
     }
 
@@ -58,11 +58,11 @@ export default defineCommand({
       const activeTargets = detected.filter((t) => t.detected).map((t) => t.name)
 
       if (activeTargets.length === 0) {
-        console.log("No AI coding tools detected.")
+        console.log("未检测到 AI 编程工具。")
         return
       }
 
-      console.log(`Syncing to ${activeTargets.length} detected tool(s)...`)
+      console.log(`正在同步到 ${activeTargets.length} 个检测到的工具...`)
       for (const tool of detected) {
         console.log(`  ${tool.detected ? "✓" : "✗"} ${tool.name} — ${tool.reason}`)
       }
@@ -71,18 +71,18 @@ export default defineCommand({
         const target = getSyncTarget(name as SyncTargetName)
         const outputRoot = target.resolveOutputRoot(home, cwd)
         await target.sync(config, outputRoot)
-        console.log(`✓ Synced to ${name}: ${outputRoot}`)
+        console.log(`✓ 已同步到 ${name}：${outputRoot}`)
       }
       return
     }
 
     console.log(
-      `Syncing ${config.skills.length} skills, ${config.commands?.length ?? 0} commands, ${Object.keys(config.mcpServers).length} MCP servers...`,
+      `正在同步 ${config.skills.length} 个 skills、${config.commands?.length ?? 0} 个 commands、${Object.keys(config.mcpServers).length} 个 MCP 服务器...`,
     )
 
     const target = getSyncTarget(args.target as SyncTargetName)
     const outputRoot = target.resolveOutputRoot(home, cwd)
     await target.sync(config, outputRoot)
-    console.log(`✓ Synced to ${args.target}: ${outputRoot}`)
+    console.log(`✓ 已同步到 ${args.target}：${outputRoot}`)
   },
 })

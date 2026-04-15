@@ -43,7 +43,7 @@ const fixturePlugin: ClaudePlugin = {
 }
 
 describe("convertClaudeToCodex", () => {
-  test("converts commands to prompts and agents to skills", () => {
+  test("将命令转换为提示词，将智能体转换为 skill", () => {
     const bundle = convertClaudeToCodex(fixturePlugin, {
       agentMode: "subagent",
       inferTemperature: false,
@@ -68,18 +68,18 @@ describe("convertClaudeToCodex", () => {
     const parsedCommandSkill = parseFrontmatter(commandSkill!.content)
     expect(parsedCommandSkill.data.name).toBe("workflows-plan")
     expect(parsedCommandSkill.data.description).toBe("Planning command")
-    expect(parsedCommandSkill.body).toContain("Allowed tools")
+    expect(parsedCommandSkill.body).toContain("允许的工具")
 
     const agentSkill = bundle.generatedSkills.find((skill) => skill.name === "security-reviewer")
     expect(agentSkill).toBeDefined()
     const parsedSkill = parseFrontmatter(agentSkill!.content)
     expect(parsedSkill.data.name).toBe("security-reviewer")
     expect(parsedSkill.data.description).toBe("Security-focused agent")
-    expect(parsedSkill.body).toContain("Capabilities")
+    expect(parsedSkill.body).toContain("能力")
     expect(parsedSkill.body).toContain("Threat modeling")
   })
 
-  test("drops model field (Codex skill frontmatter does not support model)", () => {
+  test("丢弃 model 字段（Codex skill frontmatter 不支持 model）", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -105,7 +105,7 @@ describe("convertClaudeToCodex", () => {
     expect(parseFrontmatter(skill!.content).data.model).toBeUndefined()
   })
 
-  test("generates prompt wrappers for canonical ce workflow skills and omits workflows aliases", () => {
+  test("为规范的 ce 工作流 skill 生成提示词包装器，并省略 workflows 别名", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       manifest: { name: "compound-engineering", version: "1.0.0" },
@@ -141,12 +141,12 @@ describe("convertClaudeToCodex", () => {
     const parsedPrompt = parseFrontmatter(bundle.prompts[0]!.content)
     expect(parsedPrompt.data.description).toBe("Planning workflow")
     expect(parsedPrompt.data["argument-hint"]).toBe("[feature]")
-    expect(parsedPrompt.body).toContain("Use the ce:plan skill")
+    expect(parsedPrompt.body).toContain("对此工作流使用 ce:plan skill")
 
     expect(bundle.skillDirs.map((skill) => skill.name)).toEqual(["ce:plan"])
   })
 
-  test("does not apply compound workflow canonicalization to other plugins", () => {
+  test("不对其他插件应用 compound 工作流规范化", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       manifest: { name: "other-plugin", version: "1.0.0" },
@@ -180,7 +180,7 @@ describe("convertClaudeToCodex", () => {
     expect(bundle.skillDirs.map((skill) => skill.name)).toEqual(["ce:plan", "workflows:plan"])
   })
 
-  test("passes through MCP servers", () => {
+  test("透传 MCP 服务器", () => {
     const bundle = convertClaudeToCodex(fixturePlugin, {
       agentMode: "subagent",
       inferTemperature: false,
@@ -191,7 +191,7 @@ describe("convertClaudeToCodex", () => {
     expect(bundle.mcpServers?.local?.args).toEqual(["hello"])
   })
 
-  test("transforms Task agent calls to skill references", () => {
+  test("将 Task 智能体调用转换为 skill 引用", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -223,17 +223,17 @@ Task best-practices-researcher(topic)`,
     expect(commandSkill).toBeDefined()
     const parsed = parseFrontmatter(commandSkill!.content)
 
-    // Task calls should be transformed to skill references
+    // Task 调用应转换为 skill 引用
     expect(parsed.body).toContain("Use the $repo-research-analyst skill to: feature_description")
     expect(parsed.body).toContain("Use the $learnings-researcher skill to: feature_description")
     expect(parsed.body).toContain("Use the $best-practices-researcher skill to: topic")
 
-    // Original Task syntax should not remain
+    // 原始 Task 语法不应保留
     expect(parsed.body).not.toContain("Task repo-research-analyst")
     expect(parsed.body).not.toContain("Task learnings-researcher")
   })
 
-  test("transforms namespaced Task agent calls to skill references using final segment", () => {
+  test("将带命名空间的 Task 智能体调用转换为 skill 引用（使用最后一段）", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -265,16 +265,16 @@ Task compound-engineering:review:security-reviewer(code_diff)`,
     expect(commandSkill).toBeDefined()
     const parsed = parseFrontmatter(commandSkill!.content)
 
-    // Namespaced Task calls should use only the final segment as the skill name
+    // 带命名空间的 Task 调用应仅使用最后一段作为 skill 名称
     expect(parsed.body).toContain("Use the $repo-research-analyst skill to: feature_description")
     expect(parsed.body).toContain("Use the $learnings-researcher skill to: feature_description")
     expect(parsed.body).toContain("Use the $security-reviewer skill to: code_diff")
 
-    // Original namespaced Task syntax should not remain
+    // 原始带命名空间的 Task 语法不应保留
     expect(parsed.body).not.toContain("Task compound-engineering:")
   })
 
-  test("transforms zero-argument Task calls", () => {
+  test("转换无参数 Task 调用", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -303,7 +303,7 @@ Task compound-engineering:review:security-reviewer(code_diff)`,
     expect(parsed.body).not.toContain("skill to:")
   })
 
-  test("transforms slash commands to prompts syntax", () => {
+  test("将斜杠命令转换为提示词语法", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -334,17 +334,17 @@ Don't confuse with file paths like /tmp/output.md or /dev/null.`,
     expect(commandSkill).toBeDefined()
     const parsed = parseFrontmatter(commandSkill!.content)
 
-    // Slash commands should be transformed to /prompts: syntax
+    // 斜杠命令应转换为 /prompts: 语法
     expect(parsed.body).toContain("/prompts:todo-resolve")
     expect(parsed.body).toContain("/prompts:plan_review")
     expect(parsed.body).toContain("/prompts:workflows-work")
 
-    // File paths should NOT be transformed
+    // 文件路径不应被转换
     expect(parsed.body).toContain("/tmp/output.md")
     expect(parsed.body).toContain("/dev/null")
   })
 
-  test("transforms canonical workflow slash commands to Codex prompt references", () => {
+  test("将规范工作流斜杠命令转换为 Codex 提示词引用", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       manifest: { name: "compound-engineering", version: "1.0.0" },
@@ -399,7 +399,7 @@ If planning is complete, continue with /ce:work.`,
     expect(parsed.body).not.toContain("the ce:plan skill")
   })
 
-  test("excludes commands with disable-model-invocation from prompts and skills", () => {
+  test("排除带有 disable-model-invocation 的命令，不生成提示词和 skill", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -427,17 +427,17 @@ If planning is complete, continue with /ce:work.`,
       permissions: "none",
     })
 
-    // Only normal command should produce a prompt
+    // 只有普通命令应生成提示词
     expect(bundle.prompts).toHaveLength(1)
     expect(bundle.prompts[0].name).toBe("normal-command")
 
-    // Only normal command should produce a generated skill
+    // 只有普通命令应生成 skill
     const commandSkills = bundle.generatedSkills.filter((s) => s.name === "normal-command" || s.name === "disabled-command")
     expect(commandSkills).toHaveLength(1)
     expect(commandSkills[0].name).toBe("normal-command")
   })
 
-  test("rewrites .claude/ paths to .codex/ in command skill bodies", () => {
+  test("在命令 skill 正文中将 .claude/ 路径重写为 .codex/", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -466,11 +466,11 @@ Run \`/compound-engineering-setup\` to create a settings file.`,
     expect(commandSkill).toBeDefined()
     const parsed = parseFrontmatter(commandSkill!.content)
 
-    // Tool-agnostic path in project root — no rewriting needed
+    // 项目根目录中与工具无关的路径 —— 无需重写
     expect(parsed.body).toContain("compound-engineering.local.md")
   })
 
-  test("rewrites .claude/ paths in agent skill bodies", () => {
+  test("在智能体 skill 正文中重写 .claude/ 路径", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [],
@@ -495,11 +495,11 @@ Run \`/compound-engineering-setup\` to create a settings file.`,
     expect(agentSkill).toBeDefined()
     const parsed = parseFrontmatter(agentSkill!.content)
 
-    // Tool-agnostic path in project root — no rewriting needed
+    // 项目根目录中与工具无关的路径 —— 无需重写
     expect(parsed.body).toContain("compound-engineering.local.md")
   })
 
-  test("truncates generated skill descriptions to Codex limits and single line", () => {
+  test("将生成的 skill 描述截断至 Codex 限制并转为单行", () => {
     const longDescription = `Line one\nLine two ${"a".repeat(2000)}`
     const plugin: ClaudePlugin = {
       ...fixturePlugin,

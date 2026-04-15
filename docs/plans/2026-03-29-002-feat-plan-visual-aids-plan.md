@@ -13,14 +13,14 @@ Add visual communication guidance to ce:plan so plan documents can include inlin
 
 ## Problem Frame
 
-ce:brainstorm now produces visual aids when requirements describe multi-step workflows, mode comparisons, or multi-participant systems (PR #437). ce:plan has Section 3.4 "High-Level Technical Design" which covers solution-level diagrams — mermaid sequences, state diagrams, pseudo-code — about the *technical solution being planned*.
+ce:brainstorm now produces visual aids when requirements describe multi-step 工作流s, mode comparisons, or multi-participant systems (PR #437). ce:plan has Section 3.4 "High-Level Technical Design" which covers solution-level diagrams — mermaid sequences, state diagrams, pseudo-code — about the *technical solution being planned*.
 
 But plan documents have their own readability needs that neither ce:brainstorm's upstream visuals nor Section 3.4 address. When a plan has 6 implementation units with non-linear dependencies, readers must scan every unit's Dependencies field to reconstruct the execution graph. When System-Wide Impact describes 5 interacting surfaces in dense prose, readers must hold all of them in their head. When the problem involves 4 behavioral modes, readers encounter the concept in the Overview but don't see a comparison until the Technical Design section (if at all).
 
 Evidence from real plans:
 - Release automation plan (606 lines, 6 units, linear chain, 3 release modes, 4-component model) — dependency flow not obvious, mode differences buried in prose
 - Merge-deepen-into-plan (6 units, non-linear dependencies) — parallelization opportunities hidden
-- Adversarial review agents (5 units, diamond dependency, dense System-Wide Impact) — findings flow through synthesis and dedup not visualized
+- Adversarial review 智能体s (5 units, diamond dependency, dense System-Wide Impact) — findings flow through synthesis and dedup not visualized
 - Token usage reduction plan — already uses budget tables in Problem Frame (not Technical Design), showing the pattern works naturally
 
 ## Requirements Trace
@@ -66,7 +66,7 @@ Evidence from real plans:
 
 - **Placement in Phase 4, after planning rules**: The brainstorm added visual communication guidance in Phase 3 (where the model composes the document). For ce:plan, the analogous location is Phase 4 (Write the Plan), after Section 4.3 (Planning Rules). This is where the model is making formatting decisions about the plan document.
 
-- **Content triggers, not depth triggers**: Reuses brainstorm's established principle. A Lightweight plan about a complex workflow may warrant a dependency graph; a Deep plan about a straightforward feature may not.
+- **Content triggers, not depth triggers**: Reuses brainstorm's established principle. A Lightweight plan about a complex 工作流 may warrant a dependency graph; a Deep plan about a straightforward feature may not.
 
 - **Self-contained format selection, same structure as brainstorm**: Skills are self-contained and cannot reference each other's guidance. The format selection section restates the framework (mermaid default, ASCII for annotated flows, markdown tables for comparisons) with plan-appropriate detail rather than pointing to brainstorm.
 
@@ -137,7 +137,7 @@ Add a new subsection after Section 4.3 (Planning Rules) and before Phase 5 (Fina
 - Happy path: Planning a feature with 4+ interacting surfaces in System-Wide Impact produces an interaction diagram
 - Happy path: Planning a feature where the problem involves 3+ modes produces a comparison table in Overview
 - Edge case: Planning a simple 2-unit feature produces no plan-readability visual aids
-- Edge case: A Lightweight plan about a complex multi-unit workflow still includes a dependency graph
+- Edge case: A Lightweight plan about a complex multi-unit 工作流 still includes a dependency graph
 - Edge case: Section 3.4 already includes a technical design diagram — new visual aids do not duplicate it
 - Integration: Modified skill still produces valid plan documents that ce:work can consume
 

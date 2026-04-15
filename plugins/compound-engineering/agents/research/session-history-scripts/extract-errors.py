@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Extract error signals from a Claude Code, Codex, or Cursor JSONL session file.
+"""从 Claude Code、Codex 或 Cursor 的 JSONL 会话文件中提取错误信号。
 
-Usage: cat <session.jsonl> | python3 extract-errors.py
+用法: cat <session.jsonl> | python3 extract-errors.py
 
-Auto-detects platform from the JSONL structure.
-Note: Cursor agent transcripts do not log tool results, so no errors can be extracted.
-Finds failed tool calls / commands and outputs them with timestamps.
-Outputs a _meta line at the end with processing stats.
+根据 JSONL 结构自动检测平台。
+注意: Cursor 智能体转录不记录工具结果，因此无法提取错误。
+查找失败的工具调用 / 命令并输出带有时间戳的结果。
+在最后输出一个包含处理统计信息的 _meta 行。
 """
 import sys
 import json
@@ -15,9 +15,9 @@ stats = {"lines": 0, "parse_errors": 0, "errors_found": 0}
 
 
 def summarize_error(raw):
-    """Extract a short error summary instead of dumping the full payload."""
+    """提取简短的错误摘要，而不是转储完整负载。"""
     text = str(raw).strip()
-    # Take the first non-empty line as the error message
+    # 将第一个非空行作为错误消息
     for line in text.split("\n"):
         line = line.strip()
         if line:
@@ -65,7 +65,7 @@ def handle_codex(obj):
                 stats["errors_found"] += 1
 
 
-# Auto-detect platform from first few lines, then process all
+# 根据前几行自动检测平台，然后处理所有行
 detected = None
 buffer = []
 
@@ -88,7 +88,7 @@ for line in sys.stdin:
         except (json.JSONDecodeError, KeyError):
             pass
 
-# Cursor transcripts don't log tool results — no errors to extract
+# Cursor 转录不记录工具结果 —— 没有可提取的错误
 def handle_noop(obj):
     pass
 

@@ -1,25 +1,25 @@
 ---
-title: Auto-detect install targets and add Gemini sync
+title: 自动检测安装目标并添加 Gemini 同步
 type: feat
 status: completed
 date: 2026-02-14
 completed_date: 2026-02-14
 completed_by: "Claude Opus 4.6"
-actual_effort: "Completed in one session"
+actual_effort: "一次会话内完成"
 ---
 
-# Auto-detect Install Targets and Add Gemini Sync
+# 自动检测安装目标并添加 Gemini 同步
 
-## Overview
+## 概述
 
-Two related improvements to the converter CLI:
+对转换器 CLI 的两项相关改进：
 
-1. **`install --to all`** — Auto-detect which AI coding tools are installed and convert to all of them in one command
-2. **`sync --target gemini`** — Add Gemini CLI as a sync target (currently missing), then add `sync --target all` to sync personal config to every detected tool
+1. **`install --to all`** — 自动检测已安装的 AI 编程工具，并一次性全部转换安装
+2. **`sync --target gemini`** — 将 Gemini CLI 添加为同步目标（目前缺失），然后添加 `sync --target all` 以将个人配置同步到每个检测到的工具
 
-## Problem Statement
+## 问题陈述
 
-Users currently must run 6 separate commands to install to all targets:
+用户目前必须运行 6 条单独的命令才能安装到所有目标：
 
 ```bash
 bunx @every-env/compound-plugin install compound-engineering --to opencode
@@ -30,38 +30,38 @@ bunx @every-env/compound-plugin install compound-engineering --to pi
 bunx @every-env/compound-plugin install compound-engineering --to gemini
 ```
 
-Similarly, sync requires separate commands per target. And Gemini sync doesn't exist yet.
+同样，同步也需要每个目标单独运行命令。而且 Gemini 同步目前还不存在。
 
-## Acceptance Criteria
+## 验收标准
 
-### Auto-detect install
+### 自动检测安装
 
-- [x]`install --to all` detects installed tools and installs to each
-- [x]Detection checks config directories and/or binaries for each tool
-- [x]Prints which tools were detected and which were skipped
-- [x]Tools with no detection signal are skipped (not errored)
-- [x]`convert --to all` also works (same detection logic)
-- [x]Existing `--to <target>` behavior unchanged
-- [x]Tests for detection logic and `all` target handling
+- [x] `install --to all` 检测已安装工具并安装到每个工具
+- [x] 检测通过检查每个工具的配置目录和/或二进制文件进行
+- [x] 打印检测到了哪些工具以及跳过了哪些工具
+- [x] 没有检测信号的工具被跳过（不报错）
+- [x] `convert --to all` 同样可用（相同检测逻辑）
+- [x] 现有的 `--to <target>` 行为不变
+- [x] 检测逻辑和 `all` 目标处理的测试
 
-### Gemini sync
+### Gemini 同步
 
-- [x]`sync --target gemini` symlinks skills and writes MCP servers to `.gemini/settings.json`
-- [x]MCP servers merged into existing `settings.json` (same pattern as writer)
-- [x]`gemini` added to `validTargets` in `sync.ts`
-- [x]Tests for Gemini sync
+- [x] `sync --target gemini` 将 skill 符号链接并写入 MCP 服务器到 `.gemini/settings.json`
+- [x] MCP 服务器合并到现有 `settings.json` 中（与 writer 相同模式）
+- [x] `gemini` 已添加到 `sync.ts` 的 `validTargets`
+- [x] Gemini 同步测试
 
-### Sync all
+### 同步全部
 
-- [x]`sync --target all` syncs to all detected tools
-- [x]Reuses same detection logic as install
-- [x]Prints summary of what was synced where
+- [x] `sync --target all` 同步到所有检测到的工具
+- [x] 复用与安装相同的检测逻辑
+- [x] 打印同步摘要
 
-## Implementation
+## 实现
 
-### Phase 1: Tool Detection Utility
+### 第一阶段：工具检测工具函数
 
-**Create `src/utils/detect-tools.ts`**
+**创建 `src/utils/detect-tools.ts`**
 
 ```typescript
 import os from "os"
@@ -71,7 +71,7 @@ import { pathExists } from "./files"
 export type DetectedTool = {
   name: string
   detected: boolean
-  reason: string // e.g. "found ~/.codex/" or "not found"
+  reason: string // 例如 "found ~/.codex/" 或 "not found"
 }
 
 export async function detectInstalledTools(): Promise<DetectedTool[]> {
@@ -109,22 +109,22 @@ export async function getDetectedTargetNames(): Promise<string[]> {
 }
 ```
 
-**Detection heuristics:**
+**检测启发式：**
 
-| Tool | Check paths | Notes |
+| 工具 | 检查路径 | 说明 |
 |------|------------|-------|
-| OpenCode | `~/.config/opencode/`, `.opencode/` | XDG config or project-local |
-| Codex | `~/.codex/` | Global only |
-| Droid | `~/.factory/` | Global only |
-| Cursor | `.cursor/`, `~/.cursor/` | Project-local or global |
-| Pi | `~/.pi/` | Global only |
-| Gemini | `.gemini/`, `~/.gemini/` | Project-local or global |
+| OpenCode | `~/.config/opencode/`、`.opencode/` | XDG 配置或项目本地 |
+| Codex | `~/.codex/` | 仅全局 |
+| Droid | `~/.factory/` | 仅全局 |
+| Cursor | `.cursor/`、`~/.cursor/` | 项目本地或全局 |
+| Pi | `~/.pi/` | 仅全局 |
+| Gemini | `.gemini/`、`~/.gemini/` | 项目本地或全局 |
 
-### Phase 2: Gemini Sync
+### 第二阶段：Gemini 同步
 
-**Create `src/sync/gemini.ts`**
+**创建 `src/sync/gemini.ts`**
 
-Follow the Cursor sync pattern (`src/sync/cursor.ts`) since both use JSON config with `mcpServers` key:
+遵循 Cursor 同步模式 (`src/sync/cursor.ts`)，因为两者都使用含 `mcpServers` 键的 JSON 配置：
 
 ```typescript
 import path from "path"
@@ -139,13 +139,13 @@ export async function syncToGemini(
 ): Promise<void> {
   const geminiDir = path.join(outputRoot, ".gemini")
 
-  // Symlink skills
+  // 符号链接 skill
   if (skills.length > 0) {
     const skillsDir = path.join(geminiDir, "skills")
     await symlinkSkills(skills, skillsDir)
   }
 
-  // Merge MCP servers into settings.json
+  // 将 MCP 服务器合并到 settings.json
   if (Object.keys(mcpServers).length > 0) {
     const settingsPath = path.join(geminiDir, "settings.json")
     let existing: Record<string, unknown> = {}
@@ -185,27 +185,27 @@ function convertMcpServers(servers: Record<string, ClaudeMcpServer>) {
 }
 ```
 
-**Update `src/commands/sync.ts`:**
+**更新 `src/commands/sync.ts`：**
 
-- Add `"gemini"` to `validTargets` array
-- Import `syncToGemini` from `../sync/gemini`
-- Add case in switch for `"gemini"` calling `syncToGemini(skills, mcpServers, outputRoot)`
+- 将 `"gemini"` 添加到 `validTargets` 数组
+- 从 `../sync/gemini` 导入 `syncToGemini`
+- 在 switch 中添加 `"gemini"` case，调用 `syncToGemini(skills, mcpServers, outputRoot)`
 
-### Phase 3: Wire `--to all` into Install and Convert
+### 第三阶段：将 `--to all` 接入 Install 和 Convert
 
-**Modify `src/commands/install.ts`:**
+**修改 `src/commands/install.ts`：**
 
 ```typescript
 import { detectInstalledTools } from "../utils/detect-tools"
 
-// In args definition, update --to description:
+// 在 args 定义中，更新 --to 描述：
 to: {
   type: "string",
   default: "opencode",
   description: "Target format (opencode | codex | droid | cursor | pi | gemini | all)",
 },
 
-// In run(), before the existing target lookup:
+// 在 run() 中，在现有目标查找之前：
 if (targetName === "all") {
   const detected = await detectInstalledTools()
   const activeTargets = detected.filter((t) => t.detected)
@@ -220,7 +220,7 @@ if (targetName === "all") {
     console.log(`  ${tool.detected ? "✓" : "✗"} ${tool.name} — ${tool.reason}`)
   }
 
-  // Install to each detected target
+  // 安装到每个检测到的目标
   for (const tool of activeTargets) {
     const handler = targets[tool.name]
     const bundle = handler.convert(plugin, options)
@@ -230,7 +230,7 @@ if (targetName === "all") {
     console.log(`Installed ${plugin.manifest.name} to ${tool.name} at ${root}`)
   }
 
-  // Codex post-processing
+  // Codex 后处理
   if (activeTargets.some((t) => t.name === "codex")) {
     await ensureCodexAgentsFile(codexHome)
   }
@@ -238,19 +238,19 @@ if (targetName === "all") {
 }
 ```
 
-**Same change in `src/commands/convert.ts`** with its version of `resolveTargetOutputRoot`.
+**在 `src/commands/convert.ts` 中进行相同更改**，使用其版本的 `resolveTargetOutputRoot`。
 
-### Phase 4: Wire `--target all` into Sync
+### 第四阶段：将 `--target all` 接入 Sync
 
-**Modify `src/commands/sync.ts`:**
+**修改 `src/commands/sync.ts`：**
 
 ```typescript
 import { detectInstalledTools } from "../utils/detect-tools"
 
-// Update validTargets:
+// 更新 validTargets：
 const validTargets = ["opencode", "codex", "pi", "droid", "cursor", "gemini", "all"] as const
 
-// In run(), handle "all":
+// 在 run() 中，处理 "all"：
 if (targetName === "all") {
   const detected = await detectInstalledTools()
   const activeTargets = detected.filter((t) => t.detected).map((t) => t.name)
@@ -262,99 +262,99 @@ if (targetName === "all") {
 
   console.log(`Syncing to ${activeTargets.length} detected tools...`)
   for (const name of activeTargets) {
-    // call existing sync logic for each target
+    // 为每个目标调用现有同步逻辑
   }
   return
 }
 ```
 
-### Phase 5: Tests
+### 第五阶段：测试
 
-**Create `tests/detect-tools.test.ts`**
+**创建 `tests/detect-tools.test.ts`**
 
-- Test detection with mocked directories (create temp dirs, check detection)
-- Test `getDetectedTargetNames` returns only detected tools
-- Test empty detection returns empty array
+- 使用模拟目录测试检测（创建临时目录，检查检测）
+- 测试 `getDetectedTargetNames` 仅返回检测到的工具
+- 测试空检测返回空数组
 
-**Create `tests/gemini-sync.test.ts`**
+**创建 `tests/gemini-sync.test.ts`**
 
-Follow `tests/sync-cursor.test.ts` pattern:
+遵循 `tests/sync-cursor.test.ts` 模式：
 
-- Test skills are symlinked to `.gemini/skills/`
-- Test MCP servers merged into `settings.json`
-- Test existing `settings.json` is backed up
-- Test empty skills/servers produce no output
+- 测试 skill 被符号链接到 `.gemini/skills/`
+- 测试 MCP 服务器合并到 `settings.json`
+- 测试现有 `settings.json` 被备份
+- 测试空 skill/服务器不产生输出
 
-**Update `tests/cli.test.ts`**
+**更新 `tests/cli.test.ts`**
 
-- Test `--to all` flag is accepted
-- Test `sync --target all` is accepted
-- Test `sync --target gemini` is accepted
+- 测试 `--to all` 标志被接受
+- 测试 `sync --target all` 被接受
+- 测试 `sync --target gemini` 被接受
 
-### Phase 6: Documentation
+### 第六阶段：文档
 
-**Update `README.md`:**
+**更新 `README.md`：**
 
-Add to install section:
+添加到 install 部分：
 ```bash
-# auto-detect installed tools and install to all
+# 自动检测已安装工具并全部安装
 bunx @every-env/compound-plugin install compound-engineering --to all
 ```
 
-Add to sync section:
+添加到 sync 部分：
 ```bash
-# Sync to Gemini
+# 同步到 Gemini
 bunx @every-env/compound-plugin sync --target gemini
 
-# Sync to all detected tools
+# 同步到所有检测到的工具
 bunx @every-env/compound-plugin sync --target all
 ```
 
-## What We're NOT Doing
+## 我们不会做的事
 
-- Not adding binary detection (`which cursor`, `which gemini`) — directory checks are sufficient and don't require shell execution
-- Not adding interactive prompts ("Install to Cursor? y/n") — auto-detect is fire-and-forget
-- Not adding `--exclude` flag for skipping specific targets — can use `--to X --also Y` for manual selection
-- Not adding Gemini to the `sync` symlink watcher (no watcher exists for any target)
+- 不添加二进制文件检测（`which cursor`、`which gemini`）—— 目录检查已足够，不需要执行 shell
+- 不添加交互式提示（"Install to Cursor? y/n"）—— 自动检测是即装即走的
+- 不添加 `--exclude` 标志来跳过特定目标 -- 可以手动使用 `--to X --also Y` 进行选择
+- 不将 Gemini 添加到 `sync` 的符号链接监视器（没有任何目标存在监视器）
 
-## Complexity Assessment
+## 复杂度评估
 
-**Low-medium change.** All patterns are established:
-- Detection utility is new but simple (pathExists checks)
-- Gemini sync follows cursor sync pattern exactly
-- `--to all` is plumbing — iterate detected tools through existing handlers
-- No new dependencies needed
+**低至中等变更。** 所有模式都已建立：
+- 检测工具函数是新的但简单（pathExists 检查）
+- Gemini 同步完全遵循 cursor 同步模式
+- `--to all` 是管道工作 -- 遍历检测到的工具并通过现有处理器
+- 不需要新依赖
 
-## References
+## 参考
 
-- Cursor sync (reference pattern): `src/sync/cursor.ts`
-- Gemini writer (merge pattern): `src/targets/gemini.ts`
-- Install command: `src/commands/install.ts`
-- Sync command: `src/commands/sync.ts`
-- File utilities: `src/utils/files.ts`
-- Symlink utilities: `src/utils/symlink.ts`
+- Cursor 同步（参考模式）：`src/sync/cursor.ts`
+- Gemini writer（合并模式）：`src/targets/gemini.ts`
+- Install 命令：`src/commands/install.ts`
+- Sync 命令：`src/commands/sync.ts`
+- 文件工具函数：`src/utils/files.ts`
+- 符号链接工具函数：`src/utils/symlink.ts`
 
-## Completion Summary
+## 完成总结
 
-### What Was Delivered
-- Tool detection utility (`src/utils/detect-tools.ts`) with `detectInstalledTools()` and `getDetectedTargetNames()`
-- Gemini sync (`src/sync/gemini.ts`) following cursor sync pattern — symlinks skills, merges MCP servers into `settings.json`
-- `install --to all` and `convert --to all` auto-detect and install to all detected tools
-- `sync --target gemini` added to sync command
-- `sync --target all` syncs to all detected tools with summary output
-- 8 new tests across 2 test files (detect-tools + sync-gemini)
+### 已交付内容
+- 工具检测工具函数 (`src/utils/detect-tools.ts`)，含 `detectInstalledTools()` 和 `getDetectedTargetNames()`
+- Gemini 同步 (`src/sync/gemini.ts`) 遵循 cursor 同步模式 —— 符号链接 skill，将 MCP 服务器合并到 `settings.json`
+- `install --to all` 和 `convert --to all` 自动检测并安装到所有检测到的工具
+- `sync --target gemini` 已添加到同步命令
+- `sync --target all` 同步到所有检测到的工具并输出摘要
+- 2 个测试文件中新增 8 个测试（detect-tools + sync-gemini）
 
-### Implementation Statistics
-- 4 new files, 3 modified files
-- 139 tests passing (8 new + 131 existing)
-- No new dependencies
+### 实现统计
+- 4 个新文件，3 个修改文件
+- 139 个测试通过（8 个新增 + 131 个现有）
+- 未添加新依赖
 
-### Git Commits
+### Git 提交
 - `e4d730d` feat: add detect-tools utility and Gemini sync with tests
 - `bc655f7` feat: wire --to all into install/convert and --target all/gemini into sync
 - `877e265` docs: add auto-detect and Gemini sync to README, bump to 0.8.0
 
-### Completion Details
-- **Completed By:** Claude Opus 4.6
-- **Date:** 2026-02-14
-- **Session:** Single session, TDD approach
+### 完成详情
+- **完成者：** Claude Opus 4.6
+- **日期：** 2026-02-14
+- **会话：** 单次会话，采用 TDD 方法

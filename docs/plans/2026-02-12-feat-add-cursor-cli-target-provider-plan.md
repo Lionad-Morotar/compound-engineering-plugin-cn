@@ -1,43 +1,43 @@
 ---
-title: Add Cursor CLI as a Target Provider
+title: 将 Cursor CLI 添加为目标提供方
 type: feat
 date: 2026-02-12
 ---
 
-# Add Cursor CLI as a Target Provider
+# 将 Cursor CLI 添加为目标提供方
 
-## Overview
+## 概述
 
-Add `cursor` as a fourth target provider in the converter CLI, alongside `opencode`, `codex`, and `droid`. This enables `--to cursor` for both `convert` and `install` commands, converting Claude Code plugins into Cursor-compatible format.
+在转换器 CLI 中将 `cursor` 添加为第四个目标提供方，与 `opencode`、`codex` 和 `droid` 并列。这将为 `convert` 和 `install` 命令启用 `--to cursor`，将 Claude Code 插件转换为 Cursor 兼容格式。
 
-Cursor CLI (`cursor-agent`) launched in August 2025 and supports rules (`.mdc`), commands (`.md`), skills (`SKILL.md` standard), and MCP servers (`.cursor/mcp.json`). The mapping from Claude Code is straightforward because Cursor adopted the open SKILL.md standard and has a similar command format.
+Cursor CLI (`cursor-agent`) 于 2025 年 8 月发布，支持规则 (`.mdc`)、命令 (`.md`)、skill (`SKILL.md` 标准) 和 MCP 服务器 (`.cursor/mcp.json`)。从 Claude Code 进行映射非常直接，因为 Cursor 采用了开放的 SKILL.md 标准，并且具有类似的命令格式。
 
-## Component Mapping
+## 组件映射
 
-| Claude Code | Cursor Equivalent | Notes |
+| Claude Code | Cursor 等效项 | 说明 |
 |---|---|---|
-| `agents/*.md` | `.cursor/rules/*.mdc` | Agents become "Agent Requested" rules (`alwaysApply: false`, `description` set) so the AI activates them on demand rather than flooding context |
-| `commands/*.md` | `.cursor/commands/*.md` | Plain markdown files; Cursor commands have no frontmatter support -- description becomes a markdown heading |
-| `skills/*/SKILL.md` | `.cursor/skills/*/SKILL.md` | **Identical standard** -- copy directly |
-| MCP servers | `.cursor/mcp.json` | Same JSON structure (`mcpServers` key), compatible format |
-| `hooks/` | No equivalent | Cursor has no hook system; emit `console.warn` and skip |
-| `.claude/` paths | `.cursor/` paths | Content rewriting needed |
+| `agents/*.md` | `.cursor/rules/*.mdc` | 智能体变为 "Agent Requested" 规则 (`alwaysApply: false`，设置 `description`)，以便 AI 按需激活，而不是淹没上下文 |
+| `commands/*.md` | `.cursor/commands/*.md` | 纯 Markdown 文件；Cursor 命令不支持 frontmatter -- 描述变为 Markdown 标题 |
+| `skills/*/SKILL.md` | `.cursor/skills/*/SKILL.md` | **相同标准** -- 直接复制 |
+| MCP 服务器 | `.cursor/mcp.json` | 相同 JSON 结构 (`mcpServers` 键)，兼容格式 |
+| `hooks/` | 无等效项 | Cursor 没有 hook 系统；发出 `console.warn` 并跳过 |
+| `.claude/` 路径 | `.cursor/` 路径 | 需要内容重写 |
 
-### Key Design Decisions
+### 关键设计决策
 
-**1. Agents use `alwaysApply: false` (Agent Requested mode)**
+**1. 智能体使用 `alwaysApply: false` (Agent Requested 模式)**
 
-With 29 agents, setting `alwaysApply: true` would flood every Cursor session's context. Instead, agents become "Agent Requested" rules: `alwaysApply: false` with a populated `description` field. Cursor's AI reads the description and activates the rule only when relevant -- matching how Claude Code agents are invoked on demand.
+有 29 个智能体，如果设置 `alwaysApply: true`，将会淹没每个 Cursor 会话的上下文。相反，智能体变为 "Agent Requested" 规则：`alwaysApply: false` 并填充 `description` 字段。Cursor 的 AI 读取描述，仅在相关时激活规则 -- 与 Claude Code 智能体按需调用相匹配。
 
-**2. Commands are plain markdown (no frontmatter)**
+**2. 命令是纯 Markdown (无 frontmatter)**
 
-Cursor commands (`.cursor/commands/*.md`) are simple markdown files where the filename becomes the command name. Unlike Claude Code commands, they do not support YAML frontmatter. The converter emits the description as a leading markdown comment, then the command body.
+Cursor 命令 (`.cursor/commands/*.md`) 是简单的 Markdown 文件，文件名即命令名。与 Claude Code 命令不同，它们不支持 YAML frontmatter。转换器将描述作为前导 Markdown 注释发出，然后是命令主体。
 
-**3. Flattened command names with deduplication**
+**3. 扁平化的命令名及去重**
 
-Cursor uses flat command names (no namespaces). `workflows:plan` becomes `plan`. If two commands flatten to the same name, the `uniqueName()` pattern from the codex converter appends `-2`, `-3`, etc.
+Cursor 使用扁平命令名（无命名空间）。`workflows:plan` 变为 `plan`。如果两个命令扁平化为相同名称，`uniqueName()` 模式（来自 codex 转换器）会追加 `-2`、`-3` 等。
 
-### Rules (`.mdc`) Frontmatter Format
+### 规则 (`.mdc`) Frontmatter 格式
 
 ```yaml
 ---
@@ -47,11 +47,11 @@ alwaysApply: false
 ---
 ```
 
-- `description` (string): Used by the AI to decide relevance -- maps from agent `description`
-- `globs` (string): Comma-separated file patterns for auto-attachment -- leave empty for converted agents
-- `alwaysApply` (boolean): Set `false` for Agent Requested mode
+- `description` (string): AI 用于判断相关性 -- 映射自智能体 `description`
+- `globs` (string): 自动附加的逗号分隔文件模式 -- 转换后的智能体留空
+- `alwaysApply` (boolean): 设置为 `false` 表示 Agent Requested 模式
 
-### MCP Servers (`.cursor/mcp.json`)
+### MCP 服务器 (`.cursor/mcp.json`)
 
 ```json
 {
@@ -65,40 +65,40 @@ alwaysApply: false
 }
 ```
 
-Supports both local (command-based) and remote (url-based) servers. Pass through `headers` for remote servers.
+同时支持本地（基于命令）和远程（基于 URL）服务器。为远程服务器透传 `headers`。
 
-## Acceptance Criteria
+## 验收标准
 
-- [x] `bun run src/index.ts convert --to cursor ./plugins/compound-engineering` produces valid Cursor config
-- [x] Agents convert to `.cursor/rules/*.mdc` with `alwaysApply: false` and populated `description`
-- [x] Commands convert to `.cursor/commands/*.md` as plain markdown (no frontmatter)
-- [x] Flattened command names that collide are deduplicated (`plan`, `plan-2`, etc.)
-- [x] Skills copied to `.cursor/skills/` (identical format)
-- [x] MCP servers written to `.cursor/mcp.json` with backup of existing file
-- [x] Content transformation rewrites `.claude/` and `~/.claude/` paths to `.cursor/` and `~/.cursor/`
-- [x] `/workflows:plan` transformed to `/plan` (flat command names)
-- [x] `Task agent-name(args)` transformed to natural-language skill reference
-- [x] Plugins with hooks emit `console.warn` about unsupported hooks
-- [x] Writer does not double-nest `.cursor/.cursor/` (follows droid writer pattern)
-- [x] `model` and `allowedTools` fields silently dropped (no Cursor equivalent)
-- [x] Converter and writer tests pass
-- [x] Existing tests still pass (`bun test`)
+- [x] `bun run src/index.ts convert --to cursor ./plugins/compound-engineering` 生成有效的 Cursor 配置
+- [x] 智能体转换为 `.cursor/rules/*.mdc`，`alwaysApply: false` 且 `description` 已填充
+- [x] 命令转换为 `.cursor/commands/*.md`，纯 Markdown（无 frontmatter）
+- [x] 扁平化后冲突的命令名已去重 (`plan`、`plan-2` 等)
+- [x] skill 复制到 `.cursor/skills/`（相同格式）
+- [x] MCP 服务器写入 `.cursor/mcp.json`，并备份现有文件
+- [x] 内容转换将 `.claude/` 和 `~/.claude/` 路径重写为 `.cursor/` 和 `~/.cursor/`
+- [x] `/workflows:plan` 转换为 `/plan`（扁平命令名）
+- [x] `Task agent-name(args)` 转换为自然语言 skill 引用
+- [x] 包含 hook 的插件发出 `console.warn` 提示不支持 hook
+- [x] writer 不会双重嵌套 `.cursor/.cursor/`（遵循 droid writer 模式）
+- [x] `model` 和 `allowedTools` 字段静默丢弃（无 Cursor 等效项）
+- [x] 转换器和 writer 测试通过
+- [x] 现有测试仍通过 (`bun test`)
 
-## Implementation
+## 实现
 
-### Phase 1: Types
+### 第一阶段：类型
 
-**Create `src/types/cursor.ts`**
+**创建 `src/types/cursor.ts`**
 
 ```typescript
 export type CursorRule = {
   name: string
-  content: string  // Full .mdc file with YAML frontmatter
+  content: string  // 完整的 .mdc 文件，含 YAML frontmatter
 }
 
 export type CursorCommand = {
   name: string
-  content: string  // Plain markdown (no frontmatter)
+  content: string  // 纯 Markdown（无 frontmatter）
 }
 
 export type CursorSkillDir = {
@@ -120,51 +120,51 @@ export type CursorBundle = {
 }
 ```
 
-### Phase 2: Converter
+### 第二阶段：转换器
 
-**Create `src/converters/claude-to-cursor.ts`**
+**创建 `src/converters/claude-to-cursor.ts`**
 
-Core functions:
+核心函数：
 
-1. **`convertClaudeToCursor(plugin, options)`** -- main entry point
-   - Convert each agent to a `.mdc` rule via `convertAgentToRule()`
-   - Convert each command (including `disable-model-invocation` ones) via `convertCommand()`
-   - Pass skills through as directory references
-   - Convert MCP servers to JSON-compatible object
-   - Emit `console.warn` if `plugin.hooks` has entries
+1. **`convertClaudeToCursor(plugin, options)`** -- 主入口
+   - 通过 `convertAgentToRule()` 将每个智能体转换为 `.mdc` 规则
+   - 通过 `convertCommand()` 转换每个命令（包括 `disable-model-invocation` 命令）
+   - 将 skill 作为目录引用透传
+   - 将 MCP 服务器转换为 JSON 兼容对象
+   - 如果 `plugin.hooks` 有条目，发出 `console.warn`
 
-2. **`convertAgentToRule(agent, usedNames)`** -- agent -> `.mdc` rule
-   - Frontmatter fields: `description` (from agent description), `globs: ""`, `alwaysApply: false`
-   - Body: agent body with content transformations applied
-   - Prepend capabilities section if present
-   - Deduplicate names via `uniqueName()`
-   - Silently drop `model` field (no Cursor equivalent)
+2. **`convertAgentToRule(agent, usedNames)`** -- 智能体 -> `.mdc` 规则
+   - Frontmatter 字段：`description`（来自智能体描述）、`globs: ""`、`alwaysApply: false`
+   - 主体：应用内容转换后的智能体主体
+   - 如果存在，前置能力部分
+   - 通过 `uniqueName()` 去重名称
+   - 静默丢弃 `model` 字段（无 Cursor 等效项）
 
-3. **`convertCommand(command, usedNames)`** -- command -> plain `.md`
-   - Flatten namespace: `workflows:plan` -> `plan`
-   - Deduplicate flattened names via `uniqueName()`
-   - Emit as plain markdown: description as `<!-- description -->` comment, then body
-   - Include `argument-hint` as a `## Arguments` section if present
-   - Body: apply `transformContentForCursor()` transformations
-   - Silently drop `allowedTools` (no Cursor equivalent)
+3. **`convertCommand(command, usedNames)`** -- 命令 -> 纯 `.md`
+   - 扁平化命名空间：`workflows:plan` -> `plan`
+   - 通过 `uniqueName()` 去重扁平化名称
+   - 输出为纯 Markdown：描述作为 `<!-- description -->` 注释，然后是主体
+   - 如果存在 `argument-hint`，将其作为 `## Arguments` 部分包含
+   - 主体：应用 `transformContentForCursor()` 转换
+   - 静默丢弃 `allowedTools`（无 Cursor 等效项）
 
-4. **`transformContentForCursor(body)`** -- content rewriting
-   - `.claude/` -> `.cursor/` and `~/.claude/` -> `~/.cursor/`
-   - `Task agent-name(args)` -> `Use the agent-name skill to: args` (same as codex)
-   - `/workflows:command` -> `/command` (flatten slash commands)
-   - `@agent-name` references -> `the agent-name rule` (use codex's suffix-matching pattern)
-   - Skip file paths (containing `/`) and common non-command patterns
+4. **`transformContentForCursor(body)`** -- 内容重写
+   - `.claude/` -> `.cursor/` 和 `~/.claude/` -> `~/.cursor/`
+   - `Task agent-name(args)` -> `Use the agent-name skill to: args`（与 codex 相同）
+   - `/workflows:command` -> `/command`（扁平斜杠命令）
+   - `@agent-name` 引用 -> `the agent-name rule`（使用 codex 的后缀匹配模式）
+   - 跳过文件路径（包含 `/`）和常见非命令模式
 
-5. **`convertMcpServers(servers)`** -- MCP config
-   - Map each `ClaudeMcpServer` entry to Cursor-compatible JSON
-   - Pass through: `command`, `args`, `env`, `url`, `headers`
-   - Drop `type` field (Cursor infers transport from `command` vs `url`)
+5. **`convertMcpServers(servers)`** -- MCP 配置
+   - 将每个 `ClaudeMcpServer` 条目映射为 Cursor 兼容 JSON
+   - 透传：`command`、`args`、`env`、`url`、`headers`
+   - 丢弃 `type` 字段（Cursor 从 `command` 与 `url` 推断传输方式）
 
-### Phase 3: Writer
+### 第三阶段：Writer
 
-**Create `src/targets/cursor.ts`**
+**创建 `src/targets/cursor.ts`**
 
-Output structure:
+输出结构：
 
 ```
 .cursor/
@@ -180,24 +180,24 @@ Output structure:
 └── mcp.json
 ```
 
-Core function: `writeCursorBundle(outputRoot, bundle)`
+核心函数：`writeCursorBundle(outputRoot, bundle)`
 
-- `resolveCursorPaths(outputRoot)` -- detect if path already ends in `.cursor` to avoid double-nesting (follow droid writer pattern at `src/targets/droid.ts:31-50`)
-- Write rules to `rules/` as `.mdc` files
-- Write commands to `commands/` as `.md` files
-- Copy skill directories to `skills/` via `copyDir()`
-- Write `mcp.json` via `writeJson()` with `backupFile()` for existing files
+- `resolveCursorPaths(outputRoot)` -- 检测路径是否已以 `.cursor` 结尾，以避免双重嵌套（遵循 `src/targets/droid.ts:31-50` 的 droid writer 模式）
+- 将规则写入 `rules/` 目录作为 `.mdc` 文件
+- 将命令写入 `commands/` 目录作为 `.md` 文件
+- 通过 `copyDir()` 将 skill 目录复制到 `skills/`
+- 通过 `writeJson()` 写入 `mcp.json`，并为现有文件使用 `backupFile()`
 
-### Phase 4: Wire into CLI
+### 第四阶段：接入 CLI
 
-**Modify `src/targets/index.ts`**
+**修改 `src/targets/index.ts`**
 
 ```typescript
 import { convertClaudeToCursor } from "../converters/claude-to-cursor"
 import { writeCursorBundle } from "./cursor"
 import type { CursorBundle } from "../types/cursor"
 
-// Add to targets:
+// 添加到 targets:
 cursor: {
   name: "cursor",
   implemented: true,
@@ -206,101 +206,101 @@ cursor: {
 },
 ```
 
-**Modify `src/commands/convert.ts`**
+**修改 `src/commands/convert.ts`**
 
-- Update `--to` description: `"Target format (opencode | codex | droid | cursor)"`
-- Add to `resolveTargetOutputRoot`: `if (targetName === "cursor") return path.join(outputRoot, ".cursor")`
+- 更新 `--to` 描述：`"Target format (opencode | codex | droid | cursor)"`
+- 添加到 `resolveTargetOutputRoot`：`if (targetName === "cursor") return path.join(outputRoot, ".cursor")`
 
-**Modify `src/commands/install.ts`**
+**修改 `src/commands/install.ts`**
 
-- Same two changes as convert.ts
+- 与 convert.ts 相同的两个更改
 
-### Phase 5: Tests
+### 第五阶段：测试
 
-**Create `tests/cursor-converter.test.ts`**
+**创建 `tests/cursor-converter.test.ts`**
 
-Test cases (use inline `ClaudePlugin` fixtures, following codex converter test pattern):
+测试用例（使用内联 `ClaudePlugin` fixtures，遵循 codex 转换器测试模式）：
 
-- Agent converts to rule with `.mdc` frontmatter (`alwaysApply: false`, `description` populated)
-- Agent with empty description gets default description text
-- Agent with capabilities prepended to body
-- Agent `model` field silently dropped
-- Agent with empty body gets default body text
-- Command converts with flattened name (`workflows:plan` -> `plan`)
-- Command name collision after flattening is deduplicated (`plan`, `plan-2`)
-- Command with `disable-model-invocation` is still included
-- Command `allowedTools` silently dropped
-- Command with `argument-hint` gets Arguments section
-- Skills pass through as directory references
-- MCP servers convert to JSON config (local and remote)
-- MCP `headers` pass through for remote servers
-- Content transformation: `.claude/` paths -> `.cursor/`
-- Content transformation: `~/.claude/` paths -> `~/.cursor/`
-- Content transformation: `Task agent(args)` -> natural language
-- Content transformation: slash commands flattened
-- Hooks present -> `console.warn` emitted
-- Plugin with zero agents produces empty rules array
-- Plugin with only skills works correctly
+- 智能体转换为带有 `.mdc` frontmatter 的规则（`alwaysApply: false`，`description` 已填充）
+- 描述为空的智能体获得默认描述文本
+- 带有 capabilities 的智能体将其前置到主体
+- 智能体 `model` 字段静默丢弃
+- 主体为空的智能体获得默认主体文本
+- 命令转换后名称扁平化 (`workflows:plan` -> `plan`)
+- 扁平化后命令名冲突已去重 (`plan`、`plan-2`)
+- `disable-model-invocation` 命令仍被包含
+- 命令 `allowedTools` 静默丢弃
+- 带有 `argument-hint` 的命令获得 Arguments 部分
+- skill 作为目录引用透传
+- MCP 服务器转换为 JSON 配置（本地和远程）
+- 远程服务器的 MCP `headers` 透传
+- 内容转换：`.claude/` 路径 -> `.cursor/`
+- 内容转换：`~/.claude/` 路径 -> `~/.cursor/`
+- 内容转换：`Task agent(args)` -> 自然语言
+- 内容转换：斜杠命令扁平化
+- 存在 hook -> 发出 `console.warn`
+- 零智能体插件生成空规则数组
+- 仅含 skill 的插件正常工作
 
-**Create `tests/cursor-writer.test.ts`**
+**创建 `tests/cursor-writer.test.ts`**
 
-Test cases (use temp directories, following droid writer test pattern):
+测试用例（使用临时目录，遵循 droid writer 测试模式）：
 
-- Full bundle writes rules, commands, skills, mcp.json
-- Rules written as `.mdc` files in `rules/` directory
-- Commands written as `.md` files in `commands/` directory
-- Skills copied to `skills/` directory
-- MCP config written as valid JSON `mcp.json`
-- Existing `mcp.json` is backed up before overwrite
-- Output root already ending in `.cursor` does NOT double-nest
-- Empty bundle (no rules, commands, skills, or MCP) produces no output
+- 完整 bundle 写入规则、命令、skill、mcp.json
+- 规则作为 `.mdc` 文件写入 `rules/` 目录
+- 命令作为 `.md` 文件写入 `commands/` 目录
+- skill 复制到 `skills/` 目录
+- MCP 配置作为有效 JSON 写入 `mcp.json`
+- 覆盖前备份现有 `mcp.json`
+- 输出根目录已以 `.cursor` 结尾时不会双重嵌套
+- 空 bundle（无规则、命令、skill 或 MCP）不产生输出
 
-### Phase 6: Documentation
+### 第六阶段：文档
 
-**Create `docs/specs/cursor.md`**
+**创建 `docs/specs/cursor.md`**
 
-Document the Cursor CLI spec as a reference, following `docs/specs/codex.md` pattern:
+将 Cursor CLI 规范记录为参考，遵循 `docs/specs/codex.md` 模式：
 
-- Rules format (`.mdc` with `description`, `globs`, `alwaysApply` frontmatter)
-- Commands format (plain markdown, no frontmatter)
-- Skills format (identical SKILL.md standard)
-- MCP server configuration (`.cursor/mcp.json`)
-- CLI permissions (`.cursor/cli.json` -- for reference, not converted)
-- Config file locations (project-level vs global)
+- 规则格式（`.mdc`，含 `description`、`globs`、`alwaysApply` frontmatter）
+- 命令格式（纯 Markdown，无 frontmatter）
+- skill 格式（相同 SKILL.md 标准）
+- MCP 服务器配置（`.cursor/mcp.json`）
+- CLI 权限（`.cursor/cli.json` -- 仅供参考，不转换）
+- 配置文件位置（项目级与全局）
 
-**Update `README.md`**
+**更新 `README.md`**
 
-Add `cursor` to the supported targets in the CLI usage section.
+在 CLI 使用部分将 `cursor` 添加到支持的目标中。
 
-## What We're NOT Doing
+## 我们不会做的事
 
-- Not converting hooks (Cursor has no hook system -- warn and skip)
-- Not generating `.cursor/cli.json` permissions (user-specific, not plugin-scoped)
-- Not creating `AGENTS.md` (Cursor reads it natively, but not part of plugin conversion)
-- Not using `globs` field intelligently (would require analyzing agent content to guess file patterns)
-- Not adding sync support (follow-up task)
-- Not transforming content inside copied SKILL.md files (known limitation -- skills may reference `.claude/` paths internally)
-- Not clearing old output before writing (matches existing target behavior -- re-runs accumulate)
+- 不转换 hook（Cursor 没有 hook 系统 -- 警告并跳过）
+- 不生成 `.cursor/cli.json` 权限（用户特定，非插件范围）
+- 不创建 `AGENTS.md`（Cursor 原生读取它，但不是插件转换的一部分）
+- 不智能使用 `globs` 字段（需要分析智能体内容来猜测文件模式）
+- 不添加同步支持（后续任务）
+- 不转换复制的 SKILL.md 文件内部的内容（已知限制 -- skill 可能内部引用 `.claude/` 路径）
+- 不在写入前清除旧输出（与现有目标行为一致 -- 重新运行会累积）
 
-## Complexity Assessment
+## 复杂度评估
 
-This is a **medium change**. The converter architecture is well-established with three existing targets, so this is mostly pattern-following. The key novelties are:
+这是一个**中等变更**。转换器架构已有三个现有目标，因此这主要是遵循模式。关键新颖之处在于：
 
-1. The `.mdc` frontmatter format (different from all other targets)
-2. Agents map to "rules" rather than a direct equivalent
-3. Commands are plain markdown (no frontmatter) unlike other targets
-4. Name deduplication needed for flattened command namespaces
+1. `.mdc` frontmatter 格式（与所有其他目标不同）
+2. 智能体映射到 "规则" 而非直接等效项
+3. 命令是纯 Markdown（无 frontmatter），与其他目标不同
+4. 扁平化命令命名空间需要去重
 
-Skills being identical across platforms simplifies things significantly. MCP config is nearly 1:1.
+skill 在各平台间相同，这大大简化了事情。MCP 配置几乎是 1:1。
 
-## References
+## 参考
 
-- Cursor Rules: `.cursor/rules/*.mdc` with `description`, `globs`, `alwaysApply` frontmatter
-- Cursor Commands: `.cursor/commands/*.md` (plain markdown, no frontmatter)
-- Cursor Skills: `.cursor/skills/*/SKILL.md` (open standard, identical to Claude Code)
-- Cursor MCP: `.cursor/mcp.json` with `mcpServers` key
-- Cursor CLI: `cursor-agent` command (launched August 2025)
-- Existing codex converter: `src/converters/claude-to-codex.ts` (has `uniqueName()` deduplication pattern)
-- Existing droid writer: `src/targets/droid.ts` (has double-nesting guard pattern)
-- Existing codex plan: `docs/plans/2026-02-08-feat-convert-local-md-settings-for-opencode-codex-plan.md`
-- Target provider checklist: `AGENTS.md` section "Adding a New Target Provider"
+- Cursor 规则：`.cursor/rules/*.mdc`，含 `description`、`globs`、`alwaysApply` frontmatter
+- Cursor 命令：`.cursor/commands/*.md`（纯 Markdown，无 frontmatter）
+- Cursor skill：`.cursor/skills/*/SKILL.md`（开放标准，与 Claude Code 相同）
+- Cursor MCP：`.cursor/mcp.json`，含 `mcpServers` 键
+- Cursor CLI：`cursor-agent` 命令（2025 年 8 月发布）
+- 现有 codex 转换器：`src/converters/claude-to-codex.ts`（含 `uniqueName()` 去重模式）
+- 现有 droid writer：`src/targets/droid.ts`（含双重嵌套防护模式）
+- 现有 codex 计划：`docs/plans/2026-02-08-feat-convert-local-md-settings-for-opencode-codex-plan.md`
+- 目标提供方检查清单：`AGENTS.md` 中的 "Adding a New Target Provider" 部分

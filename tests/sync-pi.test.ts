@@ -6,7 +6,7 @@ import { syncToPi } from "../src/sync/pi"
 import type { ClaudeHomeConfig } from "../src/parsers/claude-home"
 
 describe("syncToPi", () => {
-  test("symlinks skills and writes MCPorter config", async () => {
+  test("创建 skill 的符号链接并写入 MCPorter 配置", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-pi-"))
     const fixtureSkillDir = path.join(import.meta.dir, "fixtures", "sample-plugin", "skills", "skill-one")
 
@@ -39,7 +39,7 @@ describe("syncToPi", () => {
     expect(mcporterConfig.mcpServers.local?.command).toBe("echo")
   })
 
-  test("merges existing MCPorter config", async () => {
+  test("合并已有的 MCPorter 配置", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-pi-merge-"))
     const mcporterPath = path.join(tempRoot, "compound-engineering", "mcporter.json")
     await fs.mkdir(path.dirname(mcporterPath), { recursive: true })

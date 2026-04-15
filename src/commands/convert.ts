@@ -14,66 +14,66 @@ const permissionModes: PermissionMode[] = ["none", "broad", "from-commands"]
 export default defineCommand({
   meta: {
     name: "convert",
-    description: "Convert a Claude Code plugin into another format",
+    description: "将 Claude Code 插件转换为其他格式",
   },
   args: {
     source: {
       type: "positional",
       required: true,
-      description: "Path to the Claude plugin directory",
+      description: "Claude 插件目录的路径",
     },
     to: {
       type: "string",
       default: "opencode",
-      description: "Target format (opencode | codex | droid | cursor | pi | copilot | gemini | kiro | windsurf | openclaw | qwen | all)",
+      description: "目标格式 (opencode | codex | droid | cursor | pi | copilot | gemini | kiro | windsurf | openclaw | qwen | all)",
     },
     output: {
       type: "string",
       alias: "o",
-      description: "Output directory (project root)",
+      description: "输出目录（项目根目录）",
     },
     codexHome: {
       type: "string",
       alias: "codex-home",
-      description: "Write Codex output to this .codex root (ex: ~/.codex)",
+      description: "将 Codex 输出写入此 .codex 根目录（例如：~/.codex）",
     },
     piHome: {
       type: "string",
       alias: "pi-home",
-      description: "Write Pi output to this Pi root (ex: ~/.pi/agent or ./.pi)",
+      description: "将 Pi 输出写入此 Pi 根目录（例如：~/.pi/agent 或 ./.pi）",
     },
     openclawHome: {
       type: "string",
       alias: "openclaw-home",
-      description: "Write OpenClaw output to this extensions root (ex: ~/.openclaw/extensions)",
+      description: "将 OpenClaw 输出写入此扩展根目录（例如：~/.openclaw/extensions）",
     },
     qwenHome: {
       type: "string",
       alias: "qwen-home",
-      description: "Write Qwen output to this Qwen extensions root (ex: ~/.qwen/extensions)",
+      description: "将 Qwen 输出写入此 Qwen 扩展根目录（例如：~/.qwen/extensions）",
     },
     scope: {
       type: "string",
-      description: "Scope level: global | workspace (default varies by target)",
+      description: "作用域级别：global | workspace（默认值因目标而异）",
     },
     also: {
       type: "string",
-      description: "Comma-separated extra targets to generate (ex: codex)",
+      description: "额外生成的目标，以逗号分隔（例如：codex）",
     },
     permissions: {
       type: "string",
       default: "broad",
-      description: "Permission mapping: none | broad | from-commands",
+      description: "权限映射：none | broad | from-commands",
     },
     agentMode: {
       type: "string",
       default: "subagent",
-      description: "Default agent mode: primary | subagent",
+      description: "默认智能体模式：primary | subagent",
     },
     inferTemperature: {
       type: "boolean",
       default: true,
-      description: "Infer agent temperature from name/description",
+      description: "根据名称/描述推断智能体 temperature",
     },
   },
   async run({ args }) {
@@ -81,7 +81,7 @@ export default defineCommand({
 
     const permissions = String(args.permissions)
     if (!permissionModes.includes(permissions as PermissionMode)) {
-      throw new Error(`Unknown permissions mode: ${permissions}`)
+      throw new Error(`未知的权限模式：${permissions}`)
     }
 
     const plugin = await loadClaudePlugin(String(args.source))
@@ -103,11 +103,11 @@ export default defineCommand({
       const activeTargets = detected.filter((t) => t.detected)
 
       if (activeTargets.length === 0) {
-        console.log("No AI coding tools detected. Install at least one tool first.")
+        console.log("未检测到 AI 编程工具。请先安装至少一个工具。")
         return
       }
 
-      console.log(`Detected ${activeTargets.length} tool(s):`)
+      console.log(`检测到 ${activeTargets.length} 个工具：`)
       for (const tool of detected) {
         console.log(`  ${tool.detected ? "✓" : "✗"} ${tool.name} — ${tool.reason}`)
       }
@@ -115,12 +115,12 @@ export default defineCommand({
       for (const tool of activeTargets) {
         const handler = targets[tool.name]
         if (!handler || !handler.implemented) {
-          console.warn(`Skipping ${tool.name}: not implemented.`)
+          console.warn(`跳过 ${tool.name}：尚未实现。`)
           continue
         }
         const bundle = handler.convert(plugin, options)
         if (!bundle) {
-          console.warn(`Skipping ${tool.name}: no output returned.`)
+          console.warn(`跳过 ${tool.name}：未返回输出。`)
           continue
         }
         const root = resolveTargetOutputRoot({
@@ -134,7 +134,7 @@ export default defineCommand({
           hasExplicitOutput,
         })
         await handler.write(root, bundle)
-        console.log(`Converted ${plugin.manifest.name} to ${tool.name} at ${root}`)
+        console.log(`已将 ${plugin.manifest.name} 转换为 ${tool.name}，输出至 ${root}`)
       }
 
       if (activeTargets.some((t) => t.name === "codex")) {
@@ -145,11 +145,11 @@ export default defineCommand({
 
     const target = targets[targetName]
     if (!target) {
-      throw new Error(`Unknown target: ${targetName}`)
+      throw new Error(`未知的目标：${targetName}`)
     }
 
     if (!target.implemented) {
-      throw new Error(`Target ${targetName} is registered but not implemented yet.`)
+      throw new Error(`目标 ${targetName} 已注册但尚未实现。`)
     }
 
     const resolvedScope = validateScope(targetName, target, args.scope ? String(args.scope) : undefined)
@@ -167,27 +167,27 @@ export default defineCommand({
     })
     const bundle = target.convert(plugin, options)
     if (!bundle) {
-      throw new Error(`Target ${targetName} did not return a bundle.`)
+      throw new Error(`目标 ${targetName} 未返回 bundle。`)
     }
 
     await target.write(primaryOutputRoot, bundle, resolvedScope)
-    console.log(`Converted ${plugin.manifest.name} to ${targetName} at ${primaryOutputRoot}`)
+    console.log(`已将 ${plugin.manifest.name} 转换为 ${targetName}，输出至 ${primaryOutputRoot}`)
 
     const extraTargets = parseExtraTargets(args.also)
     const allTargets = [targetName, ...extraTargets]
     for (const extra of extraTargets) {
       const handler = targets[extra]
       if (!handler) {
-        console.warn(`Skipping unknown target: ${extra}`)
+        console.warn(`跳过未知的目标：${extra}`)
         continue
       }
       if (!handler.implemented) {
-        console.warn(`Skipping ${extra}: not implemented yet.`)
+        console.warn(`跳过 ${extra}：尚未实现。`)
         continue
       }
       const extraBundle = handler.convert(plugin, options)
       if (!extraBundle) {
-        console.warn(`Skipping ${extra}: no output returned.`)
+        console.warn(`跳过 ${extra}：未返回输出。`)
         continue
       }
       const extraRoot = resolveTargetOutputRoot({
@@ -202,7 +202,7 @@ export default defineCommand({
         scope: handler.defaultScope,
       })
       await handler.write(extraRoot, extraBundle, handler.defaultScope)
-      console.log(`Converted ${plugin.manifest.name} to ${extra} at ${extraRoot}`)
+      console.log(`已将 ${plugin.manifest.name} 转换为 ${extra}，输出至 ${extraRoot}`)
     }
 
     if (allTargets.includes("codex")) {

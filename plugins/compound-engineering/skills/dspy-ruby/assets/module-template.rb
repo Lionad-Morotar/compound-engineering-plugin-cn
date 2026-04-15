@@ -1,20 +1,20 @@
 # frozen_string_literal: true
 
 # =============================================================================
-# DSPy.rb Module Template — v0.34.3 API
+# DSPy.rb Module 模板 — v0.34.3 API
 #
-# Modules orchestrate predictors, tools, and business logic.
+# Module 编排 predictors、tools 和业务逻辑。
 #
-# Key patterns:
-#   - Use .call() to invoke (not .forward())
-#   - Access results with result.field (not result[:field])
-#   - Use DSPy::Tools::Base for tools (not DSPy::Tool)
-#   - Use lifecycle callbacks (before/around/after) for cross-cutting concerns
-#   - Use DSPy.with_lm for temporary model overrides
-#   - Use configure_predictor for fine-grained agent control
+# 关键模式：
+#   - 调用时使用 .call()（而非 .forward()）
+#   - 使用 result.field 访问结果（而非 result[:field]）
+#   - 工具使用 DSPy::Tools::Base（而非 DSPy::Tool）
+#   - 使用生命周期回调（before/around/after）处理横切关注点
+#   - 使用 DSPy.with_lm 临时覆盖模型
+#   - 使用 configure_predictor 实现细粒度的智能体控制
 # =============================================================================
 
-# --- Basic Module ---
+# --- 基础 Module ---
 
 class BasicClassifier < DSPy::Module
   def initialize
@@ -27,13 +27,13 @@ class BasicClassifier < DSPy::Module
   end
 end
 
-# Usage:
+# 用法：
 #   classifier = BasicClassifier.new
 #   result = classifier.call(text: "This is a test")
 #   result.category   # => "technical"
 #   result.confidence  # => 0.95
 
-# --- Module with Chain of Thought ---
+# --- 带思维链的 Module ---
 
 class ReasoningClassifier < DSPy::Module
   def initialize
@@ -43,12 +43,12 @@ class ReasoningClassifier < DSPy::Module
 
   def forward(text:)
     result = @predictor.call(text: text)
-    # ChainOfThought adds result.reasoning automatically
+    # ChainOfThought 自动添加 result.reasoning
     result
   end
 end
 
-# --- Module with Lifecycle Callbacks ---
+# --- 带生命周期回调的 Module ---
 
 class InstrumentedModule < DSPy::Module
   before :setup_metrics
@@ -67,13 +67,13 @@ class InstrumentedModule < DSPy::Module
 
   private
 
-  # Runs before forward
+  # 在 forward 之前运行
   def setup_metrics
     @start_time = Time.now
     Rails.logger.info "Starting prediction"
   end
 
-  # Wraps forward — must call yield
+  # 包裹 forward — 必须调用 yield
   def manage_context
     load_user_context
     result = yield
@@ -81,7 +81,7 @@ class InstrumentedModule < DSPy::Module
     result
   end
 
-  # Runs after forward completes
+  # 在 forward 完成后运行
   def log_completion
     duration = Time.now - @start_time
     Rails.logger.info "Prediction completed in #{duration}s"
@@ -91,10 +91,10 @@ class InstrumentedModule < DSPy::Module
   def save_updated_context(_result) = nil
 end
 
-# Execution order: before → around (before yield) → forward → around (after yield) → after
-# Callbacks are inherited from parent classes and execute in registration order.
+# 执行顺序：before → around（yield 前）→ forward → around（yield 后）→ after
+# 回调从父类继承，并按注册顺序执行。
 
-# --- Module with Tools ---
+# --- 带工具的 Module ---
 
 class SearchTool < DSPy::Tools::Base
   tool_name "search"
@@ -102,7 +102,7 @@ class SearchTool < DSPy::Tools::Base
 
   sig { params(query: String, max_results: Integer).returns(T::Array[T::Hash[Symbol, String]]) }
   def call(query:, max_results: 5)
-    # Implementation here
+    # 在此实现
     [{ title: "Result 1", url: "https://example.com" }]
   end
 end
@@ -133,7 +133,7 @@ class ResearchAgent < DSPy::Module
   end
 end
 
-# --- Module with Per-Task Model Selection ---
+# --- 按任务选择模型的 Module ---
 
 class SmartRouter < DSPy::Module
   def initialize
@@ -143,12 +143,12 @@ class SmartRouter < DSPy::Module
   end
 
   def forward(text:)
-    # Use fast model for classification
+    # 分类使用快速模型
     DSPy.with_lm(fast_model) do
       route = @classifier.call(text: text)
 
       if route.requires_deep_analysis
-        # Switch to powerful model for analysis
+        # 分析切换到强力模型
         DSPy.with_lm(powerful_model) do
           @analyzer.call(text: text)
         end
@@ -175,7 +175,7 @@ class SmartRouter < DSPy::Module
   end
 end
 
-# --- Module with configure_predictor ---
+# --- 使用 configure_predictor 的 Module ---
 
 class ConfiguredAgent < DSPy::Module
   def initialize
@@ -183,10 +183,10 @@ class ConfiguredAgent < DSPy::Module
     tools = [SearchTool.new, FinishTool.new]
     @agent = DSPy::ReAct.new(ResearchSignature, tools: tools)
 
-    # Set default model for all internal predictors
+    # 为所有内部 predictors 设置默认模型
     @agent.configure { |c| c.lm = DSPy::LM.new('ruby_llm/gemini-2.5-flash', structured_outputs: true) }
 
-    # Override specific predictor with a more capable model
+    # 用更强的模型覆盖特定 predictor
     @agent.configure_predictor('thought_generator') do |c|
       c.lm = DSPy::LM.new('ruby_llm/claude-sonnet-4-20250514', structured_outputs: true)
     end
@@ -197,12 +197,12 @@ class ConfiguredAgent < DSPy::Module
   end
 end
 
-# Available internal predictors by agent type:
+# 按智能体类型的可用内部 predictors：
 #   DSPy::ReAct      → thought_generator, observation_processor
 #   DSPy::CodeAct    → code_generator, observation_processor
 #   DSPy::DeepSearch → seed_predictor, search_predictor, reader_predictor, reason_predictor
 
-# --- Module with Event Subscriptions ---
+# --- 带事件订阅的 Module ---
 
 class TokenTrackingModule < DSPy::Module
   subscribe 'lm.tokens', :track_tokens, scope: :descendants
@@ -226,10 +226,10 @@ class TokenTrackingModule < DSPy::Module
   end
 end
 
-# Module-scoped subscriptions automatically scope to the module instance and descendants.
-# Use scope: :self_only to restrict delivery to the module itself (ignoring children).
+# Module 级别的订阅自动限定到 module 实例及其后代。
+# 使用 scope: :self_only 将投递限制到 module 本身（忽略子级）。
 
-# --- Tool That Wraps a Prediction ---
+# --- 包装预测的 Tool ---
 
 class RerankTool < DSPy::Tools::Base
   tool_name "rerank"
@@ -240,10 +240,10 @@ class RerankTool < DSPy::Tools::Base
 
   sig { params(query: String, items: T::Array[T::Hash[Symbol, T.untyped]]).returns(T::Hash[Symbol, T.untyped]) }
   def call(query:, items: [])
-    # Short-circuit: skip LLM for small sets
+    # 短路：小集合跳过 LLM
     return { scored_items: items, reranked: false } if items.size < MIN_ITEMS_FOR_LLM
 
-    # Cap to prevent token overflow
+    # 限制上限以防止 token 溢出
     capped_items = items.first(MAX_ITEMS)
 
     predictor = DSPy::Predict.new(RerankSignature)
@@ -257,13 +257,13 @@ class RerankTool < DSPy::Tools::Base
   end
 end
 
-# Key patterns for tools wrapping predictions:
-#   - Short-circuit LLM calls when unnecessary (small data, trivial cases)
-#   - Cap input size to prevent token overflow
-#   - Per-tool model selection via configure
-#   - Graceful error handling with fallback data
+# 包装预测的 tools 关键模式：
+#   - 在不需要时短路 LLM 调用（小数据、平凡情况）
+#   - 限制输入大小以防止 token 溢出
+#   - 通过 configure 实现按工具模型选择
+#   - 优雅的错误处理并回退数据
 
-# --- Multi-Step Pipeline ---
+# --- 多步 Pipeline ---
 
 class AnalysisPipeline < DSPy::Module
   def initialize
@@ -280,7 +280,7 @@ class AnalysisPipeline < DSPy::Module
   end
 end
 
-# --- Observability with Spans ---
+# --- 使用 Span 的可观测性 ---
 
 class TracedModule < DSPy::Module
   def initialize

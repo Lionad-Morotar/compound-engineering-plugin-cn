@@ -2,11 +2,11 @@
 
 ## Tools::Base
 
-`DSPy::Tools::Base` is the base class for single-purpose tools. Each subclass exposes one operation to an LLM agent through a `call` method.
+`DSPy::Tools::Base` 是单用途工具的基类。每个子类通过 `call` 方法向大语言模型智能体暴露一个操作。
 
-### Defining a Tool
+### 定义工具
 
-Set the tool's identity with the `tool_name` and `tool_description` class-level DSL methods. Define the `call` instance method with a Sorbet `sig` declaration so DSPy.rb can generate the JSON schema the LLM uses to invoke the tool.
+使用类级 DSL 方法 `tool_name` 和 `tool_description` 设置工具身份。用 Sorbet `sig` 声明定义 `call` 实例方法，以便 DSPy.rb 能生成大语言模型调用该工具所需的 JSON schema。
 
 ```ruby
 class WeatherLookup < DSPy::Tools::Base
@@ -23,17 +23,17 @@ class WeatherLookup < DSPy::Tools::Base
 end
 ```
 
-Key points:
+要点：
 
-- Inherit from `DSPy::Tools::Base`, not `DSPy::Tool`.
-- Use `tool_name` (class method) to set the name the LLM sees. Without it, the class name is lowercased as a fallback.
-- Use `tool_description` (class method) to set the human-readable description surfaced in the tool schema.
-- The `call` method must use **keyword arguments**. Positional arguments are supported but keyword arguments produce better schemas.
-- Always attach a Sorbet `sig` to `call`. Without a signature, the generated schema has empty properties and the LLM cannot determine parameter types.
+- 继承自 `DSPy::Tools::Base`，而不是 `DSPy::Tool`。
+- 使用 `tool_name`（类方法）设置大语言模型看到的名称。未设置时，类名会转为小写作为回退。
+- 使用 `tool_description`（类方法）设置在工具 schema 中展示的人类可读描述。
+- `call` 方法必须使用**关键字参数**。位置参数也受支持，但关键字参数能产生更好的 schema。
+- 始终给 `call` 附加 Sorbet `sig`。没有签名时，生成的 schema 属性为空，大语言模型无法确定参数类型。
 
-### Schema Generation
+### Schema 生成
 
-`call_schema_object` introspects the Sorbet signature on `call` and returns a hash representing the JSON Schema `parameters` object:
+`call_schema_object` 内省 `call` 上的 Sorbet 签名，并返回表示 JSON Schema `parameters` 对象的哈希：
 
 ```ruby
 WeatherLookup.call_schema_object
@@ -47,7 +47,7 @@ WeatherLookup.call_schema_object
 # }
 ```
 
-`call_schema` wraps this in the full LLM tool-calling format:
+`call_schema` 将其包装为完整的大语言模型工具调用格式：
 
 ```ruby
 WeatherLookup.call_schema
@@ -61,9 +61,9 @@ WeatherLookup.call_schema
 # }
 ```
 
-### Using Tools with ReAct
+### 与 ReAct 一起使用工具
 
-Pass tool instances in an array to `DSPy::ReAct`:
+将工具实例以数组形式传给 `DSPy::ReAct`：
 
 ```ruby
 agent = DSPy::ReAct.new(
@@ -75,15 +75,15 @@ result = agent.call(question: "What is the weather in Berlin?")
 puts result.answer
 ```
 
-Access output fields with dot notation (`result.answer`), not hash access (`result[:answer]`).
+使用点符号访问输出字段（`result.answer`），而不是哈希访问（`result[:answer]`）。
 
 ---
 
 ## Tools::Toolset
 
-`DSPy::Tools::Toolset` groups multiple related methods into a single class. Each exposed method becomes an independent tool from the LLM's perspective.
+`DSPy::Tools::Toolset` 将多个相关方法分组到一个类中。从大语言模型的视角看，每个暴露的方法都成为一个独立的工具。
 
-### Defining a Toolset
+### 定义 Toolset
 
 ```ruby
 class DatabaseToolset < DSPy::Tools::Toolset
@@ -112,29 +112,29 @@ class DatabaseToolset < DSPy::Tools::Toolset
 end
 ```
 
-### DSL Methods
+### DSL 方法
 
-**`toolset_name(name)`** -- Set the prefix for all generated tool names. If omitted, the class name minus `Toolset` suffix is lowercased (e.g., `DatabaseToolset` becomes `database`).
+**`toolset_name(name)`** -- 设置所有生成工具名称的前缀。如果省略，类名去掉 `Toolset` 后缀后转为小写（例如，`DatabaseToolset` 变为 `database`）。
 
 ```ruby
 toolset_name "db"
-# tool :query produces a tool named "db_query"
+# tool :query 生成名为 "db_query" 的工具
 ```
 
-**`tool(method_name, tool_name:, description:)`** -- Expose a method as a tool.
+**`tool(method_name, tool_name:, description:)`** -- 将方法暴露为工具。
 
-- `method_name` (Symbol, required) -- the instance method to expose.
-- `tool_name:` (String, optional) -- override the default `<toolset_name>_<method_name>` naming.
-- `description:` (String, optional) -- description shown to the LLM. Defaults to a humanized version of the method name.
+- `method_name` (Symbol, 必需) -- 要暴露的实例方法。
+- `tool_name:` (String, 可选) -- 覆盖默认的 `<toolset_name>_<method_name>` 命名。
+- `description:` (String, 可选) -- 展示给大语言模型的描述。默认为方法名的人性化版本。
 
 ```ruby
 tool :word_count, tool_name: "text_wc", description: "Count lines, words, and characters"
-# Produces a tool named "text_wc" instead of "text_word_count"
+# 生成名为 "text_wc" 的工具，而不是 "text_word_count"
 ```
 
-### Converting to a Tool Array
+### 转换为工具数组
 
-Call `to_tools` on the class (not an instance) to get an array of `ToolProxy` objects compatible with `DSPy::Tools::Base`:
+在类（而非实例）上调用 `to_tools` 以获取与 `DSPy::Tools::Base` 兼容的 `ToolProxy` 对象数组：
 
 ```ruby
 agent = DSPy::ReAct.new(
@@ -143,11 +143,11 @@ agent = DSPy::ReAct.new(
 )
 ```
 
-Each `ToolProxy` wraps one method, delegates `call` to the underlying toolset instance, and generates its own JSON schema from the method's Sorbet signature.
+每个 `ToolProxy` 包装一个方法，将 `call` 委托给底层的 toolset 实例，并从方法的 Sorbet 签名生成自己的 JSON schema。
 
-### Shared State
+### 共享状态
 
-All tool proxies from a single `to_tools` call share one toolset instance. Store shared state (connections, caches, configuration) in the toolset's `initialize`:
+单次 `to_tools` 调用生成的所有工具代理共享同一个 toolset 实例。将共享状态（连接、缓存、配置）存储在 toolset 的 `initialize` 中：
 
 ```ruby
 class ApiToolset < DSPy::Tools::Toolset
@@ -178,11 +178,11 @@ end
 
 ---
 
-## Type Safety
+## 类型安全
 
-Sorbet signatures on tool methods drive both JSON schema generation and automatic type coercion of LLM responses.
+工具方法上的 Sorbet 签名同时驱动 JSON schema 生成和大语言模型响应的自动类型强制转换。
 
-### Basic Types
+### 基本类型
 
 ```ruby
 sig { params(
@@ -197,7 +197,7 @@ def analyze(text:, count:, score:, enabled:, threshold:)
 end
 ```
 
-| Sorbet Type      | JSON Schema                                        |
+| Sorbet 类型      | JSON Schema                                        |
 |------------------|----------------------------------------------------|
 | `String`         | `{"type": "string"}`                               |
 | `Integer`        | `{"type": "integer"}`                              |
@@ -212,9 +212,9 @@ end
 | `T.any(T1, T2)`  | `{"oneOf": [{...}, {...}]}`                        |
 | `T.class_of(X)`  | `{"type": "string"}`                               |
 
-### T::Enum Parameters
+### T::Enum 参数
 
-Define a `T::Enum` and reference it in a tool signature. DSPy.rb generates a JSON Schema `enum` constraint and automatically deserializes the LLM's string response into the correct enum instance.
+定义一个 `T::Enum` 并在工具签名中引用它。DSPy.rb 会生成 JSON Schema `enum` 约束，并自动将大语言模型的字符串响应反序列化为正确的枚举实例。
 
 ```ruby
 class Priority < T::Enum
@@ -240,7 +240,7 @@ def update_task(priority:, status:)
 end
 ```
 
-The generated schema constrains the parameter to valid values:
+生成的 schema 将参数限制为有效值：
 
 ```json
 {
@@ -251,11 +251,11 @@ The generated schema constrains the parameter to valid values:
 }
 ```
 
-**Case-insensitive matching**: When the LLM returns `"HIGH"` or `"High"` instead of `"high"`, DSPy.rb first tries an exact `try_deserialize`, then falls back to a case-insensitive lookup. This prevents failures caused by LLM casing variations.
+**不区分大小写匹配**：当大语言模型返回 `"HIGH"` 或 `"High"` 而不是 `"high"` 时，DSPy.rb 先尝试精确的 `try_deserialize`，然后回退到不区分大小写的查找。这可以防止因大语言模型大小写变化导致的失败。
 
-### T::Struct Parameters
+### T::Struct 参数
 
-Use `T::Struct` for complex nested objects. DSPy.rb generates nested JSON Schema properties and recursively coerces the LLM's hash response into struct instances.
+对复杂的嵌套对象使用 `T::Struct`。DSPy.rb 会生成嵌套的 JSON Schema 属性，并递归地将大语言模型的哈希响应强制转换为 struct 实例。
 
 ```ruby
 class TaskMetadata < T::Struct
@@ -279,11 +279,11 @@ def create_task(task:)
 end
 ```
 
-The LLM sees the full nested object schema and DSPy.rb reconstructs the struct tree from the JSON response, including enum fields inside nested structs.
+大语言模型会看到完整的嵌套对象 schema，DSPy.rb 会从 JSON 响应中重建 struct 树，包括嵌套 struct 内部的枚举字段。
 
-### Nilable Parameters
+### 可空参数
 
-Mark optional parameters with `T.nilable(...)` and provide a default value of `nil` in the method signature. These parameters are excluded from the JSON Schema `required` array.
+用 `T.nilable(...)` 标记可选参数，并在方法签名中提供默认值为 `nil`。这些参数会被排除在 JSON Schema `required` 数组之外。
 
 ```ruby
 sig { params(
@@ -292,13 +292,13 @@ sig { params(
   filter: T.nilable(String)
 ).returns(String) }
 def search(query:, max_results: nil, filter: nil)
-  # query is required; max_results and filter are optional
+  # query 是必需的；max_results 和 filter 是可选的
 end
 ```
 
-### Collections
+### 集合
 
-Typed arrays and hashes generate precise item/value schemas:
+类型化数组和哈希会生成精确的项/值 schema：
 
 ```ruby
 sig { params(
@@ -307,41 +307,41 @@ sig { params(
   config: T::Hash[String, T.any(String, Integer, Float)]
 ).returns(String) }
 def configure(tags:, priorities:, config:)
-  # Array elements and hash values are validated and coerced
+  # 数组元素和哈希值会被验证和强制转换
 end
 ```
 
-### Union Types
+### 联合类型
 
-`T.any(...)` generates a `oneOf` JSON Schema. When one of the union members is a `T::Struct`, DSPy.rb uses the `_type` discriminator field to select the correct struct class during coercion.
+`T.any(...)` 生成 `oneOf` JSON Schema。当联合成员之一是 `T::Struct` 时，DSPy.rb 使用 `_type` 判别字段在强制转换期间选择正确的 struct 类。
 
 ```ruby
 sig { params(value: T.any(String, Integer, Float)).returns(String) }
 def handle_flexible(value:)
-  # Accepts multiple types
+  # 接受多种类型
 end
 ```
 
 ---
 
-## Built-in Toolsets
+## 内置 Toolsets
 
 ### TextProcessingToolset
 
-`DSPy::Tools::TextProcessingToolset` provides Unix-style text analysis and manipulation operations. Toolset name prefix: `text`.
+`DSPy::Tools::TextProcessingToolset` 提供 Unix 风格的文本分析和操作操作。Toolset 名称前缀：`text`。
 
-| Tool Name                         | Method            | Description                                |
+| 工具名称                         | 方法            | 描述                                |
 |-----------------------------------|-------------------|--------------------------------------------|
-| `text_grep`                       | `grep`            | Search for patterns with optional case-insensitive and count-only modes |
-| `text_wc`                         | `word_count`      | Count lines, words, and characters         |
-| `text_rg`                         | `ripgrep`         | Fast pattern search with context lines     |
-| `text_extract_lines`              | `extract_lines`   | Extract a range of lines by number         |
-| `text_filter_lines`               | `filter_lines`    | Keep or reject lines matching a regex      |
-| `text_unique_lines`               | `unique_lines`    | Deduplicate lines, optionally preserving order |
-| `text_sort_lines`                 | `sort_lines`      | Sort lines alphabetically or numerically   |
-| `text_summarize_text`             | `summarize_text`  | Produce a statistical summary (counts, averages, frequent words) |
+| `text_grep`                       | `grep`            | 搜索模式，支持可选的不区分大小写和仅计数模式 |
+| `text_wc`                         | `word_count`      | 统计行数、字数和字符数         |
+| `text_rg`                         | `ripgrep`         | 快速模式搜索，带上下文行     |
+| `text_extract_lines`              | `extract_lines`   | 按行号提取一段行         |
+| `text_filter_lines`               | `filter_lines`    | 保留或排除匹配正则表达式的行      |
+| `text_unique_lines`               | `unique_lines`    | 去重行，可选保留顺序 |
+| `text_sort_lines`                 | `sort_lines`      | 按字母或数字排序行   |
+| `text_summarize_text`             | `summarize_text`  | 生成统计摘要（计数、平均值、高频词） |
 
-Usage:
+用法：
 
 ```ruby
 agent = DSPy::ReAct.new(
@@ -355,19 +355,19 @@ puts result.answer
 
 ### GitHubCLIToolset
 
-`DSPy::Tools::GitHubCLIToolset` wraps the `gh` CLI for read-oriented GitHub operations. Toolset name prefix: `github`.
+`DSPy::Tools::GitHubCLIToolset` 包装 `gh` CLI 用于面向读取的 GitHub 操作。Toolset 名称前缀：`github`。
 
-| Tool Name              | Method            | Description                                       |
+| 工具名称              | 方法            | 描述                                       |
 |------------------------|-------------------|---------------------------------------------------|
-| `github_list_issues`   | `list_issues`     | List issues filtered by state, labels, assignee   |
-| `github_list_prs`      | `list_prs`        | List pull requests filtered by state, author, base|
-| `github_get_issue`     | `get_issue`       | Retrieve details of a single issue                |
-| `github_get_pr`        | `get_pr`          | Retrieve details of a single pull request         |
-| `github_api_request`   | `api_request`     | Make an arbitrary GET request to the GitHub API    |
-| `github_traffic_views` | `traffic_views`   | Fetch repository traffic view counts              |
-| `github_traffic_clones`| `traffic_clones`  | Fetch repository traffic clone counts             |
+| `github_list_issues`   | `list_issues`     | 按状态、标签、受理人筛选列出问题   |
+| `github_list_prs`      | `list_prs`        | 按状态、作者、基础分支筛选列出拉取请求|
+| `github_get_issue`     | `get_issue`       | 获取单个问题的详细信息                |
+| `github_get_pr`        | `get_pr`          | 获取单个拉取请求的详细信息         |
+| `github_api_request`   | `api_request`     | 向 GitHub API 发起任意 GET 请求    |
+| `github_traffic_views` | `traffic_views`   | 获取仓库流量浏览计数              |
+| `github_traffic_clones`| `traffic_clones`  | 获取仓库流量克隆计数             |
 
-This toolset uses `T::Enum` parameters (`IssueState`, `PRState`, `ReviewState`) for state filters, demonstrating enum-based tool signatures in practice.
+该 toolset 对状态过滤器使用 `T::Enum` 参数（`IssueState`、`PRState`、`ReviewState`），展示了基于枚举的工具签名实践。
 
 ```ruby
 agent = DSPy::ReAct.new(
@@ -378,11 +378,11 @@ agent = DSPy::ReAct.new(
 
 ---
 
-## Testing
+## 测试
 
-### Unit Testing Individual Tools
+### 单元测试单个工具
 
-Test `DSPy::Tools::Base` subclasses by instantiating and calling `call` directly:
+通过实例化并直接调用 `call` 来测试 `DSPy::Tools::Base` 子类：
 
 ```ruby
 RSpec.describe WeatherLookup do
@@ -405,9 +405,9 @@ RSpec.describe WeatherLookup do
 end
 ```
 
-### Unit Testing Toolsets
+### 单元测试 Toolsets
 
-Test toolset methods directly on an instance. Verify tool generation with `to_tools`:
+直接在实例上测试 toolset 方法。用 `to_tools` 验证工具生成：
 
 ```ruby
 RSpec.describe DatabaseToolset do
@@ -432,9 +432,9 @@ RSpec.describe DatabaseToolset do
 end
 ```
 
-### Mocking Predictions Inside Tools
+### 在工具中 Mock Predictions
 
-When a tool calls a DSPy predictor internally, stub the predictor to isolate tool logic from LLM calls:
+当工具内部调用 DSPy predictor 时，stub predictor 以将工具逻辑与大语言模型调用隔离：
 
 ```ruby
 class SmartSearchTool < DSPy::Tools::Base
@@ -477,15 +477,15 @@ RSpec.describe SmartSearchTool do
 end
 ```
 
-### Testing Enum Coercion
+### 测试枚举强制转换
 
-Verify that string values from LLM responses deserialize into the correct enum instances:
+验证大语言模型响应中的字符串值能否反序列化为正确的枚举实例：
 
 ```ruby
 RSpec.describe "enum coercion" do
   it "handles case-insensitive enum values" do
     toolset = GitHubCLIToolset.new
-    # The LLM may return "OPEN" instead of "open"
+    # 大语言模型可能返回 "OPEN" 而不是 "open"
     result = toolset.list_issues(state: IssueState::Open)
     expect(result).to be_a(String)
   end
@@ -494,9 +494,9 @@ end
 
 ---
 
-## Constraints
+## 约束
 
-- All exposed tool methods must use **keyword arguments**. Positional-only parameters generate schemas but keyword arguments produce more reliable LLM interactions.
-- Each exposed method becomes a **separate, independent tool**. Method chaining or multi-step sequences within a single tool call are not supported.
-- Shared state across tool proxies is scoped to a single `to_tools` call. Separate `to_tools` invocations create separate toolset instances.
-- Methods without a Sorbet `sig` produce an empty parameter schema. The LLM will not know what arguments to pass.
+- 所有暴露的工具方法必须使用**关键字参数**。仅位置参数也能生成 schema，但关键字参数能产生更可靠的大语言模型交互。
+- 每个暴露的方法都成为一个**独立的工具**。单个工具调用内不支持方法链式调用或多步序列。
+- 跨工具代理的共享状态限定在单次 `to_tools` 调用内。单独的 `to_tools` 调用会创建独立的 toolset 实例。
+- 没有 Sorbet `sig` 的方法会产生空的参数 schema。大语言模型将无法知道要传递什么参数。

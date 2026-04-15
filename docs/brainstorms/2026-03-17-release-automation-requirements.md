@@ -3,87 +3,87 @@ date: 2026-03-17
 topic: release-automation
 ---
 
-# Release Automation and Changelog Ownership
+# 发布自动化与变更日志归属
 
-## Problem Frame
+## 问题框架
 
-The repository currently has one automated release flow for the npm CLI, but the broader release story is split across CI, manual maintainer workflows, stale docs, and multiple version surfaces. That makes it hard to batch releases intentionally, hard for multiple maintainers to share release responsibility, and easy for changelogs, plugin manifests, and derived metadata like component counts to drift out of sync. The goal is to move to a release model that supports intentional batching, independent component versioning, centralized history, and CI-owned release authority without forcing version bumps for untouched plugins.
+目前仓库仅有一个针对 npm CLI 的自动化发布流程，但更广义的发布工作分散在 CI、手动维护者工作流、过时的文档以及多个版本面之间。这导致难以有意识地批量发布、多位维护者难以共享发布职责，且变更日志、插件清单以及派生元数据（如组件数量）容易失去同步。目标是转向一种支持有意识批量发布、独立组件版本控制、集中化历史记录，以及由 CI 主导发布权限的发布模型，同时避免为未改动的插件强制升级版本。
 
-## Requirements
+## 需求
 
-- R1. The release process must be manually triggered; merging to `main` must not automatically publish a release.
-- R2. The release system must support batching: releasable merges may accumulate on `main` until maintainers decide to cut a release.
-- R3. The release system must maintain a single release PR for the whole repo that stays open until merged and automatically accumulates additional releasable changes merged to `main`.
-- R4. The release system must support independent version bumps for these components: `cli`, `compound-engineering`, `coding-tutor`, and `marketplace`.
-- R5. The release system must not bump untouched plugins or unrelated components.
-- R6. The release system must preserve one centralized root `CHANGELOG.md` as the canonical changelog for the repository.
-- R7. The root changelog must record releases as top-level entries per component version, rather than requiring separate changelog files per plugin.
-- R8. Existing root changelog history must be preserved during the migration; the new release model must not discard or rewrite historical entries in a way that loses continuity.
-- R9. `plugins/compound-engineering/CHANGELOG.md` must no longer be treated as the canonical changelog after the migration.
-- R10. The release process must replace the current `release-docs` workflow; `release-docs` must no longer act as a release authority or required release step.
-- R11. Narrow scripts must replace `release-docs` responsibilities, including metadata synchronization, count calculation, docs generation where still needed, and validation.
-- R12. Release automation must be the sole authority for version bumps, changelog writes, and computed metadata updates such as counts of agents, skills, commands, or similar release-owned descriptions.
-- R13. The release flow must support a dry-run mode that summarizes what would happen without publishing, tagging, or committing release changes.
-- R14. Dry run output must clearly summarize which components would release, the proposed version bumps, the changelog entries that would be added, and any blocking validation failures.
-- R15. Marketplace version bumps must happen only for marketplace-level changes, such as marketplace metadata changes or adding/removing plugins from the catalog.
-- R16. Updating a plugin version alone must not require a marketplace version bump.
-- R17. Plugin-only content changes must be releasable without requiring a CLI version bump when the CLI code itself has not changed.
-- R18. The release model must remain compatible with the current install behavior where `bunx @every-env/compound-plugin install ...` runs the npm CLI but fetches named plugin content from the GitHub repository at runtime.
-- R19. The release process must be triggerable by a maintainer or an AI agent through CI without requiring a local maintainer-only skill.
-- R20. The resulting model must scale to future plugins without requiring the repo to special-case `compound-engineering` forever.
-- R21. The release model must continue to rely on conventional release intent signals (`feat`, `fix`, breaking changes, etc.), but component scopes in commit or PR titles must remain optional rather than required.
-- R22. Release automation must infer component ownership primarily from changed files, not from commit or PR title scopes alone.
-- R23. The repo should enforce parseable conventional PR or merge titles strongly enough for release tooling to classify change type, while avoiding mandatory component scoping on every change.
-- R24. The manual CI-driven release workflow must support explicit bump overrides for exceptional cases, at least `patch`, `minor`, and `major`, without requiring maintainers to create fake or empty commits purely to coerce a release.
-- R25. Bump overrides must be expressible per component rather than only as a repo-wide override.
-- R26. Dry run output must clearly show both the inferred bump and any applied manual override for each affected component.
+- R1. 发布流程必须手动触发；合并到 `main` 不得自动发布版本。
+- R2. 发布系统必须支持批量发布：可发布的合并提交可以先累积在 `main` 上，直到维护者决定切出一个发布版本。
+- R3. 发布系统必须维护一个覆盖整个仓库的发布 PR，该 PR 保持打开状态直到被合并，并自动累积后续合并到 `main` 的可发布变更。
+- R4. 发布系统必须支持以下组件的独立版本升级：`cli`、`compound-engineering`、`coding-tutor` 和 `marketplace`。
+- R5. 发布系统不得为未改动的插件或无关组件升级版本。
+- R6. 发布系统必须保留一个集中式的根目录 `CHANGELOG.md` 作为仓库的权威变更日志。
+- R7. 根变更日志必须按组件版本记录发布内容，作为顶级条目，而不是要求每个插件单独维护变更日志文件。
+- R8. 迁移过程中必须保留现有的根变更日志历史；新的发布模型不得以破坏连续性的方式丢弃或重写历史条目。
+- R9. 迁移后，`plugins/compound-engineering/CHANGELOG.md` 不再被视为权威变更日志。
+- R10. 发布流程必须取代当前的 `release-docs` 工作流；`release-docs` 不再作为发布权限或必需的发布步骤。
+- R11. 必须用细粒度脚本替代 `release-docs` 的职责，包括元数据同步、数量计算、仍需要的文档生成以及验证。
+- R12. 发布自动化必须是版本升级、变更日志写入和计算元数据更新（如智能体、skill、命令数量或类似的发布归属描述）的唯一权威来源。
+- R13. 发布流程必须支持 dry-run 模式，能够总结将要发生的内容，但不实际发布、打标签或提交发布变更。
+- R14. Dry run 输出必须清晰总结哪些组件将发布、提议的版本升级、将要添加的变更日志条目，以及任何阻塞性的验证失败。
+- R15. 仅当发生 marketplace 级别的变更（如 marketplace 元数据变更，或在目录中新增/移除插件）时，才升级 marketplace 版本。
+- R16. 仅更新插件版本不得触发 marketplace 版本升级。
+- R17. 当 CLI 代码本身未变更时，仅插件内容的变更必须能够发布，而无需强制 CLI 版本升级。
+- R18. 发布模型必须与当前的安装行为保持兼容，即 `bunx @every-env/compound-plugin install ...` 运行 npm CLI，但在运行时从 GitHub 仓库获取指定的插件内容。
+- R19. 发布流程必须可由维护者或 AI 智能体通过 CI 触发，而无需依赖仅限本地维护者使用的 skill。
+- R20. 最终的模型必须能够扩展以支持未来的插件，而无需仓库永远为 `compound-engineering` 做特殊处理。
+- R21. 发布模型必须继续依赖常规的发布意图信号（`feat`、`fix`、破坏性变更等），但提交或 PR 标题中的组件范围必须保持可选而非强制。
+- R22. 发布自动化必须主要从变更文件推断组件归属，而不是仅依赖提交或 PR 标题中的范围。
+- R23. 仓库应足够强制地要求可解析的常规 PR 或合并标题，以便发布工具能够分类变更类型，同时避免对每个变更强制要求组件范围。
+- R24. 手动的 CI 驱动发布工作流必须支持针对异常情况的显式升级覆盖，至少包括 `patch`、`minor` 和 `major`，而无需维护者为了强制发布而创建虚假或空提交。
+- R25. 升级覆盖必须按组件表达，而不是仅作为整个仓库的全局覆盖。
+- R26. Dry run 输出必须清晰显示每个受影响组件的推断升级级别以及任何应用的手动覆盖。
 
-## Success Criteria
+## 成功标准
 
-- Maintainers can let multiple PRs merge to `main` without immediately cutting a release.
-- At any point, maintainers can inspect a release PR or dry run and understand what would ship next.
-- A change to `coding-tutor` does not force a version bump to `compound-engineering`.
-- A plugin version bump does not force a marketplace version bump unless marketplace-level files changed.
-- Release-owned metadata and counts stay in sync without relying on a local slash command.
-- The root changelog remains readable and continuous before and after the migration.
+- 维护者可以让多个 PR 合并到 `main` 而不立即切出发布版本。
+- 在任何时候，维护者都可以检查发布 PR 或 dry run，并理解接下来将要发布的内容。
+- 对 `coding-tutor` 的变更不会强制 `compound-engineering` 版本升级。
+- 插件版本升级不会强制 marketplace 版本升级，除非 marketplace 级别的文件发生了变更。
+- 发布归属的元数据和数量保持同步，而无需依赖本地斜杠命令。
+- 根变更日志在迁移前后保持可读性和连续性。
 
-## Scope Boundaries
+## 范围边界
 
-- This work does not require changing how Claude Code itself consumes plugin and marketplace versions.
-- This work does not require solving end-user auto-update discovery for non-Claude harnesses in v1.
-- This work does not require adding dedicated per-plugin changelog files as the canonical history model.
-- This work does not require immediate future automation of release timing; manual release remains the default.
+- 此项工作不需要改变 Claude Code 本身消费插件和 marketplace 版本的方式。
+- 此项工作不需要在 v1 中解决非 Claude 运行时的终端用户自动更新发现问题。
+- 此项工作不需要添加专门的每插件变更日志文件作为权威历史记录模型。
+- 此项工作不需要立即实现发布时间的未来自动化；手动发布仍将是默认方式。
 
-## Key Decisions
+## 关键决策
 
-- **Use `release-please` rather than a single release-line flow**: The repo now has multiple independently versioned components, and the release PR model matches the need to batch merges on `main` until a release is intentionally cut.
-- **One release PR for the whole repo**: Centralized release visibility matters more than separate PRs per component, and a single release PR can still carry multiple component bumps.
-- **Manual release timing**: The release process should prepare and accumulate the next release automatically, but the decision to cut that release should remain explicit.
-- **Root changelog stays canonical**: Centralized history is more important than per-plugin changelog isolation for the current repo shape.
-- **Top-level changelog entries per component version**: This preserves one changelog file while keeping independent component version history readable.
-- **Retire `release-docs`**: Its responsibilities are too broad, stale, and conflated. Release logic, docs logic, and metadata synchronization should be separated.
-- **Scripts for narrow responsibilities**: Explicit scripts are easier to validate, automate, and reuse from CI than a local repo-maintenance skill.
-- **Marketplace version is catalog-scoped**: Plugin version bumps alone should not imply a marketplace release.
-- **Conventional type required, component scope optional**: Release intent should still come from conventional commit semantics, but requiring `(compound-engineering)` on most repo changes would add unnecessary wording overhead. Component detection should remain file-driven.
-- **Manual bump override is an explicit escape hatch**: Automatic bump inference remains the default, but maintainers should be able to override a component's release level in CI for exceptional cases without awkward synthetic commits.
+- **使用 `release-please` 而非单一发布线流程**：仓库现在拥有多个独立版本控制的组件，而发布 PR 模型恰好满足在 `main` 上批量合并提交直到有意识地切出发布版本的需求。
+- **整个仓库一个发布 PR**：集中化的发布可见性比每个组件单独的 PR 更重要，而且单个发布 PR 仍然可以承载多个组件的版本升级。
+- **手动发布时机**：发布流程应自动准备和累积下一个发布版本，但切出该发布版本的决定仍应保持明确。
+- **根变更日志保持权威**：对于当前仓库结构而言，集中化的历史记录比每插件变更日志隔离更重要。
+- **按组件版本的顶级变更日志条目**：这既能保留单个变更日志文件，又能使独立组件的版本历史保持可读性。
+- **废弃 `release-docs`**：其职责过于宽泛、过时且混杂。发布逻辑、文档逻辑和元数据同步应当分离。
+- **细粒度脚本负责单一职责**：与本地仓库维护 skill 相比，明确的脚本更容易验证、自动化和从 CI 中复用。
+- **Marketplace 版本以目录为范围**：仅插件版本升级不应意味着 marketplace 发布。
+- **常规类型必填，组件范围可选**：发布意图仍应来自常规提交语义，但要求大多数仓库变更都带上 `(compound-engineering)` 范围会增加不必要的措辞负担。组件检测应保持文件驱动。
+- **手动升级覆盖是明确的逃生舱**：自动升级推断仍是默认行为，但维护者应能在 CI 中针对异常情况覆盖某个组件的发布级别，而无需创建别扭的合成提交。
 
-## Dependencies / Assumptions
+## 依赖 / 假设
 
-- The current install flow for named plugins continues to fetch plugin content from GitHub at runtime, so plugin content releases can remain independent from CLI releases unless CLI behavior also changes.
-- Claude Code already respects marketplace and plugin versions, so those version surfaces remain meaningful release signals.
+- 当前命名插件的安装流程继续在运行时从 GitHub 获取插件内容，因此插件内容发布可以与 CLI 发布保持独立，除非 CLI 行为也发生了变更。
+- Claude Code 已经尊重 marketplace 和插件版本，因此这些版本面仍然是有意义的发布信号。
 
-## Outstanding Questions
+## 待解决问题
 
-### Deferred to Planning
+### 推迟到规划阶段
 
-- [Affects R3][Technical] Should the release PR be updated automatically on every push to `main`, or via a manually triggered maintenance workflow that refreshes the release PR state on demand?
-- [Affects R7][Technical] What exact root changelog format best balances readability and automation for multiple component-version entries in one file?
-- [Affects R11][Technical] Which responsibilities should become distinct scripts versus steps embedded directly in the CI workflow?
-- [Affects R12][Technical] Which release-owned metadata fields should be computed automatically versus validated and left untouched when no count change is needed?
-- [Affects R9][Technical] Should `plugins/compound-engineering/CHANGELOG.md` be deleted, frozen, or replaced with a short pointer note after the migration?
-- [Affects R21][Technical] Should conventional-format enforcement happen on PR titles, squash-merge titles, commits, or some combination of them?
-- [Affects R24][Technical] Should manual bump overrides be implemented as workflow inputs that shape the generated release PR directly, or as an internal generated release-control commit on the release branch only?
+- [影响 R3][技术] 发布 PR 应在每次推送到 `main` 时自动更新，还是通过手动触发的维护工作流按需刷新发布 PR 状态？
+- [影响 R7][技术] 哪种根变更日志格式最能平衡可读性与自动化，以支持在一个文件中记录多个组件版本条目？
+- [影响 R11][技术] 哪些职责应变成独立的脚本，而不是直接嵌入 CI 工作流步骤？
+- [影响 R12][技术] 哪些发布归属的元数据字段应自动计算，哪些应仅做验证并在无需数量变更时保持不动？
+- [影响 R9][技术] 迁移后，`plugins/compound-engineering/CHANGELOG.md` 应该被删除、冻结，还是替换为简短的指向说明？
+- [影响 R21][技术] 常规格式强制应发生在 PR 标题、 squash 合并标题、提交记录，还是它们的某种组合上？
+- [影响 R24][技术] 手动升级覆盖应实现为直接塑造生成发布 PR 的工作流输入，还是作为仅在发布分支上的内部生成发布控制提交？
 
-## Next Steps
+## 下一步
 
-→ `/ce:plan` for structured implementation planning
+→ `/ce:plan` 进行结构化实施规划

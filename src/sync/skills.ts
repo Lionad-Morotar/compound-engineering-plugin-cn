@@ -12,13 +12,13 @@ export async function syncSkills(
   const seen = new Set<string>()
   for (const skill of skills) {
     if (!isValidSkillName(skill.name)) {
-      console.warn(`Skipping skill with invalid name: ${skill.name}`)
+      console.warn(`跳过名称无效的 skill: ${skill.name}`)
       continue
     }
 
     const safeName = sanitizePathName(skill.name)
     if (seen.has(safeName)) {
-      console.warn(`Skipping skill "${skill.name}": sanitized name "${safeName}" collides with another skill`)
+      console.warn(`跳过 skill "${skill.name}": 安全化后的名称 "${safeName}" 与其他 skill 冲突`)
       continue
     }
     seen.add(safeName)

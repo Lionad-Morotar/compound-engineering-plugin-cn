@@ -1,28 +1,28 @@
 ---
 name: dspy-ruby
-description: Build type-safe LLM applications with DSPy.rb — Ruby's programmatic prompt framework with signatures, modules, agents, and optimization. Use when implementing predictable AI features, creating LLM signatures and modules, configuring language model providers, building agent systems with tools, optimizing prompts, or testing LLM-powered functionality in Ruby applications.
+description: 使用 DSPy.rb 构建类型安全的大语言模型应用 —— Ruby 的编程式提示词框架，支持签名、模块、智能体和优化。在实现可预测的 AI 功能、创建大语言模型签名和模块、配置语言模型提供者、构建带工具的智能体系统、优化提示词或在 Ruby 应用中测试大语言模型驱动功能时使用。
 ---
 
 # DSPy.rb
 
-> Build LLM apps like you build software. Type-safe, modular, testable.
+> 像构建软件一样构建大语言模型应用。类型安全、模块化、可测试。
 
-DSPy.rb brings software engineering best practices to LLM development. Instead of tweaking prompts, define what you want with Ruby types and let DSPy handle the rest.
+DSPy.rb 将软件工程最佳实践引入大语言模型开发。无需反复调整提示词，用 Ruby 类型定义所需内容，其余交给 DSPy 处理。
 
-## Overview
+## 概述
 
-DSPy.rb is a Ruby framework for building language model applications with programmatic prompts. It provides:
+DSPy.rb 是一个用于构建语言模型应用的 Ruby 框架，采用编程式提示词。它提供：
 
-- **Type-safe signatures** — Define inputs/outputs with Sorbet types
-- **Modular components** — Compose and reuse LLM logic
-- **Automatic optimization** — Use data to improve prompts, not guesswork
-- **Production-ready** — Built-in observability, testing, and error handling
+- **类型安全签名** —— 用 Sorbet 类型定义输入/输出
+- **模块化组件** —— 组合和复用大语言模型逻辑
+- **自动优化** —— 用数据改进提示词，而非猜测
+- **生产就绪** —— 内置可观测性、测试和错误处理
 
-## Core Concepts
+## 核心概念
 
-### 1. Signatures
+### 1. 签名
 
-Define interfaces between your app and LLMs using Ruby types:
+使用 Ruby 类型定义应用与大语言模型之间的接口：
 
 ```ruby
 class EmailClassifier < DSPy::Signature
@@ -44,27 +44,27 @@ class EmailClassifier < DSPy::Signature
 
   output do
     const :category, String
-    const :priority, Priority  # Type-safe enum with defined values
+    const :priority, Priority  # 类型安全的枚举，值已定义
     const :confidence, Float
   end
 end
 ```
 
-### 2. Modules
+### 2. 模块
 
-Build complex workflows from simple building blocks:
+用简单的构建块搭建复杂工作流：
 
-- **Predict** — Basic LLM calls with signatures
-- **ChainOfThought** — Step-by-step reasoning
-- **ReAct** — Tool-using agents
-- **CodeAct** — Dynamic code generation agents (install the `dspy-code_act` gem)
+- **Predict** —— 带签名的基础大语言模型调用
+- **ChainOfThought** —— 逐步推理
+- **ReAct** —— 使用工具的智能体
+- **CodeAct** —— 动态代码生成智能体（安装 `dspy-code_act` gem）
 
-### 3. Tools & Toolsets
+### 3. 工具与 Toolsets
 
-Create type-safe tools for agents with comprehensive Sorbet support:
+用全面的 Sorbet 支持创建类型安全工具供智能体使用：
 
 ```ruby
-# Enum-based tool with automatic type conversion
+# 基于枚举的工具，自动类型转换
 class CalculatorTool < DSPy::Tools::Base
   tool_name 'calculator'
   tool_description 'Performs arithmetic operations with type-safe enum inputs'
@@ -91,7 +91,7 @@ class CalculatorTool < DSPy::Tools::Base
   end
 end
 
-# Multi-tool toolset with rich types
+# 多工具 toolset，支持丰富类型
 class DataToolset < DSPy::Tools::Toolset
   toolset_name "data_processing"
 
@@ -118,35 +118,35 @@ class DataToolset < DSPy::Tools::Toolset
 end
 ```
 
-### 4. Type System & Discriminators
+### 4. 类型系统与判别器
 
-DSPy.rb uses sophisticated type discrimination for complex data structures:
+DSPy.rb 对复杂数据结构使用复杂的类型判别：
 
-- **Automatic `_type` field injection** — DSPy adds discriminator fields to structs for type safety
-- **Union type support** — `T.any()` types automatically disambiguated by `_type`
-- **Reserved field name** — Avoid defining your own `_type` fields in structs
-- **Recursive filtering** — `_type` fields filtered during deserialization at all nesting levels
+- **自动注入 `_type` 字段** —— DSPy 为 struct 添加判别字段以保证类型安全
+- **联合类型支持** —— `T.any()` 类型通过 `_type` 自动消歧
+- **保留字段名** —— 避免在 struct 中自定义 `_type` 字段
+- **递归过滤** —— 在反序列化时所有嵌套层级都会过滤 `_type` 字段
 
-### 5. Optimization
+### 5. 优化
 
-Improve accuracy with real data:
+用真实数据提升准确率：
 
-- **MIPROv2** — Advanced multi-prompt optimization with bootstrap sampling and Bayesian optimization
-- **GEPA** — Genetic-Pareto Reflective Prompt Evolution with feedback maps, experiment tracking, and telemetry
-- **Evaluation** — Comprehensive framework with built-in and custom metrics, error handling, and batch processing
+- **MIPROv2** —— 高级多提示词优化，支持引导采样和贝叶斯优化
+- **GEPA** —— 遗传-帕累托反思式提示词进化，带反馈图、实验追踪和遥测
+- **Evaluation** —— 综合评估框架，内置和自定义指标、错误处理和批处理
 
-## Quick Start
+## 快速开始
 
 ```ruby
-# Install
+# 安装
 gem 'dspy'
 
-# Configure
+# 配置
 DSPy.configure do |c|
   c.lm = DSPy::LM.new('openai/gpt-4o-mini', api_key: ENV['OPENAI_API_KEY'])
 end
 
-# Define a task
+# 定义任务
 class SentimentAnalysis < DSPy::Signature
   description "Analyze sentiment of text"
 
@@ -160,18 +160,18 @@ class SentimentAnalysis < DSPy::Signature
   end
 end
 
-# Use it
+# 使用
 analyzer = DSPy::Predict.new(SentimentAnalysis)
 result = analyzer.call(text: "This product is amazing!")
 puts result.sentiment  # => "positive"
 puts result.score      # => 0.92
 ```
 
-## Provider Adapter Gems
+## 提供者适配器 Gem
 
-Two strategies for connecting to LLM providers:
+两种连接大语言模型提供者的策略：
 
-### Per-provider adapters (direct SDK access)
+### 按提供者适配器（直接 SDK 访问）
 
 ```ruby
 # Gemfile
@@ -181,18 +181,18 @@ gem 'dspy-anthropic' # Claude
 gem 'dspy-gemini'    # Gemini
 ```
 
-Each adapter gem pulls in the official SDK (`openai`, `anthropic`, `gemini-ai`).
+每个适配器 gem 都会引入官方 SDK（`openai`、`anthropic`、`gemini-ai`）。
 
-### Unified adapter via RubyLLM (recommended for multi-provider)
+### 通过 RubyLLM 的统一适配器（多提供者推荐）
 
 ```ruby
 # Gemfile
 gem 'dspy'
-gem 'dspy-ruby_llm'  # Routes to any provider via ruby_llm
+gem 'dspy-ruby_llm'  # 通过 ruby_llm 路由到任意提供者
 gem 'ruby_llm'
 ```
 
-RubyLLM handles provider routing based on the model name. Use the `ruby_llm/` prefix:
+RubyLLM 根据模型名称处理提供者路由。使用 `ruby_llm/` 前缀：
 
 ```ruby
 DSPy.configure do |c|
@@ -202,11 +202,11 @@ DSPy.configure do |c|
 end
 ```
 
-## Events System
+## 事件系统
 
-DSPy.rb ships with a structured event bus for observing runtime behavior.
+DSPy.rb 附带结构化事件总线，用于观测运行时行为。
 
-### Module-Scoped Subscriptions (preferred for agents)
+### 模块级订阅（智能体首选）
 
 ```ruby
 class MyAgent < DSPy::Module
@@ -218,26 +218,26 @@ class MyAgent < DSPy::Module
 end
 ```
 
-### Global Subscriptions (for observability/integrations)
+### 全局订阅（用于可观测性/集成）
 
 ```ruby
 subscription_id = DSPy.events.subscribe('score.create') do |event, attrs|
   Langfuse.export_score(attrs)
 end
 
-# Wildcards supported
+# 支持通配符
 DSPy.events.subscribe('llm.*') { |name, attrs| puts "[#{name}] tokens=#{attrs[:total_tokens]}" }
 ```
 
-Event names use dot-separated namespaces (`llm.generate`, `react.iteration_complete`). Every event includes module metadata (`module_path`, `module_leaf`, `module_scope.ancestry_token`) for filtering.
+事件名使用点分隔命名空间（`llm.generate`、`react.iteration_complete`）。每个事件都包含模块元数据（`module_path`、`module_leaf`、`module_scope.ancestry_token`）用于过滤。
 
-## Lifecycle Callbacks
+## 生命周期回调
 
-Rails-style lifecycle hooks ship with every `DSPy::Module`:
+每个 `DSPy::Module` 都带有 Rails 风格的生命周期钩子：
 
-- **`before`** — Runs ahead of `forward` for setup (metrics, context loading)
-- **`around`** — Wraps `forward`, calls `yield`, and lets you pair setup/teardown logic
-- **`after`** — Fires after `forward` returns for cleanup or persistence
+- **`before`** —— 在 `forward` 之前运行，用于设置（指标、上下文加载）
+- **`around`** —— 包裹 `forward`，调用 `yield`，可配对设置/清理逻辑
+- **`after`** —— 在 `forward` 返回后触发，用于清理或持久化
 
 ```ruby
 class InstrumentedModule < DSPy::Module
@@ -269,24 +269,24 @@ class InstrumentedModule < DSPy::Module
 end
 ```
 
-Execution order: before → around (before yield) → forward → around (after yield) → after. Callbacks are inherited from parent classes and execute in registration order.
+执行顺序：before → around（yield 前）→ forward → around（yield 后）→ after。回调从父类继承并按注册顺序执行。
 
-## Fiber-Local LM Context
+## Fiber-Local LM 上下文
 
-Override the language model temporarily using fiber-local storage:
+使用 fiber-local 存储临时覆盖语言模型：
 
 ```ruby
 fast_model = DSPy::LM.new("openai/gpt-4o-mini", api_key: ENV['OPENAI_API_KEY'])
 
 DSPy.with_lm(fast_model) do
-  result = classifier.call(text: "test")  # Uses fast_model inside this block
+  result = classifier.call(text: "test")  # 在块内使用 fast_model
 end
-# Back to global LM outside the block
+# 块外恢复全局 LM
 ```
 
-**LM resolution hierarchy**: Instance-level LM → Fiber-local LM (`DSPy.with_lm`) → Global LM (`DSPy.configure`).
+**LM 解析层级**：实例级 LM → Fiber-local LM（`DSPy.with_lm`）→ 全局 LM（`DSPy.configure`）。
 
-Use `configure_predictor` for fine-grained control over agent internals:
+对智能体内部进行细粒度控制时使用 `configure_predictor`：
 
 ```ruby
 agent = DSPy::ReAct.new(MySignature, tools: tools)
@@ -294,9 +294,9 @@ agent.configure { |c| c.lm = default_model }
 agent.configure_predictor('thought_generator') { |c| c.lm = powerful_model }
 ```
 
-## Evaluation Framework
+## 评估框架
 
-Systematically test LLM application performance with `DSPy::Evals`:
+用 `DSPy::Evals` 系统性地测试大语言模型应用性能：
 
 ```ruby
 metric = DSPy::Metrics.exact_match(field: :answer, case_sensitive: false)
@@ -305,13 +305,13 @@ result = evaluator.evaluate(test_examples, display_table: true)
 puts "Pass Rate: #{(result.pass_rate * 100).round(1)}%"
 ```
 
-Built-in metrics: `exact_match`, `contains`, `numeric_difference`, `composite_and`. Custom metrics return `true`/`false` or a `DSPy::Prediction` with `score:` and `feedback:` fields.
+内置指标：`exact_match`、`contains`、`numeric_difference`、`composite_and`。自定义指标返回 `true`/`false` 或带有 `score:` 和 `feedback:` 字段的 `DSPy::Prediction`。
 
-Use `DSPy::Example` for typed test data and `export_scores: true` to push results to Langfuse.
+使用 `DSPy::Example` 作为类型化测试数据，设置 `export_scores: true` 可将结果推送到 Langfuse。
 
-## GEPA Optimization
+## GEPA 优化
 
-GEPA (Genetic-Pareto Reflective Prompt Evolution) uses reflection-driven instruction rewrites:
+GEPA（Genetic-Pareto Reflective Prompt Evolution）使用反思驱动的指令重写：
 
 ```ruby
 gem 'dspy-gepa'
@@ -327,11 +327,11 @@ result = teleprompter.compile(program, trainset: train, valset: val)
 optimized_program = result.optimized_program
 ```
 
-The metric must return `DSPy::Prediction.new(score:, feedback:)` so the reflection model can reason about failures. Use `feedback_map` to target individual predictors in composite modules.
+指标必须返回 `DSPy::Prediction.new(score:, feedback:)`，以便反思模型能对失败进行推理。使用 `feedback_map` 定位复合模块中的单个 predictor。
 
-## Typed Context Pattern
+## 类型化上下文模式
 
-Replace opaque string context blobs with `T::Struct` inputs. Each field gets its own `description:` annotation in the JSON schema the LLM sees:
+用 `T::Struct` 输入替代不透明的字符串上下文块。每个字段都会在 JSON schema 中获得自己的 `description:` 注解，大语言模型可见：
 
 ```ruby
 class NavigationContext < T::Struct
@@ -346,7 +346,7 @@ end
 class ToolSelectionSignature < DSPy::Signature
   input do
     const :query, String
-    const :context, NavigationContext  # Structured, not an opaque string
+    const :context, NavigationContext  # 结构化，而非不透明字符串
   end
 
   output do
@@ -356,52 +356,52 @@ class ToolSelectionSignature < DSPy::Signature
 end
 ```
 
-Benefits: type safety at compile time, per-field descriptions in the LLM schema, easy to test as value objects, extensible by adding `const` declarations.
+优势：编译时类型安全、在大语言模型 schema 中每个字段都有描述、易于作为值对象测试、通过添加 `const` 声明即可扩展。
 
-## Schema Formats (BAML / TOON)
+## Schema 格式（BAML / TOON）
 
-Control how DSPy describes signature structure to the LLM:
+控制 DSPy 如何向大语言模型描述签名结构：
 
-- **JSON Schema** (default) — Standard format, works with `structured_outputs: true`
-- **BAML** (`schema_format: :baml`) — 84% token reduction for Enhanced Prompting mode. Requires `sorbet-baml` gem.
-- **TOON** (`schema_format: :toon, data_format: :toon`) — Table-oriented format for both schemas and data. Enhanced Prompting mode only.
+- **JSON Schema**（默认）—— 标准格式，适用于 `structured_outputs: true`
+- **BAML**（`schema_format: :baml`）—— 在 Enhanced Prompting 模式下减少 84% token。需要 `sorbet-baml` gem。
+- **TOON**（`schema_format: :toon, data_format: :toon`）—— 用于 schema 和数据的表导向格式。仅 Enhanced Prompting 模式。
 
-BAML and TOON apply only when `structured_outputs: false`. With `structured_outputs: true`, the provider receives JSON Schema directly.
+BAML 和 TOON 仅在 `structured_outputs: false` 时生效。当 `structured_outputs: true` 时，提供者直接接收 JSON Schema。
 
-## Storage System
+## 存储系统
 
-Persist and reload optimized programs with `DSPy::Storage::ProgramStorage`:
+用 `DSPy::Storage::ProgramStorage` 持久化和重新加载优化后的程序：
 
 ```ruby
 storage = DSPy::Storage::ProgramStorage.new(storage_path: "./dspy_storage")
 storage.save_program(result.optimized_program, result, metadata: { optimizer: 'MIPROv2' })
 ```
 
-Supports checkpoint management, optimization history tracking, and import/export between environments.
+支持检查点管理、优化历史追踪以及跨环境导入/导出。
 
-## Rails Integration
+## Rails 集成
 
-### Directory Structure
+### 目录结构
 
-Organize DSPy components using Rails conventions:
+按 Rails 约定组织 DSPy 组件：
 
 ```
 app/
-  entities/          # T::Struct types shared across signatures
-  signatures/        # DSPy::Signature definitions
-  tools/             # DSPy::Tools::Base implementations
-    concerns/        # Shared tool behaviors (error handling, etc.)
-  modules/           # DSPy::Module orchestrators
-  services/          # Plain Ruby services that compose DSPy modules
+  entities/          # 跨签名共享的 T::Struct 类型
+  signatures/        # DSPy::Signature 定义
+  tools/             # DSPy::Tools::Base 实现
+    concerns/        # 共享工具行为（错误处理等）
+  modules/           # DSPy::Module 编排器
+  services/          # 组合 DSPy 模块的普通 Ruby 服务
 config/
   initializers/
-    dspy.rb          # DSPy + provider configuration
-    feature_flags.rb # Model selection per role
+    dspy.rb          # DSPy + 提供者配置
+    feature_flags.rb # 按角色选择模型
 spec/
-  signatures/        # Schema validation tests
-  tools/             # Tool unit tests
-  modules/           # Integration tests with VCR
-  vcr_cassettes/     # Recorded HTTP interactions
+  signatures/        # Schema 验证测试
+  tools/             # 工具单元测试
+  modules/           # 带 VCR 的集成测试
+  vcr_cassettes/     # 录制的 HTTP 交互
 ```
 
 ### Initializer
@@ -423,16 +423,16 @@ Rails.application.config.after_initialize do
     config.logger = Rails.logger
   end
 
-  # Langfuse observability (optional)
+  # Langfuse 可观测性（可选）
   if ENV["LANGFUSE_PUBLIC_KEY"].present? && ENV["LANGFUSE_SECRET_KEY"].present?
     DSPy::Observability.configure!
   end
 end
 ```
 
-### Feature-Flagged Model Selection
+### 功能标志模型选择
 
-Use different models for different roles (fast/cheap for classification, powerful for synthesis):
+为不同角色使用不同模型（分类用快速/便宜模型，综合用强力模型）：
 
 ```ruby
 # config/initializers/feature_flags.rb
@@ -442,7 +442,7 @@ module FeatureFlags
 end
 ```
 
-Then override per-tool or per-predictor:
+然后按工具或按 predictor 覆盖：
 
 ```ruby
 class ClassifyTool < DSPy::Tools::Base
@@ -454,13 +454,13 @@ class ClassifyTool < DSPy::Tools::Base
 end
 ```
 
-## Schema-Driven Signatures
+## Schema-Driven 签名
 
-**Prefer typed schemas over string descriptions.** Let the type system communicate structure to the LLM rather than prose in the signature description.
+**优先使用类型化 schema 而非字符串描述。** 让类型系统向大语言模型传达结构，而不是在签名描述中用散文。
 
-### Entities as Shared Types
+### Entities 作为共享类型
 
-Define reusable `T::Struct` and `T::Enum` types in `app/entities/` and reference them across signatures:
+在 `app/entities/` 中定义可复用的 `T::Struct` 和 `T::Enum` 类型，并在签名中引用：
 
 ```ruby
 # app/entities/search_strategy.rb
@@ -480,26 +480,26 @@ class ScoredItem < T::Struct
 end
 ```
 
-### Schema vs Description: When to Use Each
+### Schema vs 描述：何时使用哪个
 
-**Use schemas (T::Struct/T::Enum)** for:
-- Multi-field outputs with specific types
-- Enums with defined values the LLM must pick from
-- Nested structures, arrays of typed objects
-- Outputs consumed by code (not displayed to users)
+**使用 schema（T::Struct/T::Enum）** 适用于：
+- 具有特定类型的多字段输出
+- 大语言模型必须从中选择的定义值枚举
+- 嵌套结构、类型化对象数组
+- 被代码消费（而非展示给用户）的输出
 
-**Use string descriptions** for:
-- Simple single-field outputs where the type is `String`
-- Natural language generation (summaries, answers)
-- Fields where constraint guidance helps (e.g., `description: "YYYY-MM-DD format"`)
+**使用字符串描述** 适用于：
+- 类型为 `String` 的简单单字段输出
+- 自然语言生成（摘要、答案）
+- 约束性指导有帮助的字段（例如 `description: "YYYY-MM-DD format"`）
 
-**Rule of thumb**: If you'd write a `case` statement on the output, it should be a `T::Enum`. If you'd call `.each` on it, it should be `T::Array[SomeStruct]`.
+**经验法则**：如果你会在输出上写 `case` 语句，那它应该是 `T::Enum`。如果你会对它调用 `.each`，那它应该是 `T::Array[SomeStruct]`。
 
-## Tool Patterns
+## 工具模式
 
-### Tools That Wrap Predictions
+### 包装 Predictions 的工具
 
-A common pattern: tools encapsulate a DSPy prediction, adding error handling, model selection, and serialization:
+常见模式：工具封装一个 DSPy prediction，添加错误处理、模型选择和序列化：
 
 ```ruby
 class RerankTool < DSPy::Tools::Base
@@ -526,13 +526,13 @@ class RerankTool < DSPy::Tools::Base
 end
 ```
 
-**Key patterns:**
-- Short-circuit LLM calls when unnecessary (small data, trivial cases)
-- Cap input size to prevent token overflow
-- Per-tool model selection via `configure`
-- Graceful error handling with fallback data
+**关键模式：**
+- 在不需要时短路大语言模型调用（数据量小、情况简单）
+- 限制输入大小以防止 token 溢出
+- 通过 `configure` 按工具选择模型
+- 优雅的错误处理，附带回退数据
 
-### Error Handling Concern
+### 错误处理 Concern
 
 ```ruby
 module ErrorHandling
@@ -554,11 +554,11 @@ module ErrorHandling
 end
 ```
 
-## Observability
+## 可观测性
 
-### Tracing with DSPy::Context
+### 使用 DSPy::Context 进行追踪
 
-Wrap operations in spans for Langfuse/OpenTelemetry visibility:
+将操作包装在 span 中，以便在 Langfuse/OpenTelemetry 中可见：
 
 ```ruby
 result = DSPy::Context.with_span(
@@ -570,7 +570,7 @@ result = DSPy::Context.with_span(
 end
 ```
 
-### Setup for Langfuse
+### Langfuse 设置
 
 ```ruby
 # Gemfile
@@ -583,19 +583,19 @@ LANGFUSE_SECRET_KEY=sk-...
 DSPY_TELEMETRY_BATCH_SIZE=5
 ```
 
-Every `DSPy::Predict`, `DSPy::ReAct`, and tool call is automatically traced when observability is configured.
+配置可观测性后，每个 `DSPy::Predict`、`DSPy::ReAct` 和工具调用都会自动被追踪。
 
-### Score Reporting
+### 评分报告
 
-Report evaluation scores to Langfuse:
+向 Langfuse 报告评估分数：
 
 ```ruby
 DSPy.score(name: "relevance", value: 0.85, trace_id: current_trace_id)
 ```
 
-## Testing
+## 测试
 
-### VCR Setup for Rails
+### Rails 的 VCR 设置
 
 ```ruby
 VCR.configure do |config|
@@ -607,9 +607,9 @@ VCR.configure do |config|
 end
 ```
 
-### Signature Schema Tests
+### 签名 Schema 测试
 
-Test that signatures produce valid schemas without calling any LLM:
+测试签名生成有效 schema，而无需调用任何大语言模型：
 
 ```ruby
 RSpec.describe ClassifyResearchQuery do
@@ -625,7 +625,7 @@ RSpec.describe ClassifyResearchQuery do
 end
 ```
 
-### Tool Tests with Mocked Predictions
+### 带 Mocked Predictions 的工具测试
 
 ```ruby
 RSpec.describe RerankTool do
@@ -645,43 +645,43 @@ RSpec.describe RerankTool do
 end
 ```
 
-## Resources
+## 资源
 
-- `references/core-concepts.md` — Signatures, modules, predictors, type system deep-dive
-- `references/toolsets.md` — Tools::Base, Tools::Toolset DSL, type safety, testing
-- `references/providers.md` — Provider adapters, RubyLLM, fiber-local LM context, compatibility matrix
-- `references/optimization.md` — MIPROv2, GEPA, evaluation framework, storage system
-- `references/observability.md` — Event system, dspy-o11y gems, Langfuse, score reporting
-- `assets/signature-template.rb` — Signature scaffold with T::Enum, Date/Time, defaults, union types
-- `assets/module-template.rb` — Module scaffold with .call(), lifecycle callbacks, fiber-local LM
-- `assets/config-template.rb` — Rails initializer with RubyLLM, observability, feature flags
+- `references/core-concepts.md` —— 签名、模块、predictor、类型系统深入解析
+- `references/toolsets.md` —— Tools::Base、Tools::Toolset DSL、类型安全、测试
+- `references/providers.md` —— 提供者适配器、RubyLLM、fiber-local LM 上下文、兼容性矩阵
+- `references/optimization.md` —— MIPROv2、GEPA、评估框架、存储系统
+- `references/observability.md` —— 事件系统、dspy-o11y gem、Langfuse、评分报告
+- `assets/signature-template.rb` —— 带 T::Enum、Date/Time、默认值、联合类型的签名脚手架
+- `assets/module-template.rb` —— 带 .call()、生命周期回调、fiber-local LM 的模块脚手架
+- `assets/config-template.rb` —— 带 RubyLLM、可观测性、功能标志的 Rails initializer
 
-## Key URLs
+## 关键 URL
 
-- Homepage: https://oss.vicente.services/dspy.rb/
-- GitHub: https://github.com/vicentereig/dspy.rb
-- Documentation: https://oss.vicente.services/dspy.rb/getting-started/
+- 主页：https://oss.vicente.services/dspy.rb/
+- GitHub：https://github.com/vicentereig/dspy.rb
+- 文档：https://oss.vicente.services/dspy.rb/getting-started/
 
-## Guidelines for Claude
+## Claude 使用指南
 
-When helping users with DSPy.rb:
+在帮助用户处理 DSPy.rb 时：
 
-1. **Schema over prose** — Define output structure with `T::Struct` and `T::Enum` types, not string descriptions
-2. **Entities in `app/entities/`** — Extract shared types so signatures stay thin
-3. **Per-tool model selection** — Use `predictor.configure { |c| c.lm = ... }` to pick the right model per task
-4. **Short-circuit LLM calls** — Skip the LLM for trivial cases (small data, cached results)
-5. **Cap input sizes** — Prevent token overflow by limiting array sizes before sending to LLM
-6. **Test schemas without LLM** — Validate `input_json_schema` and `output_json_schema` in unit tests
-7. **VCR for integration tests** — Record real HTTP interactions, never mock LLM responses by hand
-8. **Trace with spans** — Wrap tool calls in `DSPy::Context.with_span` for observability
-9. **Graceful degradation** — Always rescue LLM errors and return fallback data
+1. **Schema 优先于散文** —— 用 `T::Struct` 和 `T::Enum` 类型定义输出结构，而非字符串描述
+2. **Entities 放在 `app/entities/`** —— 提取共享类型，使签名保持精简
+3. **按工具选择模型** —— 使用 `predictor.configure { |c| c.lm = ... }` 为每个任务选择合适的模型
+4. **短路大语言模型调用** —— 对简单情况跳过 LLM（小数据、缓存结果）
+5. **限制输入大小** —— 在发送给大语言模型前限制数组大小，防止 token 溢出
+6. **无需 LLM 测试 schema** —— 在单元测试中验证 `input_json_schema` 和 `output_json_schema`
+7. **集成测试使用 VCR** —— 录制真实 HTTP 交互，永远不要手动 mock 大语言模型响应
+8. **用 span 追踪** —— 将工具调用包装在 `DSPy::Context.with_span` 中以便观测
+9. **优雅降级** —— 始终捕获大语言模型错误并返回回退数据
 
-### Signature Best Practices
+### 签名最佳实践
 
-**Keep description concise** — The signature `description` should state the goal, not the field details:
+**保持描述简洁** —— 签名 `description` 应陈述目标，而非字段细节：
 
 ```ruby
-# Good — concise goal
+# 好 —— 简洁的目标
 class ParseOutline < DSPy::Signature
   description 'Extract block-level structure from HTML as a flat list of skeleton sections.'
 
@@ -695,43 +695,43 @@ class ParseOutline < DSPy::Signature
 end
 ```
 
-**Use defaults over nilable arrays** — For OpenAI structured outputs compatibility:
+**对可空数组使用默认值而非 nilable** —— 为了与 OpenAI 结构化输出兼容：
 
 ```ruby
-# Good — works with OpenAI structured outputs
+# 好 —— 与 OpenAI 结构化输出兼容
 class ASTNode < T::Struct
   const :children, T::Array[ASTNode], default: []
 end
 ```
 
-### Recursive Types with `$defs`
+### 使用 $defs 的递归类型
 
-DSPy.rb supports recursive types in structured outputs using JSON Schema `$defs`:
+DSPy.rb 支持在结构化输出中使用 JSON Schema `$defs` 的递归类型：
 
 ```ruby
 class TreeNode < T::Struct
   const :value, String
-  const :children, T::Array[TreeNode], default: []  # Self-reference
+  const :children, T::Array[TreeNode], default: []  # 自引用
 end
 ```
 
-The schema generator automatically creates `#/$defs/TreeNode` references for recursive types, compatible with OpenAI and Gemini structured outputs.
+Schema 生成器会自动为递归类型创建 `#/$defs/TreeNode` 引用，与 OpenAI 和 Gemini 结构化输出兼容。
 
-### Field Descriptions for T::Struct
+### T::Struct 的字段描述
 
-DSPy.rb extends T::Struct to support field-level `description:` kwargs that flow to JSON Schema:
+DSPy.rb 扩展了 T::Struct，支持字段级 `description:` kwargs，该描述会流入 JSON Schema：
 
 ```ruby
 class ASTNode < T::Struct
   const :node_type, NodeType, description: 'The type of node (heading, paragraph, etc.)'
   const :text, String, default: "", description: 'Text content of the node'
-  const :level, Integer, default: 0  # No description — field is self-explanatory
+  const :level, Integer, default: 0  # 无描述 —— 字段不言自明
   const :children, T::Array[ASTNode], default: []
 end
 ```
 
-**When to use field descriptions**: complex field semantics, enum-like strings, constrained values, nested structs with ambiguous names. **When to skip**: self-explanatory fields like `name`, `id`, `url`, or boolean flags.
+**何时使用字段描述**：复杂字段语义、类枚举字符串、受限值、名称有歧义的嵌套 struct。**何时跳过**：不言自明的字段如 `name`、`id`、`url` 或布尔标志。
 
-## Version
+## 版本
 
-Current: 0.34.3
+当前版本：0.34.3

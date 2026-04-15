@@ -27,8 +27,8 @@ export function isTargetScope(value: string): value is TargetScope {
 }
 
 /**
- * Validate a --scope flag against a target's supported scopes.
- * Returns the resolved scope (explicit or default) or throws on invalid input.
+ * 验证 --scope 标志是否符合目标支持的 scope。
+ * 返回解析后的 scope（显式指定或默认值），若输入无效则抛出异常。
  */
 export function validateScope(
   targetName: string,
@@ -49,9 +49,9 @@ export function validateScope(
 export type TargetHandler<TBundle = unknown> = {
   name: string
   implemented: boolean
-  /** Default scope when --scope is not provided. Only meaningful when supportedScopes is defined. */
+  /** 当未提供 --scope 时的默认 scope。仅在 supportedScopes 已定义时有效。 */
   defaultScope?: TargetScope
-  /** Valid scope values. If absent, the --scope flag is rejected for this target. */
+  /** 有效的 scope 值。若未定义，则该目标不支持 --scope 标志。 */
   supportedScopes?: TargetScope[]
   convert: (plugin: ClaudePlugin, options: ClaudeToOpenCodeOptions) => TBundle | null
   write: (outputRoot: string, bundle: TBundle, scope?: TargetScope) => Promise<void>

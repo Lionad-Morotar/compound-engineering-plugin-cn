@@ -1,20 +1,20 @@
 <overview>
-How to design MCP tools following prompt-native principles. Tools should be primitives that enable capability, not workflows that encode decisions.
+如何按照提示词原生原则设计 MCP 工具。工具应当是赋能能力的原始工具，而不是编码决策的工作流。
 
-**Core principle:** Whatever a user can do, the agent should be able to do. Don't artificially limit the agent—give it the same primitives a power user would have.
+**核心原则：** 用户能做的，智能体也应该能做。不要人为限制智能体——给它与高级用户相同的原始工具。
 </overview>
 
 <principle name="primitives-not-workflows">
-## Tools Are Primitives, Not Workflows
+## 工具是原始工具，不是工作流
 
-**Wrong approach:** Tools that encode business logic
+**错误做法：** 编码业务逻辑的工具
 ```typescript
 tool("process_feedback", {
   feedback: z.string(),
   category: z.enum(["bug", "feature", "question"]),
   priority: z.enum(["low", "medium", "high"]),
 }, async ({ feedback, category, priority }) => {
-  // Tool decides how to process
+  // 工具决定如何处理
   const processed = categorize(feedback);
   const stored = await saveToDatabase(processed);
   const notification = await notify(priority);
@@ -22,7 +22,7 @@ tool("process_feedback", {
 });
 ```
 
-**Right approach:** Primitives that enable any workflow
+**正确做法：** 赋能任何工作流的原始工具
 ```typescript
 tool("store_item", {
   key: z.string(),
@@ -41,30 +41,30 @@ tool("send_message", {
 });
 ```
 
-The agent decides categorization, priority, and when to notify based on the system prompt.
+智能体根据系统提示词决定分类、优先级和何时通知。
 </principle>
 
 <principle name="descriptive-names">
-## Tools Should Have Descriptive, Primitive Names
+## 工具应具有描述性的原始名称
 
-Names should describe the capability, not the use case:
+名称应描述能力，而不是用例：
 
-| Wrong | Right |
+| 错误 | 正确 |
 |-------|-------|
 | `process_user_feedback` | `store_item` |
 | `create_feedback_summary` | `write_file` |
 | `send_notification` | `send_message` |
 | `deploy_to_production` | `git_push` |
 
-The prompt tells the agent *when* to use primitives. The tool just provides *capability*.
+提示词告诉智能体*何时*使用原始工具。工具只提供*能力*。
 </principle>
 
 <principle name="simple-inputs">
-## Inputs Should Be Simple
+## 输入应当简单
 
-Tools accept data. They don't accept decisions.
+工具接受数据。它们不接受决策。
 
-**Wrong:** Tool accepts decisions
+**错误：** 工具接受决策
 ```typescript
 tool("format_content", {
   content: z.string(),
@@ -73,22 +73,22 @@ tool("format_content", {
 }, ...)
 ```
 
-**Right:** Tool accepts data, agent decides format
+**正确：** 工具接受数据，智能体决定格式
 ```typescript
 tool("write_file", {
   path: z.string(),
   content: z.string(),
 }, ...)
-// Agent decides to write index.html with HTML content, or data.json with JSON
+// 智能体决定写 index.html 配 HTML 内容，还是 data.json 配 JSON
 ```
 </principle>
 
 <principle name="rich-outputs">
-## Outputs Should Be Rich
+## 输出应当丰富
 
-Return enough information for the agent to verify and iterate.
+返回足够的信息供智能体验证和迭代。
 
-**Wrong:** Minimal output
+**错误：** 最小化输出
 ```typescript
 async ({ key }) => {
   await db.delete(key);
@@ -96,7 +96,7 @@ async ({ key }) => {
 }
 ```
 
-**Right:** Rich output
+**正确：** 丰富输出
 ```typescript
 async ({ key }) => {
   const existed = await db.has(key);
@@ -110,7 +110,7 @@ async ({ key }) => {
 </principle>
 
 <design_template>
-## Tool Design Template
+## 工具设计模板
 
 ```typescript
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
@@ -120,7 +120,7 @@ export const serverName = createSdkMcpServer({
   name: "server-name",
   version: "1.0.0",
   tools: [
-    // READ operations
+    // 读取操作
     tool(
       "read_item",
       "Read an item by key",
@@ -155,7 +155,7 @@ export const serverName = createSdkMcpServer({
       }
     ),
 
-    // WRITE operations
+    // 写入操作
     tool(
       "store_item",
       "Store an item",
@@ -186,7 +186,7 @@ export const serverName = createSdkMcpServer({
       }
     ),
 
-    // EXTERNAL operations
+    // 外部操作
     tool(
       "call_api",
       "Make an HTTP request",
@@ -213,9 +213,9 @@ export const serverName = createSdkMcpServer({
 </design_template>
 
 <example name="feedback-server">
-## Example: Feedback Storage Server
+## 示例：反馈存储服务器
 
-This server provides primitives for storing feedback. It does NOT decide how to categorize or organize feedback—that's the agent's job via the prompt.
+这个服务器提供存储反馈的原始工具。它**不**决定如何分类或组织反馈——那是通过提示词交给智能体的工作。
 
 ```typescript
 export const feedbackMcpServer = createSdkMcpServer({
@@ -288,33 +288,33 @@ export const feedbackMcpServer = createSdkMcpServer({
 });
 ```
 
-The system prompt then tells the agent *how* to use these primitives:
+系统提示词随后告诉智能体*如何*使用这些原始工具：
 
 ```markdown
-## Feedback Processing
+## 反馈处理
 
-When someone shares feedback:
-1. Extract author, content, and any URLs
-2. Rate importance 1-5 based on actionability
-3. Store using feedback.store_feedback
-4. If high importance (4-5), notify the channel
+当有人分享反馈时：
+1. 提取作者、内容和任何 URL
+2. 根据可执行性评定重要性 1-5
+3. 使用 feedback.store_feedback 存储
+4. 如果重要性高（4-5），通知频道
 
-Use your judgment about importance ratings.
+关于重要性评级，使用你的判断。
 ```
 </example>
 
 <principle name="dynamic-capability-discovery">
-## Dynamic Capability Discovery vs Static Tool Mapping
+## 动态能力发现 vs 静态工具映射
 
-**This pattern is specifically for agent-native apps** where you want the agent to have full access to an external API—the same access a user would have. It follows the core agent-native principle: "Whatever the user can do, the agent can do."
+**这个模式专门用于智能体原生应用**，你希望智能体能完全访问外部 API——与高级用户相同的访问权限。它遵循智能体原生的核心原则：“用户能做的，智能体也能做。”
 
-If you're building a constrained agent with limited capabilities, static tool mapping may be intentional. But for agent-native apps integrating with HealthKit, HomeKit, GraphQL, or similar APIs:
+如果你正在构建一个能力受限的受限智能体，静态工具映射可能是有意的。但对于与 HealthKit、HomeKit、GraphQL 或类似 API 集成的智能体原生应用：
 
-**Static Tool Mapping (Anti-pattern for Agent-Native):**
-Build individual tools for each API capability. Always out of date, limits agent to only what you anticipated.
+**静态工具映射（智能体原生的反模式）：**
+为每个 API 能力构建单独的工具。永远过时，把智能体限制在你预先设想的范围内。
 
 ```typescript
-// ❌ Static: Every API type needs a hardcoded tool
+// ❌ 静态：每种 API 类型都需要硬编码工具
 tool("read_steps", async ({ startDate, endDate }) => {
   return healthKit.query(HKQuantityType.stepCount, startDate, endDate);
 });
@@ -327,16 +327,16 @@ tool("read_sleep", async ({ startDate, endDate }) => {
   return healthKit.query(HKCategoryType.sleepAnalysis, startDate, endDate);
 });
 
-// When HealthKit adds glucose tracking... you need a code change
+// 当 HealthKit 新增血糖追踪... 你需要改代码
 ```
 
-**Dynamic Capability Discovery (Preferred):**
-Build a meta-tool that discovers what's available, and a generic tool that can access anything.
+**动态能力发现（推荐）：**
+构建一个元工具来发现运行时可用什么，以及一个可以访问任何内容的通用工具。
 
 ```typescript
-// ✅ Dynamic: Agent discovers and uses any capability
+// ✅ 动态：智能体发现并使用任何能力
 
-// Discovery tool - returns what's available at runtime
+// 发现工具 - 返回运行时可用什么
 tool("list_available_capabilities", async () => {
   const quantityTypes = await healthKit.availableQuantityTypes();
   const categoryTypes = await healthKit.availableCategoryTypes();
@@ -349,34 +349,34 @@ tool("list_available_capabilities", async () => {
   };
 });
 
-// Generic access tool - type is a string, API validates
+// 通用访问工具 - type 是字符串，由 API 验证
 tool("read_health_data", {
-  dataType: z.string(),  // NOT z.enum - let HealthKit validate
+  dataType: z.string(),  // 不是 z.enum - 让 HealthKit 验证
   startDate: z.string(),
   endDate: z.string(),
   aggregation: z.enum(["sum", "average", "samples"]).optional()
 }, async ({ dataType, startDate, endDate, aggregation }) => {
-  // HealthKit validates the type, returns helpful error if invalid
+  // HealthKit 验证类型，无效时返回有用的错误
   const result = await healthKit.query(dataType, startDate, endDate, aggregation);
   return { text: JSON.stringify(result, null, 2) };
 });
 ```
 
-**When to Use Each Approach:**
+**何时使用每种方法：**
 
-| Dynamic (Agent-Native) | Static (Constrained Agent) |
+| 动态（智能体原生） | 静态（受限智能体） |
 |------------------------|---------------------------|
-| Agent should access anything user can | Agent has intentionally limited scope |
-| External API with many endpoints (HealthKit, HomeKit, GraphQL) | Internal domain with fixed operations |
-| API evolves independently of your code | Tightly coupled domain logic |
-| You want full action parity | You want strict guardrails |
+| 智能体应能访问用户能访问的任何东西 | 智能体有意限制范围 |
+| 外部 API 有很多端点（HealthKit、HomeKit、GraphQL） | 内部领域，操作固定 |
+| API 独立于你的代码演进 | 紧耦合的领域逻辑 |
+| 想要完全的行为对等 | 想要严格的护栏 |
 
-**The agent-native default is Dynamic.** Only use Static when you're intentionally limiting the agent's capabilities.
+**智能体原生的默认选择是动态。** 只有在你有意限制智能体能力时才使用静态。
 
-**Complete Dynamic Pattern:**
+**完整的动态模式：**
 
 ```swift
-// 1. Discovery tool: What can I access?
+// 1. 发现工具：我能访问什么？
 tool("list_health_types", "Get available health data types") { _ in
     let store = HKHealthStore()
 
@@ -400,13 +400,13 @@ tool("list_health_types", "Get available health data types") { _ in
         """)
 }
 
-// 2. Generic read: Access any type by name
+// 2. 通用读取：通过名称访问任何类型
 tool("read_health_data", "Read any health metric", {
     dataType: z.string().describe("Type name from list_health_types"),
     startDate: z.string(),
     endDate: z.string()
 }) { request in
-    // Let HealthKit validate the type name
+    // 让 HealthKit 验证类型名称
     guard let type = HKQuantityTypeIdentifier(rawValue: request.dataType)
                      ?? HKCategoryTypeIdentifier(rawValue: request.dataType) else {
         return ToolResult(
@@ -419,7 +419,7 @@ tool("read_health_data", "Read any health metric", {
     return ToolResult(text: samples.formatted())
 }
 
-// 3. Context injection: Tell agent what's available in system prompt
+// 3. 上下文注入：在系统提示词中告诉智能体可用什么
 func buildSystemPrompt() -> String {
     let availableTypes = healthService.getAuthorizedTypes()
 
@@ -435,30 +435,30 @@ func buildSystemPrompt() -> String {
 }
 ```
 
-**Benefits:**
-- Agent can use any API capability, including ones added after your code shipped
-- API is the validator, not your enum definition
-- Smaller tool surface (2-3 tools vs N tools)
-- Agent naturally discovers capabilities by asking
-- Works with any API that has introspection (HealthKit, GraphQL, OpenAPI)
+**好处：**
+- 智能体可以使用任何 API 能力，包括你的代码发布后新增的
+- API 是验证器，不是你的枚举定义
+- 更小的工具面（2-3 个工具 vs N 个工具）
+- 智能体通过提问自然发现能力
+- 适用于任何可自省的 API（HealthKit、GraphQL、OpenAPI）
 </principle>
 
 <principle name="crud-completeness">
-## CRUD Completeness
+## CRUD 完整性
 
-Every data type the agent can create, it should be able to read, update, and delete. Incomplete CRUD = broken action parity.
+智能体能创建的每种数据类型，都应该能读取、更新和删除。不完整的 CRUD = 破坏的行为对等。
 
-**Anti-pattern: Create-only tools**
+**反模式：仅创建工具**
 ```typescript
-// ❌ Can create but not modify or delete
+// ❌ 能创建但不能修改或删除
 tool("create_experiment", { hypothesis, variable, metric })
 tool("write_journal_entry", { content, author, tags })
-// User: "Delete that experiment" → Agent: "I can't do that"
+// 用户："删除那个实验" → 智能体："我做不到"
 ```
 
-**Correct: Full CRUD for each entity**
+**正确：每个实体都有完整 CRUD**
 ```typescript
-// ✅ Complete CRUD
+// ✅ 完整 CRUD
 tool("create_experiment", { hypothesis, variable, metric })
 tool("read_experiment", { id })
 tool("update_experiment", { id, updates: { hypothesis?, status?, endDate? } })
@@ -470,37 +470,37 @@ tool("update_journal_entry", { id, content, tags? })
 tool("delete_journal_entry", { id })
 ```
 
-**The CRUD Audit:**
-For each entity type in your app, verify:
-- [ ] Create: Agent can create new instances
-- [ ] Read: Agent can query/search/list instances
-- [ ] Update: Agent can modify existing instances
-- [ ] Delete: Agent can remove instances
+**CRUD 审计：**
+对于应用中的每种实体类型，验证：
+- [ ] Create：智能体可以创建新实例
+- [ ] Read：智能体可以查询/搜索/列出实例
+- [ ] Update：智能体可以修改现有实例
+- [ ] Delete：智能体可以删除实例
 
-If any operation is missing, users will eventually ask for it and the agent will fail.
+如果缺少任何操作，用户最终会提出需求，而智能体会失败。
 </principle>
 
 <checklist>
-## MCP Tool Design Checklist
+## MCP 工具设计检查清单
 
-**Fundamentals:**
-- [ ] Tool names describe capability, not use case
-- [ ] Inputs are data, not decisions
-- [ ] Outputs are rich (enough for agent to verify)
-- [ ] CRUD operations are separate tools (not one mega-tool)
-- [ ] No business logic in tool implementations
-- [ ] Error states clearly communicated via `isError`
-- [ ] Descriptions explain what the tool does, not when to use it
+**基础：**
+- [ ] 工具名称描述能力，而不是用例
+- [ ] 输入是数据，不是决策
+- [ ] 输出丰富（足够智能体验证）
+- [ ] CRUD 操作是分离的工具（不是一个大而全的工具）
+- [ ] 工具实现中没有业务逻辑
+- [ ] 通过 `isError` 清晰传达错误状态
+- [ ] 描述解释工具做什么，而不是何时使用它
 
-**Dynamic Capability Discovery (for agent-native apps):**
-- [ ] For external APIs where agent should have full access, use dynamic discovery
-- [ ] Include a `list_*` or `discover_*` tool for each API surface
-- [ ] Use string inputs (not enums) when the API validates
-- [ ] Inject available capabilities into system prompt at runtime
-- [ ] Only use static tool mapping if intentionally limiting agent scope
+**动态能力发现（针对智能体原生应用）：**
+- [ ] 对于智能体应完全访问的外部 API，使用动态发现
+- [ ] 为每个 API 面包含一个 `list_*` 或 `discover_*` 工具
+- [ ] 当 API 负责验证时，使用字符串输入（而非枚举）
+- [ ] 在运行时将可用能力注入系统提示词
+- [ ] 只有在你有意限制智能体范围时才使用静态工具映射
 
-**CRUD Completeness:**
-- [ ] Every entity has create, read, update, delete operations
-- [ ] Every UI action has a corresponding agent tool
-- [ ] Test: "Can the agent undo what it just did?"
+**CRUD 完整性：**
+- [ ] 每个实体都有创建、读取、更新、删除操作
+- [ ] 每个 UI 操作都有对应的智能体工具
+- [ ] 测试："智能体能撤销它刚才做的事吗？"
 </checklist>

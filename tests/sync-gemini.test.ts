@@ -6,7 +6,7 @@ import { syncToGemini } from "../src/sync/gemini"
 import type { ClaudeHomeConfig } from "../src/parsers/claude-home"
 
 describe("syncToGemini", () => {
-  test("symlinks skills and writes settings.json", async () => {
+  test("符号链接 skill 并写入 settings.json", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-gemini-"))
     const fixtureSkillDir = path.join(import.meta.dir, "fixtures", "sample-plugin", "skills", "skill-one")
 
@@ -26,12 +26,12 @@ describe("syncToGemini", () => {
 
     await syncToGemini(config, tempRoot)
 
-    // Check skill symlink
+    // 检查 skill 符号链接
     const linkedSkillPath = path.join(tempRoot, "skills", "skill-one")
     const linkedStat = await fs.lstat(linkedSkillPath)
     expect(linkedStat.isSymbolicLink()).toBe(true)
 
-    // Check settings.json
+    // 检查 settings.json
     const settingsPath = path.join(tempRoot, "settings.json")
     const settings = JSON.parse(await fs.readFile(settingsPath, "utf8")) as {
       mcpServers: Record<string, { url?: string; command?: string; args?: string[]; env?: Record<string, string> }>
@@ -43,7 +43,7 @@ describe("syncToGemini", () => {
     expect(settings.mcpServers.local?.env).toEqual({ FOO: "bar" })
   })
 
-  test("merges existing settings.json", async () => {
+  test("合并现有 settings.json", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-gemini-merge-"))
     const settingsPath = path.join(tempRoot, "settings.json")
 
@@ -69,15 +69,15 @@ describe("syncToGemini", () => {
       mcpServers: Record<string, { command?: string; url?: string }>
     }
 
-    // Preserves existing settings
+    // 保留现有设置
     expect(merged.theme).toBe("dark")
-    // Preserves existing MCP servers
+    // 保留现有 MCP 服务器
     expect(merged.mcpServers.existing?.command).toBe("node")
-    // Adds new MCP servers
+    // 添加新的 MCP 服务器
     expect(merged.mcpServers.context7?.url).toBe("https://mcp.context7.com/mcp")
   })
 
-  test("writes personal commands as Gemini TOML prompts", async () => {
+  test("将个人命令写入为 Gemini TOML 提示词", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-gemini-cmd-"))
 
     const config: ClaudeHomeConfig = {
@@ -104,7 +104,7 @@ describe("syncToGemini", () => {
     expect(content).toContain("User request: {{args}}")
   })
 
-  test("does not write settings.json when no MCP servers", async () => {
+  test("没有 MCP 服务器时不写入 settings.json", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-gemini-nomcp-"))
     const fixtureSkillDir = path.join(import.meta.dir, "fixtures", "sample-plugin", "skills", "skill-one")
 
@@ -121,17 +121,17 @@ describe("syncToGemini", () => {
 
     await syncToGemini(config, tempRoot)
 
-    // Skills should still be symlinked
+    // skill 仍应被符号链接
     const linkedSkillPath = path.join(tempRoot, "skills", "skill-one")
     const linkedStat = await fs.lstat(linkedSkillPath)
     expect(linkedStat.isSymbolicLink()).toBe(true)
 
-    // But settings.json should not exist
+    // 但 settings.json 不应存在
     const settingsExists = await fs.access(path.join(tempRoot, "settings.json")).then(() => true).catch(() => false)
     expect(settingsExists).toBe(false)
   })
 
-  test("skips mirrored ~/.agents skills when syncing to ~/.gemini and removes stale duplicate symlinks", async () => {
+  test("同步到 ~/.gemini 时跳过镜像的 ~/.agents skill 并移除陈旧的重复符号链接", async () => {
     const tempHome = await fs.mkdtemp(path.join(os.tmpdir(), "sync-gemini-home-"))
     const geminiRoot = path.join(tempHome, ".gemini")
     const agentsSkillDir = path.join(tempHome, ".agents", "skills", "skill-one")

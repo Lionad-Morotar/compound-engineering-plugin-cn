@@ -2,4 +2,4 @@
 name: default-command
 ---
 
-Default command
+默认命令

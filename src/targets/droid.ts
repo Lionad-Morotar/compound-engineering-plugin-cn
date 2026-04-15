@@ -32,7 +32,7 @@ export async function writeDroidBundle(outputRoot: string, bundle: DroidBundle):
 
 function resolveDroidPaths(outputRoot: string) {
   const base = path.basename(outputRoot)
-  // If pointing directly at ~/.factory or .factory, write into it
+  // 如果直接指向 ~/.factory 或 .factory，则写入其中
   if (base === ".factory") {
     return {
       root: outputRoot,
@@ -42,7 +42,7 @@ function resolveDroidPaths(outputRoot: string) {
     }
   }
 
-  // Otherwise nest under .factory
+  // 否则嵌套在 .factory 下
   return {
     root: outputRoot,
     commandsDir: path.join(outputRoot, ".factory", "commands"),

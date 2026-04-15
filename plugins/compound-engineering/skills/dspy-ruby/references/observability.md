@@ -1,12 +1,12 @@
-# DSPy.rb Observability
+# DSPy.rb 可观测性
 
-DSPy.rb provides an event-driven observability system built on OpenTelemetry. The system replaces monkey-patching with structured event emission, pluggable listeners, automatic span creation, and non-blocking Langfuse export.
+DSPy.rb 提供了一个基于 OpenTelemetry 的事件驱动可观测性系统。该系统用结构化事件发射替代了猴子补丁，支持可插拔的监听器、自动 span 创建以及非阻塞的 Langfuse 导出。
 
-## Event System
+## 事件系统
 
-### Emitting Events
+### 发射事件
 
-Emit structured events with `DSPy.event`:
+使用 `DSPy.event` 发射结构化事件：
 
 ```ruby
 DSPy.event('lm.tokens', {
@@ -18,36 +18,36 @@ DSPy.event('lm.tokens', {
 })
 ```
 
-Event names are **strings** with dot-separated namespaces (e.g., `'llm.generate'`, `'react.iteration_complete'`, `'chain_of_thought.reasoning_complete'`). Do not use symbols for event names.
+事件名称是**字符串**，使用点分隔的命名空间（例如 `'llm.generate'`、`'react.iteration_complete'`、`'chain_of_thought.reasoning_complete'`）。不要使用符号作为事件名称。
 
-Attributes must be JSON-serializable. DSPy automatically merges context (trace ID, module stack) and creates OpenTelemetry spans.
+属性必须是 JSON 可序列化的。DSPy 自动合并上下文（trace ID、module 栈）并创建 OpenTelemetry spans。
 
-### Global Subscriptions
+### 全局订阅
 
-Subscribe to events across the entire application with `DSPy.events.subscribe`:
+使用 `DSPy.events.subscribe` 在整个应用中订阅事件：
 
 ```ruby
-# Exact event name
+# 精确事件名
 subscription_id = DSPy.events.subscribe('lm.tokens') do |event_name, attrs|
   puts "Tokens used: #{attrs[:total_tokens]}"
 end
 
-# Wildcard pattern -- matches llm.generate, llm.stream, etc.
+# 通配符模式 -- 匹配 llm.generate、llm.stream 等
 DSPy.events.subscribe('llm.*') do |event_name, attrs|
   track_llm_usage(attrs)
 end
 
-# Catch-all wildcard
+# 全匹配通配符
 DSPy.events.subscribe('*') do |event_name, attrs|
   log_everything(event_name, attrs)
 end
 ```
 
-Use global subscriptions for cross-cutting concerns: observability exporters (Langfuse, Datadog), centralized logging, metrics collection.
+将全局订阅用于横切关注点：可观测性导出器（Langfuse、Datadog）、集中式日志、指标收集。
 
-### Module-Scoped Subscriptions
+### Module 作用域订阅
 
-Declare listeners inside a `DSPy::Module` subclass. Subscriptions automatically scope to the module instance and its descendants:
+在 `DSPy::Module` 子类中声明监听器。订阅会自动限定到 module 实例及其后代：
 
 ```ruby
 class ResearchReport < DSPy::Module
@@ -74,22 +74,22 @@ class ResearchReport < DSPy::Module
 end
 ```
 
-The `scope:` parameter accepts:
-- `:descendants` (default) -- receives events from the module **and** every nested module invoked inside it.
-- `DSPy::Module::SubcriptionScope::SelfOnly` -- restricts delivery to events emitted by the module instance itself; ignores descendants.
+`scope:` 参数接受：
+- `:descendants`（默认）-- 接收来自该 module **以及**其中调用的每个嵌套 module 的事件。
+- `DSPy::Module::SubcriptionScope::SelfOnly` -- 仅限制投递到 module 实例自身发出的事件；忽略后代。
 
-Inspect active subscriptions with `registered_module_subscriptions`. Tear down with `unsubscribe_module_events`.
+使用 `registered_module_subscriptions` 检查活跃的订阅。使用 `unsubscribe_module_events` 进行拆除。
 
-### Unsubscribe and Cleanup
+### 取消订阅和清理
 
-Remove a global listener by subscription ID:
+通过订阅 ID 移除全局监听器：
 
 ```ruby
 id = DSPy.events.subscribe('llm.*') { |name, attrs| }
 DSPy.events.unsubscribe(id)
 ```
 
-Build tracker classes that manage their own subscription lifecycle:
+构建管理自身订阅生命周期的 tracker 类：
 
 ```ruby
 class TokenBudgetTracker
@@ -110,9 +110,9 @@ class TokenBudgetTracker
 end
 ```
 
-### Clearing Listeners in Tests
+### 测试中清理监听器
 
-Call `DSPy.events.clear_listeners` in `before`/`after` blocks to prevent cross-contamination between test cases:
+在 `before`/`after` 块中调用 `DSPy.events.clear_listeners`，以防止测试用例之间的交叉污染：
 
 ```ruby
 RSpec.configure do |config|
@@ -122,15 +122,15 @@ end
 
 ## dspy-o11y Gems
 
-Three gems compose the observability stack:
+三个 gem 组成了可观测性栈：
 
-| Gem | Purpose |
+| Gem | 用途 |
 |---|---|
-| `dspy` | Core event bus (`DSPy.event`, `DSPy.events`) -- always available |
-| `dspy-o11y` | OpenTelemetry spans, `AsyncSpanProcessor`, `DSPy::Context.with_span` helpers |
-| `dspy-o11y-langfuse` | Langfuse adapter -- configures OTLP exporter targeting Langfuse endpoints |
+| `dspy` | 核心事件总线（`DSPy.event`、`DSPy.events`）-- 始终可用 |
+| `dspy-o11y` | OpenTelemetry spans、`AsyncSpanProcessor`、`DSPy::Context.with_span` 辅助方法 |
+| `dspy-o11y-langfuse` | Langfuse 适配器 -- 配置面向 Langfuse 端点的 OTLP 导出器 |
 
-### Installation
+### 安装
 
 ```ruby
 # Gemfile
@@ -139,46 +139,46 @@ gem 'dspy-o11y'           # core spans + helpers
 gem 'dspy-o11y-langfuse'  # Langfuse/OpenTelemetry adapter (optional)
 ```
 
-If the optional gems are absent, DSPy falls back to logging-only mode with no errors.
+如果可选 gem 不存在，DSPy 会回退到仅日志模式，不会报错。
 
-## Langfuse Integration
+## Langfuse 集成
 
-### Environment Variables
+### 环境变量
 
 ```bash
-# Required
+# 必需
 export LANGFUSE_PUBLIC_KEY=pk-lf-your-public-key
 export LANGFUSE_SECRET_KEY=sk-lf-your-secret-key
 
-# Optional (defaults to https://cloud.langfuse.com)
+# 可选（默认 https://cloud.langfuse.com）
 export LANGFUSE_HOST=https://us.cloud.langfuse.com
 
-# Tuning (optional)
-export DSPY_TELEMETRY_BATCH_SIZE=100        # spans per export batch (default 100)
-export DSPY_TELEMETRY_QUEUE_SIZE=1000       # max queued spans (default 1000)
-export DSPY_TELEMETRY_EXPORT_INTERVAL=60    # seconds between timed exports (default 60)
-export DSPY_TELEMETRY_SHUTDOWN_TIMEOUT=10   # seconds to drain on shutdown (default 10)
+# 调优（可选）
+export DSPY_TELEMETRY_BATCH_SIZE=100        # 每批导出的 span 数量（默认 100）
+export DSPY_TELEMETRY_QUEUE_SIZE=1000       # 最大排队 span 数量（默认 1000）
+export DSPY_TELEMETRY_EXPORT_INTERVAL=60    # 定时导出间隔秒数（默认 60）
+export DSPY_TELEMETRY_SHUTDOWN_TIMEOUT=10   # 关闭时排空秒数（默认 10）
 ```
 
-### Automatic Configuration
+### 自动配置
 
-Call `DSPy::Observability.configure!` once at boot (it is already called automatically when `require 'dspy'` runs and Langfuse env vars are present):
+在启动时调用一次 `DSPy::Observability.configure!`（当 `require 'dspy'` 运行且 Langfuse 环境变量存在时，它会自动调用）：
 
 ```ruby
 require 'dspy'
-# If LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY are set,
-# DSPy::Observability.configure! runs automatically and:
-#   1. Configures the OpenTelemetry SDK with an OTLP exporter
-#   2. Creates dual output: structured logs AND OpenTelemetry spans
-#   3. Exports spans to Langfuse using proper authentication
-#   4. Falls back gracefully if gems are missing
+# 如果 LANGFUSE_PUBLIC_KEY 和 LANGFUSE_SECRET_KEY 已设置，
+# DSPy::Observability.configure! 会自动运行并：
+#   1. 使用 OTLP 导出器配置 OpenTelemetry SDK
+#   2. 创建双重输出：结构化日志 AND OpenTelemetry spans
+#   3. 使用正确的认证将 spans 导出到 Langfuse
+#   4. 如果 gem 缺失则优雅回退
 ```
 
-Verify status with `DSPy::Observability.enabled?`.
+使用 `DSPy::Observability.enabled?` 验证状态。
 
-### Automatic Tracing
+### 自动追踪
 
-With observability enabled, every `DSPy::Module#forward` call, LM request, and tool invocation creates properly nested spans. Langfuse receives hierarchical traces:
+启用可观测性后，每次 `DSPy::Module#forward` 调用、LM 请求和工具调用都会创建正确嵌套的 spans。Langfuse 接收层级 traces：
 
 ```
 Trace: abc-123-def
@@ -188,60 +188,60 @@ Trace: abc-123-def
         Tokens: 100 in / 50 out / 150 total
 ```
 
-DSPy maps module classes to Langfuse observation types automatically via `DSPy::ObservationType.for_module_class`:
+DSPy 通过 `DSPy::ObservationType.for_module_class` 自动将 module 类映射到 Langfuse observation 类型：
 
 | Module | Observation Type |
 |---|---|
-| `DSPy::LM` (raw chat) | `generation` |
+| `DSPy::LM`（原始聊天） | `generation` |
 | `DSPy::ChainOfThought` | `chain` |
 | `DSPy::ReAct` | `agent` |
-| Tool invocations | `tool` |
+| 工具调用 | `tool` |
 | Memory/retrieval | `retriever` |
-| Embedding engines | `embedding` |
-| Evaluation modules | `evaluator` |
-| Generic operations | `span` |
+| Embedding 引擎 | `embedding` |
+| 评估 modules | `evaluator` |
+| 通用操作 | `span` |
 
-## Score Reporting
+## 评分报告
 
 ### DSPy.score API
 
-Report evaluation scores with `DSPy.score`:
+使用 `DSPy.score` 报告评估分数：
 
 ```ruby
-# Numeric (default)
+# 数值（默认）
 DSPy.score('accuracy', 0.95)
 
-# With comment
+# 带注释
 DSPy.score('relevance', 0.87, comment: 'High semantic similarity')
 
-# Boolean
+# 布尔值
 DSPy.score('is_valid', 1, data_type: DSPy::Scores::DataType::Boolean)
 
-# Categorical
+# 分类
 DSPy.score('sentiment', 'positive', data_type: DSPy::Scores::DataType::Categorical)
 
-# Explicit trace binding
+# 显式 trace 绑定
 DSPy.score('accuracy', 0.95, trace_id: 'custom-trace-id')
 ```
 
-Available data types: `DSPy::Scores::DataType::Numeric`, `::Boolean`, `::Categorical`.
+可用数据类型：`DSPy::Scores::DataType::Numeric`、`::Boolean`、`::Categorical`。
 
-### score.create Events
+### score.create 事件
 
-Every `DSPy.score` call emits a `'score.create'` event. Subscribe to react:
+每次 `DSPy.score` 调用都会发射一个 `'score.create'` 事件。订阅以做出响应：
 
 ```ruby
 DSPy.events.subscribe('score.create') do |event_name, attrs|
   puts "#{attrs[:score_name]} = #{attrs[:score_value]}"
-  # Also available: attrs[:score_id], attrs[:score_data_type],
-  # attrs[:score_comment], attrs[:trace_id], attrs[:observation_id],
+  # 同时可用：attrs[:score_id]、attrs[:score_data_type]、
+  # attrs[:score_comment]、attrs[:trace_id]、attrs[:observation_id]、
   # attrs[:timestamp]
 end
 ```
 
-### Async Langfuse Export with DSPy::Scores::Exporter
+### 使用 DSPy::Scores::Exporter 异步导出到 Langfuse
 
-Configure the exporter to send scores to Langfuse in the background:
+配置导出器以在后台将分数发送到 Langfuse：
 
 ```ruby
 exporter = DSPy::Scores::Exporter.configure(
@@ -250,18 +250,18 @@ exporter = DSPy::Scores::Exporter.configure(
   host: 'https://cloud.langfuse.com'
 )
 
-# Scores are now exported automatically via a background Thread::Queue
+# 分数现在通过后台 Thread::Queue 自动导出
 DSPy.score('accuracy', 0.95)
 
-# Shut down gracefully (waits up to 5 seconds by default)
+# 优雅关闭（默认最多等待 5 秒）
 exporter.shutdown
 ```
 
-The exporter subscribes to `'score.create'` events internally, queues them for async processing, and retries with exponential backoff on failure.
+导出器在内部订阅 `'score.create'` 事件，将它们排队进行异步处理，并在失败时以指数退避重试。
 
-### Automatic Export with DSPy::Evals
+### 使用 DSPy::Evals 自动导出
 
-Pass `export_scores: true` to `DSPy::Evals` to export per-example scores and an aggregate batch score automatically:
+将 `export_scores: true` 传递给 `DSPy::Evals`，以自动导出每个示例的分数和聚合批次分数：
 
 ```ruby
 evaluator = DSPy::Evals.new(
@@ -276,7 +276,7 @@ result = evaluator.evaluate(test_examples)
 
 ## DSPy::Context.with_span
 
-Create manual spans for custom operations. Requires `dspy-o11y`.
+为自定义操作创建手动 spans。需要 `dspy-o11y`。
 
 ```ruby
 DSPy::Context.with_span(operation: 'custom.retrieval', 'retrieval.source' => 'pinecone') do |span|
@@ -286,9 +286,9 @@ DSPy::Context.with_span(operation: 'custom.retrieval', 'retrieval.source' => 'pi
 end
 ```
 
-Pass semantic attributes as keyword arguments alongside `operation:`. The block receives an OpenTelemetry span object (or `nil` when observability is disabled). The span automatically nests under the current parent span and records `duration.ms`, `langfuse.observation.startTime`, and `langfuse.observation.endTime`.
+将语义属性作为 keyword 参数与 `operation:` 一起传递。块接收一个 OpenTelemetry span 对象（当可观测性禁用时为 `nil`）。span 自动嵌套在当前父 span 下，并记录 `duration.ms`、`langfuse.observation.startTime` 和 `langfuse.observation.endTime`。
 
-Assign a Langfuse observation type to custom spans:
+为自定义 span 分配 Langfuse observation 类型：
 
 ```ruby
 DSPy::Context.with_span(
@@ -300,11 +300,11 @@ DSPy::Context.with_span(
 end
 ```
 
-Scores reported inside a `with_span` block automatically inherit the current trace context.
+在 `with_span` 块内报告的分数会自动继承当前的 trace 上下文。
 
-## Module Stack Metadata
+## Module 栈元数据
 
-When `DSPy::Module#forward` runs, the context layer maintains a module stack. Every event includes:
+当 `DSPy::Module#forward` 运行时，上下文层会维护一个 module 栈。每个事件都包含：
 
 ```ruby
 {
@@ -321,46 +321,46 @@ When `DSPy::Module#forward` runs, the context layer maintains a module stack. Ev
 }
 ```
 
-| Key | Meaning |
+| 键 | 含义 |
 |---|---|
-| `module_path` | Ordered array of `{id, class, label}` entries from root to leaf |
-| `module_root` | The outermost module in the current call chain |
-| `module_leaf` | The innermost (currently executing) module |
-| `module_scope.ancestry_token` | Stable string of joined UUIDs representing the nesting path |
-| `module_scope.depth` | Integer depth of the current module in the stack |
+| `module_path` | 从根到叶的有序 `{id, class, label}` 条目数组 |
+| `module_root` | 当前调用链中最外层的 module |
+| `module_leaf` | 最内层（当前正在执行）的 module |
+| `module_scope.ancestry_token` | 由 UUID 连接而成的稳定字符串，表示嵌套路径 |
+| `module_scope.depth` | 当前 module 在栈中的整数深度 |
 
-Labels are set via `module_scope_label=` on a module instance or derived automatically from named predictors. Use this metadata to power Langfuse filters, scoped metrics, or custom event routing.
+Labels 通过 `module_scope_label=` 在 module 实例上设置，或自动从命名的 predictor 派生。使用这些元数据为 Langfuse 过滤器、作用域指标或自定义事件路由提供支持。
 
-## Dedicated Export Worker
+## 专用导出工作线程
 
-The `DSPy::Observability::AsyncSpanProcessor` (from `dspy-o11y`) keeps telemetry export off the hot path:
+`DSPy::Observability::AsyncSpanProcessor`（来自 `dspy-o11y`）将遥测导出从热路径移开：
 
-- Runs on a `Concurrent::SingleThreadExecutor` -- LLM workflows never compete with OTLP networking.
-- Buffers finished spans in a `Thread::Queue` (max size configurable via `DSPY_TELEMETRY_QUEUE_SIZE`).
-- Drains spans in batches of `DSPY_TELEMETRY_BATCH_SIZE` (default 100). When the queue reaches batch size, an immediate async export fires.
-- A background timer thread triggers periodic export every `DSPY_TELEMETRY_EXPORT_INTERVAL` seconds (default 60).
-- Applies exponential backoff (`0.1 * 2^attempt` seconds) on export failures, up to `DEFAULT_MAX_RETRIES` (3).
-- On shutdown, flushes all remaining spans within `DSPY_TELEMETRY_SHUTDOWN_TIMEOUT` seconds, then terminates the executor.
-- Drops the oldest span when the queue is full, logging `'observability.span_dropped'`.
+- 在 `Concurrent::SingleThreadExecutor` 上运行 -- 大语言模型工作流永远不会与 OTLP 网络竞争。
+- 在 `Thread::Queue` 中缓冲已完成的 spans（最大大小可通过 `DSPY_TELEMETRY_QUEUE_SIZE` 配置）。
+- 以 `DSPY_TELEMETRY_BATCH_SIZE`（默认 100）为批次排空 spans。当队列达到批次大小时，会立即触发异步导出。
+- 后台定时器线程每 `DSPY_TELEMETRY_EXPORT_INTERVAL` 秒（默认 60）触发定期导出。
+- 在导出失败时应用指数退避（`0.1 * 2^attempt` 秒），最多 `DEFAULT_MAX_RETRIES`（3）次。
+- 关闭时，在 `DSPY_TELEMETRY_SHUTDOWN_TIMEOUT` 秒内刷新所有剩余 spans，然后终止执行器。
+- 队列满时丢弃最旧的 span，并记录 `'observability.span_dropped'`。
 
-No application code interacts with the processor directly. Configure it entirely through environment variables.
+应用代码不会直接与 processor 交互。完全通过环境变量进行配置。
 
-## Built-in Events Reference
+## 内置事件参考
 
-| Event Name | Emitted By | Key Attributes |
+| 事件名 | 发射者 | 关键属性 |
 |---|---|---|
-| `lm.tokens` | `DSPy::LM` | `gen_ai.system`, `gen_ai.request.model`, `input_tokens`, `output_tokens`, `total_tokens` |
-| `chain_of_thought.reasoning_complete` | `DSPy::ChainOfThought` | `dspy.signature`, `cot.reasoning_steps`, `cot.reasoning_length`, `cot.has_reasoning` |
-| `react.iteration_complete` | `DSPy::ReAct` | `iteration`, `thought`, `action`, `observation` |
-| `codeact.iteration_complete` | `dspy-code_act` gem | `iteration`, `code_executed`, `execution_result` |
-| `optimization.trial_complete` | Teleprompters (MIPROv2) | `trial_number`, `score` |
-| `score.create` | `DSPy.score` | `score_name`, `score_value`, `score_data_type`, `trace_id` |
-| `span.start` | `DSPy::Context.with_span` | `trace_id`, `span_id`, `parent_span_id`, `operation` |
+| `lm.tokens` | `DSPy::LM` | `gen_ai.system`、`gen_ai.request.model`、`input_tokens`、`output_tokens`、`total_tokens` |
+| `chain_of_thought.reasoning_complete` | `DSPy::ChainOfThought` | `dspy.signature`、`cot.reasoning_steps`、`cot.reasoning_length`、`cot.has_reasoning` |
+| `react.iteration_complete` | `DSPy::ReAct` | `iteration`、`thought`、`action`、`observation` |
+| `codeact.iteration_complete` | `dspy-code_act` gem | `iteration`、`code_executed`、`execution_result` |
+| `optimization.trial_complete` | Teleprompters (MIPROv2) | `trial_number`、`score` |
+| `score.create` | `DSPy.score` | `score_name`、`score_value`、`score_data_type`、`trace_id` |
+| `span.start` | `DSPy::Context.with_span` | `trace_id`、`span_id`、`parent_span_id`、`operation` |
 
-## Best Practices
+## 最佳实践
 
-- Use dot-separated string names for events. Follow OpenTelemetry `gen_ai.*` conventions for LLM attributes.
-- Always call `unsubscribe` (or `unsubscribe_module_events` for scoped subscriptions) when a tracker is no longer needed to prevent memory leaks.
-- Call `DSPy.events.clear_listeners` in test teardown to avoid cross-contamination.
-- Wrap risky listener logic in a rescue block. The event system isolates listener failures, but explicit rescue prevents silent swallowing of domain errors.
-- Prefer module-scoped `subscribe` for agent internals. Reserve global `DSPy.events.subscribe` for infrastructure-level concerns.
+- 对事件使用点分隔的字符串名称。对大语言模型属性遵循 OpenTelemetry `gen_ai.*` 约定。
+- 当 tracker 不再需要时，始终调用 `unsubscribe`（或针对作用域订阅的 `unsubscribe_module_events`）以防止内存泄漏。
+- 在测试拆卸中调用 `DSPy.events.clear_listeners` 以避免交叉污染。
+- 将风险监听器逻辑包装在 rescue 块中。事件系统会隔离监听器失败，但显式 rescue 可防止领域错误被静默吞没。
+- 对智能体内部优先使用 module 作用域的 `subscribe`。将全局 `DSPy.events.subscribe` 保留给基础设施级别的问题。

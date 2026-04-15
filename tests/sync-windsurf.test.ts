@@ -6,7 +6,7 @@ import type { ClaudeHomeConfig } from "../src/parsers/claude-home"
 import { syncToWindsurf } from "../src/sync/windsurf"
 
 describe("syncToWindsurf", () => {
-  test("writes stdio, http, and sse MCP servers", async () => {
+  test("写入 stdio、http 和 sse MCP 服务器", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-windsurf-"))
     const fixtureSkillDir = path.join(import.meta.dir, "fixtures", "sample-plugin", "skills", "skill-one")
 
@@ -53,7 +53,7 @@ describe("syncToWindsurf", () => {
     expect(perms).toBe(0o600)
   })
 
-  test("merges existing config and overwrites same-named servers", async () => {
+  test("合并已有配置并覆盖同名服务器", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-windsurf-merge-"))
     await fs.writeFile(
       path.join(tempRoot, "mcp_config.json"),

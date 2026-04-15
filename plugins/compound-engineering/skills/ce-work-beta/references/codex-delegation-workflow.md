@@ -1,44 +1,44 @@
-# Codex Delegation Workflow
+# Codex 委托工作流
 
-When `delegation_active` is true, code implementation is delegated to the Codex CLI (`codex exec`) instead of being implemented directly. The orchestrating Claude Code agent retains control of planning, review, git operations, and orchestration.
+当 `delegation_active` 为 true 时，代码实现将委托给 Codex CLI (`codex exec`) 而不是直接实现。负责编排的 Claude Code 智能体保留对计划、审查、git 操作和编排的控制权。
 
-## Delegation Decision
+## 委托决策
 
-If `work_delegate_decision` is `ask`, present the recommendation and wait for the user's choice before proceeding.
+如果 `work_delegate_decision` 为 `ask`，先展示建议并等待用户选择后再继续。
 
-**When recommending Codex delegation:**
+**建议 Codex 委托时：**
 
-> "Codex delegation active. [N] implementation units -- delegating in one batch."
-> 1. Delegate to Codex *(recommended)*
-> 2. Execute with Claude Code instead
+> "Codex 委托已激活。[N] 个实现单元 —— 将一次性批量委托。"
+> 1. 委托给 Codex *(推荐)*
+> 2. 改为使用 Claude Code 执行
 
-**When recommending Codex delegation, multiple batches:**
+**建议 Codex 委托、分多批次时：**
 
-> "Codex delegation active. [N] implementation units -- delegating in [X] batches."
-> 1. Delegate to Codex *(recommended)*
-> 2. Execute with Claude Code instead
+> "Codex 委托已激活。[N] 个实现单元 —— 将分为 [X] 批次委托。"
+> 1. 委托给 Codex *(推荐)*
+> 2. 改为使用 Claude Code 执行
 
-**When recommending Claude Code (all units are trivial):**
+**建议 Claude Code（所有单元都是微不足道的）：**
 
-> "Codex delegation active, but these are small changes where the cost of delegating outweighs having Claude Code do them."
-> 1. Execute with Claude Code *(recommended)*
-> 2. Delegate to Codex anyway
+> "Codex 委托已激活，但这些改动很小，委托的成本高于让 Claude Code 直接完成。"
+> 1. 使用 Claude Code 执行 *(推荐)*
+> 2. 仍然委托给 Codex
 
-If the user chooses the delegation option, proceed to Pre-Delegation Checks below. If the user chooses the Claude Code option, set `delegation_active` to false and return to standard execution in the parent skill.
+如果用户选择了委托选项，继续执行下方的“委托前检查”。如果用户选择了 Claude Code 选项，将 `delegation_active` 设为 false 并返回父 skill 的标准执行流程。
 
-If `work_delegate_decision` is `auto` (the default), state the execution plan in one line and proceed without waiting: "Codex delegation active. Delegating [N] units in [X] batch(es)." If all units are trivial, set `delegation_active` to false and proceed: "Codex delegation active. All units are trivial -- executing with Claude Code."
+如果 `work_delegate_decision` 为 `auto`（默认值），用一行说明执行计划并继续，无需等待："Codex 委托已激活。将 [N] 个单元分 [X] 批次委托。" 如果所有单元都是微不足道的，将 `delegation_active` 设为 false 并继续："Codex 委托已激活。所有单元都是微不足道的 —— 使用 Claude Code 执行。"
 
-## Pre-Delegation Checks
+## 委托前检查
 
-Run these checks **once before the first batch**. If any check fails, fall back to standard mode for the remainder of the plan execution. Do not re-run on subsequent batches.
+**在第一批委托前运行一次**这些检查。如果任何检查失败，回退到标准模式完成计划的剩余执行。后续批次无需重新运行。
 
-**0. Platform Gate**
+**0. 平台门控**
 
-Codex delegation is only supported when the orchestrating agent is running in Claude Code. If the current session is Codex, Gemini CLI, OpenCode, or any other platform, set `delegation_active` to false and proceed in standard mode.
+仅在编排智能体运行于 Claude Code 中时支持 Codex 委托。如果当前会话是 Codex、Gemini CLI、OpenCode 或其他平台，将 `delegation_active` 设为 false 并以标准模式继续。
 
-**1. Environment Guard**
+**1. 环境守护**
 
-Check whether the current agent is already running inside a Codex sandbox:
+检查当前智能体是否已运行在 Codex sandbox 内部：
 
 ```bash
 if [ -n "$CODEX_SANDBOX" ] || [ -n "$CODEX_SESSION_ID" ]; then
@@ -48,128 +48,126 @@ else
 fi
 ```
 
-If `inside_sandbox` is true, delegation would recurse or fail.
+如果 `inside_sandbox` 为 true，委托将会递归或失败。
 
-- If `delegation_source` is `argument`: emit "Already inside Codex sandbox -- using standard mode." and set `delegation_active` to false.
-- If `delegation_source` is `config` or `default`: set `delegation_active` to false silently.
+- 若 `delegation_source` 为 `argument`：输出 "Already inside Codex sandbox -- using standard mode." 并将 `delegation_active` 设为 false。
+- 若 `delegation_source` 为 `config` 或 `default`：静默地将 `delegation_active` 设为 false。
 
-**2. Availability Check**
+**2. 可用性检查**
 
-**Codex availability (pre-resolved):**
+**Codex 可用性（预解析）：**
 !`command -v codex >/dev/null 2>&1 && echo "CODEX_AVAILABLE" || echo "CODEX_NOT_FOUND"`
 
-If the line above shows `CODEX_AVAILABLE`, proceed to the next check.
-If it shows `CODEX_NOT_FOUND`, the Codex CLI is not installed. Emit "Codex CLI not found (install via `npm install -g @openai/codex` or `brew install codex`) -- using standard mode." and set `delegation_active` to false.
-If it shows an unresolved command string, run `command -v codex` using a shell tool. If the command prints a path, proceed. If it fails or prints nothing, emit the same message and set `delegation_active` to false.
+如果上面一行显示 `CODEX_AVAILABLE`，继续下一项检查。
+如果显示 `CODEX_NOT_FOUND`，Codex CLI 未安装。输出 "Codex CLI not found (install via `npm install -g @openai/codex` or `brew install codex`) -- using standard mode." 并将 `delegation_active` 设为 false。
+如果显示未解析的命令字符串，使用 shell 工具运行 `command -v codex`。如果命令打印出路径，继续。如果失败或无输出，输出相同消息并将 `delegation_active` 设为 false。
 
-**3. Consent Flow**
+**3. 同意流程**
 
-If `consent_granted` is not true (from config `work_delegate_consent`):
+如果 `consent_granted` 不为 true（来自配置 `work_delegate_consent`）：
 
-Present a one-time consent warning using the platform's blocking question tool (AskUserQuestion in Claude Code). The consent warning explains:
-- Delegation sends implementation units to `codex exec` as a structured prompt
-- **yolo mode** (`--yolo`): Full system access including network. Required for verification steps that run tests or install dependencies. **Recommended.**
-- **full-auto mode** (`--full-auto`): Workspace-write sandbox, no network access.
+使用平台的阻塞式提问工具（Claude Code 中的 AskUserQuestion）展示一次性同意警告。同意警告需说明：
+- 委托会将实现单元作为结构化提示词发送给 `codex exec`
+- **yolo 模式** (`--yolo`)：包括网络访问在内的完整系统访问。运行测试或安装依赖的验证步骤需要此模式。**推荐。**
+- **full-auto 模式** (`--full-auto`)：可写入工作区的 sandbox，无网络访问。
 
-Present the sandbox mode choice: (1) yolo (recommended), (2) full-auto.
+展示 sandbox 模式选择：(1) yolo（推荐），(2) full-auto。
 
-On acceptance:
-- Resolve the repo root: `git rev-parse --show-toplevel`. Write `work_delegate_consent: true` and `work_delegate_sandbox: <chosen-mode>` to `<repo-root>/.compound-engineering/config.local.yaml`
-- To write: (1) if file or directory does not exist, create `<repo-root>/.compound-engineering/` and write the YAML file; (2) if file exists, merge new keys preserving existing keys
-- Update `consent_granted` and `sandbox_mode` in the resolved state
+接受时：
+- 解析仓库根目录：`git rev-parse --show-toplevel`。将 `work_delegate_consent: true` 和 `work_delegate_sandbox: <chosen-mode>` 写入 `<repo-root>/.compound-engineering/config.local.yaml`
+- 写入方式：(1) 如果文件或目录不存在，创建 `<repo-root>/.compound-engineering/` 并写入 YAML 文件；(2) 如果文件已存在，合并新键并保留现有键
+- 更新已解析状态中的 `consent_granted` 和 `sandbox_mode`
 
-On decline:
-- Ask whether to disable delegation entirely for this project
-- If yes: write `work_delegate: false` to `<repo-root>/.compound-engineering/config.local.yaml` (using the same repo root resolved above). To write: (1) if file or directory does not exist, create `<repo-root>/.compound-engineering/` and write the YAML file; (2) if file exists, merge new keys preserving existing keys. Set `delegation_active` to false, proceed in standard mode
-- If no: set `delegation_active` to false for this invocation only, proceed in standard mode
+拒绝时：
+- 询问是否为此项目完全禁用委托
+- 如果是：使用上述相同的仓库根目录，将 `work_delegate: false` 写入 `<repo-root>/.compound-engineering/config.local.yaml`。写入方式：(1) 如果文件或目录不存在，创建 `<repo-root>/.compound-engineering/` 并写入 YAML 文件；(2) 如果文件已存在，合并新键并保留现有键。将 `delegation_active` 设为 false，以标准模式继续
+- 如果否：仅将本次调用的 `delegation_active` 设为 false，以标准模式继续
 
-**Headless consent:** If running in a headless or non-interactive context, delegation proceeds only if `work_delegate_consent` is already `true` in the config file. If consent is not recorded, set `delegation_active` to false silently.
+**无头同意：** 如果在无头或非交互式上下文中运行，仅当配置文件中已存在 `work_delegate_consent: true` 时才继续委托。如果未记录同意，静默地将 `delegation_active` 设为 false。
 
-## Batching
+## 分批
 
-Delegate all units in one batch. If the plan exceeds 5 units, split into batches at the plan's own phase boundaries, or in groups of roughly 5 -- never splitting units that share files. Skip delegation entirely if every unit is trivial.
+一次性委托所有单元。如果计划超过 5 个单元，按计划自身的阶段边界或每组约 5 个进行拆分 —— 绝不要拆分共享文件的单元。如果每个单元都是微不足道的，则完全跳过委托。
 
-## Prompt Template
+## 提示词模板
 
-At the start of delegated execution, generate a short unique run ID (e.g., 8 hex chars from a timestamp or random source). All scratch files for this invocation go under `.context/compound-engineering/codex-delegation/<run-id>/`. Create the directory if it does not exist.
+在委托执行开始时，生成一个简短的唯一运行 ID（例如从时间戳或随机源取 8 位十六进制字符）。本次调用的所有临时文件放在 `.context/compound-engineering/codex-delegation/<run-id>/` 下。如果目录不存在则创建它。
 
-Before each batch, write a prompt file to `.context/compound-engineering/codex-delegation/<run-id>/prompt-batch-<batch-num>.md`.
+每批委托前，将提示词文件写入 `.context/compound-engineering/codex-delegation/<run-id>/prompt-batch-<batch-num>.md`。
 
-Build the prompt from the batch's implementation units using these XML-tagged sections:
+使用以下 XML 标签段落，根据批次的实现单元构建提示词：
 
 ```xml
 <task>
-[For a single-unit batch: Goal from the implementation unit.
-For a multi-unit batch: list each unit with its Goal, stating the concrete
-job, repository context, and expected end state for each.]
+[单单元批次：来自实现单元的目标。
+多单元批次：列出每个单元及其目标，说明具体的
+工作、仓库上下文和每个单元的预期最终状态。]
 </task>
 
 <files>
-[Combined file list from all units in the batch -- files to create, modify, or read.]
+[批次中所有单元的合并文件列表 —— 需要创建、修改或读取的文件。]
 </files>
 
 <patterns>
-[File paths from all units' "Patterns to follow" fields. If no patterns:
+[来自所有单元"Patterns to follow"字段的文件路径。如果没有模式：
 "No explicit patterns referenced -- follow existing conventions in the
 modified files."]
 </patterns>
 
 <approach>
-[For a single-unit batch: Approach from the unit.
-For a multi-unit batch: list each unit's approach, noting dependencies
-and suggested ordering.]
+[单单元批次：来自单元的方法。
+多单元批次：列出每个单元的方法，注明依赖关系
+和建议的执行顺序。]
 </approach>
 
 <constraints>
-- Do NOT run git commit, git push, or create PRs -- the orchestrating agent handles all git operations
-- Restrict all modifications to files within the repository root
-- Keep changes tightly scoped to the stated task -- avoid unrelated refactors, renames, or cleanup
-- Resolve the task fully before stopping -- do not stop at the first plausible answer
-- If you discover mid-execution that you need to modify files outside the repo root, complete what you can within the repo and report what you could not do via the result schema issues field
+- 不要运行 git commit、git push 或创建 PR —— 编排智能体负责所有 git 操作
+- 将所有修改限制在仓库根目录内的文件
+- 将更改严格限定在所述任务范围内 —— 避免无关的重构、重命名或清理
+- 在停止前完整解决任务 —— 不要停在第一个看似合理的答案处
+- 如果在执行过程中发现需要修改仓库根目录外的文件，请在仓库内完成力所能及的部分，并通过 result schema 的 issues 字段报告无法完成的内容
 </constraints>
 
 <testing>
-Before writing tests, check whether the plan's test scenarios cover all
-categories that apply to each unit. Supplement gaps before writing tests:
-- Happy path: core input/output pairs from each unit's goal
-- Edge cases: boundary values, empty/nil inputs, type mismatches
-- Error/failure paths: invalid inputs, permission denials, downstream failures
-- Integration: cross-layer scenarios that mocks alone won't prove
+在编写测试之前，检查计划的测试场景是否覆盖了每个单元适用的所有
+类别。在编写测试前补充缺失的部分：
+- 主路径：每个单元目标的核心输入/输出配对
+- 边界情况：边界值、空/nil 输入、类型不匹配
+- 错误/失败路径：无效输入、权限拒绝、下游故障
+- 集成：仅靠 mock 无法证明的跨层场景
 
-Write tests that name specific inputs and expected outcomes. If your changes
-touch code with callbacks, middleware, or event handlers, verify the
-interaction chain works end-to-end.
+编写测试时应命名具体输入和预期结果。如果更改的
+代码涉及回调、中间件或事件处理器，请验证
+交互链是否端到端正常工作。
 </testing>
 
 <verify>
-After implementing, run ALL test files together in a single command (not
-per-file). Cross-file contamination (e.g., mocked globals leaking between
-test files) only surfaces when tests run in the same process. If tests
-fail, fix the issues and re-run until they pass. Do not report status
-"completed" unless verification passes. This is your responsibility --
-the orchestrator will not re-run verification independently.
+实现完成后，使用单个命令一次性运行所有测试文件（而不是
+逐个文件运行）。跨文件污染（例如 mock 的全局变量在不同测试文件之间泄漏）只有在同一进程中运行测试时才会暴露。如果测试
+失败，修复问题并重新运行直到通过。在验证通过之前不要报告状态为
+"completed"。这是你的责任 ——
+编排器不会独立重新运行验证。
 
-[Test and lint commands from the project. Use the union of all units'
-verification commands as a single combined invocation.]
+[项目中的测试和 lint 命令。使用所有单元验证命令的并集作为单个组合调用。]
 </verify>
 
 <output_contract>
-Report your result via the --output-schema mechanism. Fill in every field:
-- status: "completed" ONLY if all changes were made AND verification passes,
-  "partial" if incomplete, "failed" if no meaningful progress
-- files_modified: array of file paths you changed
-- issues: array of strings describing any problems, gaps, or out-of-scope
-  work discovered
-- summary: one-paragraph description of what was done
-- verification_summary: what you ran to verify (command and outcome).
-  Example: "Ran `bun test` -- 14 tests passed, 0 failed."
-  If no verification was possible, say why.
+通过 --output-schema 机制报告结果。填写每个字段：
+- status: 仅当所有更改已完成且验证通过时为 "completed"，
+  不完整时为 "partial"，无实质性进展时为 "failed"
+- files_modified: 你更改的文件路径数组
+- issues: 描述发现的任何问题、缺口或超出范围
+  工作的字符串数组
+- summary: 所做工作的一段描述
+- verification_summary: 你运行了什么来验证（命令和结果）。
+  示例："Ran `bun test` -- 14 tests passed, 0 failed."
+  如果无法进行验证，说明原因。
 </output_contract>
 ```
 
-## Result Schema
+## 结果 Schema
 
-Write the result schema to `.context/compound-engineering/codex-delegation/<run-id>/result-schema.json` once at the start of delegated execution:
+在委托执行开始时，将结果 schema 写入 `.context/compound-engineering/codex-delegation/<run-id>/result-schema.json`：
 
 ```json
 {
@@ -186,35 +184,35 @@ Write the result schema to `.context/compound-engineering/codex-delegation/<run-
 }
 ```
 
-Each batch's result is written to `.context/compound-engineering/codex-delegation/<run-id>/result-batch-<batch-num>.json` via the `-o` flag. On plan failure, files are left in place for debugging.
+每批结果通过 `-o` 标志写入 `.context/compound-engineering/codex-delegation/<run-id>/result-batch-<batch-num>.json`。计划失败时，文件保留在原处以供调试。
 
-If the result JSON is absent or malformed after a successful exit code, classify as task failure.
+如果成功退出代码后结果 JSON 缺失或格式错误，归类为任务失败。
 
-## Execution Loop
+## 执行循环
 
-Initialize a `consecutive_failures` counter at 0 before the first batch.
+在第一批之前将 `consecutive_failures` 计数器初始化为 0。
 
-**Clean-baseline preflight:** Before the first batch, verify there are no uncommitted changes to tracked files:
+**干净基线预检：** 在第一批之前，验证已跟踪文件没有未提交的更改：
 
 ```bash
 git diff --quiet HEAD
 ```
 
-This intentionally ignores untracked files. Only staged or unstaged modifications to tracked files make rollback unsafe. However, if untracked files exist at paths in the batch's planned Files list, rollback (`git clean -fd -- <paths>`) would delete them. If such overlaps are detected, warn the user and recommend committing or stashing those files before proceeding.
+这有意忽略未跟踪文件。只有已暂存或未暂存的已跟踪文件修改才会使回滚不安全。但是，如果未跟踪文件存在于批次的计划文件列表路径中，回滚（`git clean -fd -- <paths>`）将删除它们。如果检测到此类重叠，警告用户并建议在继续之前提交或暂存这些文件。
 
-If tracked files are dirty, stop and present options: (1) commit current changes, (2) stash explicitly (`git stash push -m "pre-delegation"`), (3) continue in standard mode (sets `delegation_active` to false). Do not auto-stash user changes.
+如果已跟踪文件有脏数据，停止并展示选项：(1) 提交当前更改，(2) 显式暂存（`git stash push -m "pre-delegation"`），(3) 以标准模式继续（将 `delegation_active` 设为 false）。不要自动暂存用户更改。
 
-**Delegation invocation:** For each batch, execute these as **separate Bash tool calls** (not combined into one):
+**委托调用：** 对于每一批，将以下步骤作为**独立的 Bash 工具调用**执行（不要合并为一个）：
 
-**Step A — Launch (background, separate Bash call):**
+**步骤 A — 启动（后台，独立的 Bash 调用）：**
 
-Write the prompt file, then make a single Bash tool call with `run_in_background: true` set on the tool parameter. This call returns immediately and has no timeout ceiling.
+写入提示词文件，然后发起一个设置了 `run_in_background: true` 工具参数的 Bash 工具调用。此调用立即返回，没有超时上限。
 
 ```bash
-# Substitute the resolved sandbox_mode value (yolo or full-auto) from the skill state
+# 替换为从 skill 状态解析出的 sandbox_mode 值（yolo 或 full-auto）
 SANDBOX_MODE="<sandbox_mode>"
 
-# Resolve sandbox flag
+# 解析 sandbox 标志
 if [ "$SANDBOX_MODE" = "full-auto" ]; then
   SANDBOX_FLAG="--full-auto"
 else
@@ -230,15 +228,15 @@ codex exec \
   - < .context/compound-engineering/codex-delegation/<run-id>/prompt-batch-<batch-num>.md
 ```
 
-Critical: `run_in_background: true` must be set as a **Bash tool parameter**, not as a shell `&` suffix. The tool parameter is what removes the timeout ceiling. A shell `&` inside a foreground Bash call still hits the 2-minute default timeout.
+关键：`run_in_background: true` 必须设置为 **Bash 工具参数**，而不是 shell 的 `&` 后缀。工具参数才是移除超时上限的方式。在前台 Bash 调用中使用 shell `&` 仍会命中 2 分钟的默认超时。
 
-Quoting is critical for the `-c` flag: use single quotes around the entire key=value and double quotes around the TOML string value inside. Example: `-c 'model_reasoning_effort="high"'`.
+`-c` 标志的引号至关重要：在整个 key=value 外使用单引号，在内部的 TOML 字符串值外使用双引号。示例：`-c 'model_reasoning_effort="high"'`。
 
-Do not improvise CLI flags or modify this invocation template.
+不要即兴添加 CLI 标志或修改此调用模板。
 
-**Step B — Poll (foreground, separate Bash calls):**
+**步骤 B — 轮询（前台，独立的 Bash 调用）：**
 
-After the launch call returns, make a **new, separate** foreground Bash tool call that polls for the result file. This keeps the agent's turn active so the user cannot interfere with the working tree.
+启动调用返回后，发起一个**新的、独立的**前台 Bash 工具调用来轮询结果文件。这可以保持智能体的回合处于活动状态，防止用户干扰工作树。
 
 ```bash
 RESULT_FILE=".context/compound-engineering/codex-delegation/<run-id>/result-batch-<batch-num>.json"
@@ -249,26 +247,26 @@ done
 echo "Waiting for Codex..."
 ```
 
-If the output is "Waiting for Codex...", issue the same polling command again as another separate Bash call. Repeat until the output is "DONE", then read the result file and proceed to classification.
+如果输出是 "Waiting for Codex..."，再次以另一个独立的 Bash 调用发出相同的轮询命令。重复直到输出为 "DONE"，然后读取结果文件并继续分类。
 
-**Polling termination conditions:** Stop polling when any of these conditions is met:
+**轮询终止条件：** 满足以下任一条件时停止轮询：
 
-- **Result file appears** (output is "DONE") -- proceed to result classification normally.
-- **Background process exits with non-zero code** -- classify as CLI failure (row 1). Rollback and fall back to standard mode.
-- **Background process exits with zero code but result file is absent** -- classify as task failure (row 2: exit 0, result JSON missing). Rollback and increment `consecutive_failures`.
-- **5 polling rounds** elapse (~5 minutes) without the result file appearing and without a background process notification -- treat as a hung process. Classify as CLI failure (row 1). Rollback and fall back to standard mode.
+- **结果文件出现**（输出为 "DONE"）—— 正常继续结果分类。
+- **后台进程以非零代码退出** —— 归类为 CLI 失败（第 1 行）。回滚并回退到标准模式。
+- **后台进程以零代码退出但结果文件缺失** —— 归类为任务失败（第 2 行：exit 0，结果 JSON 缺失）。回滚并递增 `consecutive_failures`。
+- **5 轮轮询**过去（约 5 分钟），结果文件未出现且未收到后台进程通知 —— 视为挂起进程。归类为 CLI 失败（第 1 行）。回滚并回退到标准模式。
 
-**Result classification:** Codex is responsible for running verification internally and fixing failures before reporting -- the orchestrator does not re-run verification independently.
+**结果分类：** Codex 负责在报告之前内部运行验证并修复失败 —— 编排器不会独立重新运行验证。
 
-| # | Signal | Classification | Action |
+| # | 信号 | 分类 | 操作 |
 |---|--------|---------------|--------|
-| 1 | Exit code != 0 | CLI failure | Rollback to HEAD. Fall back to standard mode for ALL remaining work. |
-| 2 | Exit code 0, result JSON missing or malformed | Task failure | Rollback to HEAD. Increment `consecutive_failures`. |
-| 3 | Exit code 0, `status: "failed"` | Task failure | Rollback to HEAD. Increment `consecutive_failures`. |
-| 4 | Exit code 0, `status: "partial"` | Partial success | Keep the diff. Complete remaining work locally, verify, and commit. Increment `consecutive_failures`. |
-| 5 | Exit code 0, `status: "completed"` | Success | Commit changes. Reset `consecutive_failures` to 0. |
+| 1 | 退出代码 != 0 | CLI 失败 | 回滚到 HEAD。所有剩余工作回退到标准模式。 |
+| 2 | 退出代码 0，结果 JSON 缺失或格式错误 | 任务失败 | 回滚到 HEAD。递增 `consecutive_failures`。 |
+| 3 | 退出代码 0，`status: "failed"` | 任务失败 | 回滚到 HEAD。递增 `consecutive_failures`。 |
+| 4 | 退出代码 0，`status: "partial"` | 部分成功 | 保留 diff。在本地完成剩余工作、验证并提交。递增 `consecutive_failures`。 |
+| 5 | 退出代码 0，`status: "completed"` | 成功 | 提交更改。将 `consecutive_failures` 重置为 0。 |
 
-**Result handoff — surface to user:** After reading the result JSON and before committing or rolling back, display a summary so the user sees what happened. Format:
+**结果交接 —— 向用户展示：** 在读取结果 JSON 之后、提交或回滚之前，显示摘要以便用户了解发生了什么。格式：
 
 > **Codex batch <batch-num> — <classification>**
 > <summary from result JSON>
@@ -277,39 +275,39 @@ If the output is "Waiting for Codex...", issue the same polling command again as
 > **Verification:** <verification_summary from result JSON>
 > **Issues:** <issues list, or "None">
 
-On failure or partial results, include the classification reason (e.g., "status: failed", "result JSON missing") so the user understands why the orchestrator is rolling back or completing locally.
+在失败或部分结果时，包含分类原因（例如 "status: failed"、"result JSON missing"），以便用户理解编排器为什么要回滚或在本地完成。
 
-Keep this brief — the goal is transparency, not a wall of text. One short block per batch.
+保持简洁 —— 目标是透明，而不是大段文字。每批一个简短块。
 
-**Rollback procedure:**
+**回滚流程：**
 
 ```bash
 git checkout -- .
 git clean -fd -- <paths from the batch's combined Files list>
 ```
 
-Do NOT use bare `git clean -fd` without path arguments.
+不要使用没有路径参数的裸 `git clean -fd`。
 
-**Commit on success:**
+**成功时提交：**
 
 ```bash
 git add $(git diff --name-only HEAD; git ls-files --others --exclude-standard)
 git commit -m "feat(<scope>): <batch summary>"
 ```
 
-**Between batches** (plans split into multiple batches): Report what completed, test results, and what's next. Continue immediately unless the user intervenes -- the checkpoint exists so the user *can* steer, not so they *must*.
+**批次之间**（计划拆分为多批次时）：报告已完成的内容、测试结果和下一步。除非用户干预，否则继续 —— checkpoint 的存在是为了让用户*可以*引导，而不是*必须*引导。
 
-**Circuit breaker:** After 3 consecutive failures, set `delegation_active` to false and emit: "Codex delegation disabled after 3 consecutive failures -- completing remaining units in standard mode."
+**断路器：** 连续 3 次失败后，将 `delegation_active` 设为 false 并输出："Codex delegation disabled after 3 consecutive failures -- completing remaining units in standard mode."
 
-**Scratch cleanup:** After the last batch completes:
+**临时文件清理：** 最后一批完成后：
 
 ```bash
 rm -rf .context/compound-engineering/codex-delegation/<run-id>/
 ```
 
-## Mixed-Model Attribution
+## 混合模型归因
 
-When some units are executed by Codex and others locally:
-- If all units used delegation: attribute to the Codex model
-- If all units used standard mode: attribute to the current agent's model
-- If mixed: note which units were delegated in the PR description and credit both models
+当部分单元由 Codex 执行，其他在本地执行时：
+- 如果所有单元都使用了委托：归因于 Codex 模型
+- 如果所有单元都使用了标准模式：归因于当前智能体的模型
+- 如果混合使用：在 PR 描述中注明哪些单元被委托，并同时归功于两个模型

@@ -1,34 +1,34 @@
 <overview>
-How to refactor existing agent code to follow prompt-native principles. The goal: move behavior from code into prompts, and simplify tools into primitives.
+如何将现有的智能体代码重构为遵循提示词原生原则。目标：将行为从代码迁移到提示词中，并将工具简化为原子能力。
 </overview>
 
 <diagnosis>
-## Diagnosing Non-Prompt-Native Code
+## 诊断非提示词原生代码
 
-Signs your agent isn't prompt-native:
+你的智能体不是提示词原生的迹象：
 
-**Tools that encode workflows:**
+**工具中编码了工作流：**
 ```typescript
-// RED FLAG: Tool contains business logic
+// 红旗：工具包含业务逻辑
 tool("process_feedback", async ({ message }) => {
-  const category = categorize(message);        // Logic in code
-  const priority = calculatePriority(message); // Logic in code
-  await store(message, category, priority);    // Orchestration in code
-  if (priority > 3) await notify();            // Decision in code
+  const category = categorize(message);        // 逻辑在代码中
+  const priority = calculatePriority(message); // 逻辑在代码中
+  await store(message, category, priority);    // 编排逻辑在代码中
+  if (priority > 3) await notify();            // 决策在代码中
 });
 ```
 
-**Agent calls functions instead of figuring things out:**
+**智能体调用函数而不是自己思考：**
 ```typescript
-// RED FLAG: Agent is just a function caller
+// 红旗：智能体只是函数调用器
 "Use process_feedback to handle incoming messages"
 // vs.
 "When feedback comes in, decide importance, store it, notify if high"
 ```
 
-**Artificial limits on agent capability:**
+**对智能体能力设置人为限制：**
 ```typescript
-// RED FLAG: Tool prevents agent from doing what users can do
+// 红旗：工具阻止智能体做用户能做的事
 tool("read_file", async ({ path }) => {
   if (!ALLOWED_PATHS.includes(path)) {
     throw new Error("Not allowed to read this file");
@@ -37,9 +37,9 @@ tool("read_file", async ({ path }) => {
 });
 ```
 
-**Prompts that specify HOW instead of WHAT:**
+**提示词指定 HOW 而不是 WHAT：**
 ```markdown
-// RED FLAG: Micromanaging the agent
+// 红旗：对智能体微观管理
 When creating a summary:
 1. Use exactly 3 bullet points
 2. Each bullet must be under 20 words
@@ -49,32 +49,32 @@ When creating a summary:
 </diagnosis>
 
 <refactoring_workflow>
-## Step-by-Step Refactoring
+## 逐步重构
 
-**Step 1: Identify workflow tools**
+**第 1 步：识别工作流工具**
 
-List all your tools. Mark any that:
-- Have business logic (categorize, calculate, decide)
-- Orchestrate multiple operations
-- Make decisions on behalf of the agent
-- Contain conditional logic (if/else based on content)
+列出所有工具。标记任何具有以下特征的：
+- 包含业务逻辑（分类、计算、决策）
+- 编排多个操作
+- 代替智能体做决策
+- 包含基于内容的条件逻辑（if/else）
 
-**Step 2: Extract the primitives**
+**第 2 步：提取原子能力**
 
-For each workflow tool, identify the underlying primitives:
+对于每个工作流工具，识别其底层原子能力：
 
-| Workflow Tool | Hidden Primitives |
+| 工作流工具 | 隐藏的原子能力 |
 |---------------|-------------------|
 | `process_feedback` | `store_item`, `send_message` |
 | `generate_report` | `read_file`, `write_file` |
 | `deploy_and_notify` | `git_push`, `send_message` |
 
-**Step 3: Move behavior to the prompt**
+**第 3 步：将行为迁移到提示词**
 
-Take the logic from your workflow tools and express it in natural language:
+将工作流工具中的逻辑用自然语言表达：
 
 ```typescript
-// Before (in code):
+// 重构前（在代码中）：
 async function processFeedback(message) {
   const priority = message.includes("crash") ? 5 :
                    message.includes("bug") ? 4 : 3;
@@ -84,7 +84,7 @@ async function processFeedback(message) {
 ```
 
 ```markdown
-// After (in prompt):
+// 重构后（在提示词中）：
 ## Feedback Processing
 
 When someone shares feedback:
@@ -98,53 +98,53 @@ When someone shares feedback:
 Use your judgment. Context matters more than keywords.
 ```
 
-**Step 4: Simplify tools to primitives**
+**第 4 步：将工具简化为原子能力**
 
 ```typescript
-// Before: 1 workflow tool
+// 重构前：1 个工作流工具
 tool("process_feedback", { message, category, priority }, ...complex logic...)
 
-// After: 2 primitive tools
+// 重构后：2 个原子工具
 tool("store_item", { key: z.string(), value: z.any() }, ...simple storage...)
 tool("send_message", { channel: z.string(), content: z.string() }, ...simple send...)
 ```
 
-**Step 5: Remove artificial limits**
+**第 5 步：移除人为限制**
 
 ```typescript
-// Before: Limited capability
+// 重构前：能力受限
 tool("read_file", async ({ path }) => {
   if (!isAllowed(path)) throw new Error("Forbidden");
   return readFile(path);
 });
 
-// After: Full capability
+// 重构后：完整能力
 tool("read_file", async ({ path }) => {
   return readFile(path);  // Agent can read anything
 });
 // Use approval gates for WRITES, not artificial limits on READS
 ```
 
-**Step 6: Test with outcomes, not procedures**
+**第 6 步：以结果而非流程进行测试**
 
-Instead of testing "does it call the right function?", test "does it achieve the outcome?"
+不要测试"它是否调用了正确的函数？"，而是测试"它是否达成了目标结果？"
 
 ```typescript
-// Before: Testing procedure
+// 重构前：测试流程
 expect(mockProcessFeedback).toHaveBeenCalledWith(...)
 
-// After: Testing outcome
+// 重构后：测试结果
 // Send feedback → Check it was stored with reasonable importance
 // Send high-priority feedback → Check notification was sent
 ```
 </refactoring_workflow>
 
 <before_after>
-## Before/After Examples
+## 重构前后示例
 
-**Example 1: Feedback Processing**
+**示例 1：反馈处理**
 
-Before:
+重构前：
 ```typescript
 tool("handle_feedback", async ({ message, author }) => {
   const category = detectCategory(message);
@@ -166,22 +166,22 @@ tool("handle_feedback", async ({ message, author }) => {
 });
 ```
 
-After:
+重构后：
 ```typescript
-// Simple storage primitive
+// 简单存储原子能力
 tool("store_feedback", async ({ item }) => {
   await db.feedback.insert(item);
   return { text: `Stored feedback ${item.id}` };
 });
 
-// Simple message primitive
+// 简单消息原子能力
 tool("send_message", async ({ channel, content }) => {
   await discord.send(channel, content);
   return { text: "Sent" };
 });
 ```
 
-System prompt:
+系统提示词：
 ```markdown
 ## Feedback Processing
 
@@ -199,9 +199,9 @@ Importance guidelines:
 - 1: Minimal (off-topic, duplicates)
 ```
 
-**Example 2: Report Generation**
+**示例 2：报告生成**
 
-Before:
+重构前：
 ```typescript
 tool("generate_weekly_report", async ({ startDate, endDate, format }) => {
   const data = await fetchMetrics(startDate, endDate);
@@ -218,7 +218,7 @@ tool("generate_weekly_report", async ({ startDate, endDate, format }) => {
 });
 ```
 
-After:
+重构后：
 ```typescript
 tool("query_metrics", async ({ start, end }) => {
   const data = await db.metrics.query({ start, end });
@@ -231,7 +231,7 @@ tool("write_file", async ({ path, content }) => {
 });
 ```
 
-System prompt:
+系统提示词：
 ```markdown
 ## Report Generation
 
@@ -246,23 +246,23 @@ Use your judgment about format and structure. Make it useful.
 </before_after>
 
 <common_challenges>
-## Common Refactoring Challenges
+## 常见重构挑战
 
-**"But the agent might make mistakes!"**
+**"但智能体可能会犯错！"**
 
-Yes, and you can iterate. Change the prompt to add guidance:
+是的，你可以迭代。修改提示词以添加指导：
 ```markdown
-// Before
+// 重构前
 Rate importance 1-5.
 
-// After (if agent keeps rating too high)
+// 重构后（如果智能体总是评分过高）
 Rate importance 1-5. Be conservative—most feedback is 2-3.
 Only use 4-5 for truly blocking or critical issues.
 ```
 
-**"The workflow is complex!"**
+**"工作流很复杂！"**
 
-Complex workflows can still be expressed in prompts. The agent is smart.
+复杂的工作流仍然可以用提示词表达。智能体很聪明。
 ```markdown
 When processing video feedback:
 1. Check if it's a Loom, YouTube, or direct link
@@ -272,46 +272,46 @@ When processing video feedback:
 5. Rate based on issue density and severity
 ```
 
-**"We need deterministic behavior!"**
+**"我们需要确定性行为！"**
 
-Some operations should stay in code. That's fine. Prompt-native isn't all-or-nothing.
+有些操作应该保留在代码中。这没问题。提示词原生不是全有或全无。
 
-Keep in code:
-- Security validation
-- Rate limiting
-- Audit logging
-- Exact format requirements
+保留在代码中：
+- 安全验证
+- 速率限制
+- 审计日志
+- 精确格式要求
 
-Move to prompts:
-- Categorization decisions
-- Priority judgments
-- Content generation
-- Workflow orchestration
+迁移到提示词：
+- 分类决策
+- 优先级判断
+- 内容生成
+- 工作流编排
 
-**"What about testing?"**
+**"那测试怎么办？"**
 
-Test outcomes, not procedures:
+测试结果，而非流程：
 - "Given this input, does the agent achieve the right result?"
 - "Does stored feedback have reasonable importance ratings?"
 - "Are notifications sent for truly high-priority items?"
 </common_challenges>
 
 <checklist>
-## Refactoring Checklist
+## 重构检查清单
 
-Diagnosis:
-- [ ] Listed all tools with business logic
-- [ ] Identified artificial limits on agent capability
-- [ ] Found prompts that micromanage HOW
+诊断：
+- [ ] 列出了所有包含业务逻辑的工具
+- [ ] 识别了对智能体能力的人为限制
+- [ ] 找到了微观管理 HOW 的提示词
 
-Refactoring:
-- [ ] Extracted primitives from workflow tools
-- [ ] Moved business logic to system prompt
-- [ ] Removed artificial limits
-- [ ] Simplified tool inputs to data, not decisions
+重构：
+- [ ] 从工作流工具中提取了原子能力
+- [ ] 将业务逻辑迁移到系统提示词
+- [ ] 移除了人为限制
+- [ ] 将工具输入简化为数据而非决策
 
-Validation:
-- [ ] Agent achieves same outcomes with primitives
-- [ ] Behavior can be changed by editing prompts
-- [ ] New features could be added without new tools
+验证：
+- [ ] 智能体用原子能力达成了相同结果
+- [ ] 行为可以通过编辑提示词来改变
+- [ ] 无需新工具即可添加新特性
 </checklist>

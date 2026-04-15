@@ -2,4 +2,4 @@
 name: default-agent
 ---
 
-Default agent
+默认智能体

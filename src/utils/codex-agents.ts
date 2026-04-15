@@ -4,25 +4,25 @@ import { ensureDir, pathExists, readText, writeText } from "./files"
 export const CODEX_AGENTS_BLOCK_START = "<!-- BEGIN COMPOUND CODEX TOOL MAP -->"
 export const CODEX_AGENTS_BLOCK_END = "<!-- END COMPOUND CODEX TOOL MAP -->"
 
-const CODEX_AGENTS_BLOCK_BODY = `## Compound Codex Tool Mapping (Claude Compatibility)
+const CODEX_AGENTS_BLOCK_BODY = `## Compound Codex 工具映射（Claude 兼容）
 
-This section maps Claude Code plugin tool references to Codex behavior.
-Only this block is managed automatically.
+本节将 Claude Code 插件工具引用映射为 Codex 行为。
+只有此块会被自动管理。
 
-Tool mapping:
-- Read: use shell reads (cat/sed) or rg
-- Write: create files via shell redirection or apply_patch
-- Edit/MultiEdit: use apply_patch
-- Bash: use shell_command
-- Grep: use rg (fallback: grep)
-- Glob: use rg --files or find
-- LS: use ls via shell_command
-- WebFetch/WebSearch: use curl or Context7 for library docs
-- AskUserQuestion/Question: present choices as a numbered list in chat and wait for a reply number. For multi-select (multiSelect: true), accept comma-separated numbers. Never skip or auto-configure — always wait for the user's response before proceeding.
-- Task/Subagent/Parallel: run sequentially in main thread; use multi_tool_use.parallel for tool calls
-- TodoWrite/TodoRead: use file-based todos in todos/ with todo-create skill
-- Skill: open the referenced SKILL.md and follow it
-- ExitPlanMode: ignore
+工具映射：
+- Read：使用 shell 读取（cat/sed）或 rg
+- Write：通过 shell 重定向或 apply_patch 创建文件
+- Edit/MultiEdit：使用 apply_patch
+- Bash：使用 shell_command
+- Grep：使用 rg（回退：grep）
+- Glob：使用 rg --files 或 find
+- LS：通过 shell_command 使用 ls
+- WebFetch/WebSearch：使用 curl 或 Context7 获取库文档
+- AskUserQuestion/Question：在聊天中以编号列表形式呈现选项并等待回复编号。对于多选（multiSelect: true），接受逗号分隔的数字。切勿跳过或自动配置——在继续前始终等待用户响应。
+- Task/Subagent/Parallel：在主线程中顺序运行；对工具调用使用 multi_tool_use.parallel
+- TodoWrite/TodoRead：在 todos/ 目录中使用基于文件的待办事项，配合 todo-create skill
+- Skill：打开引用的 SKILL.md 并遵循其内容
+- ExitPlanMode：忽略
 `
 
 export async function ensureCodexAgentsFile(codexHome: string): Promise<void> {

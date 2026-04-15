@@ -3,82 +3,82 @@ date: 2026-03-23
 topic: plan-review-personas
 ---
 
-# Persona-Based Plan Review for document-review
+# 基于角色的 document-review 计划评审
 
-## Problem Frame
+## 问题框架
 
-The `document-review` skill currently uses a single-voice evaluator with five generic criteria (Clarity, Completeness, Specificity, Appropriate Level, YAGNI). This catches surface-level issues but misses role-specific concerns: a security engineer, product leader, and design reviewer each see different problems in the same plan. The ce:review skill already demonstrates that multi-persona review produces richer, more actionable feedback for code. The same architecture should apply to plan review.
+`document-review` skill 目前使用单一视角的评估器，基于五个通用标准（清晰性、完整性、具体性、适当级别、YAGNI）。这能发现表面问题，但会遗漏角色特定的关注点：安全工程师、产品负责人和设计评审者对同一份计划会看到不同的问题。`ce:review` skill 已经证明，多角色评审能为代码提供更丰富、更可执行的反馈。同样的架构也应应用于计划评审。
 
-## Requirements
+## 需求
 
-- R1. Replace the current single-voice `document-review` with a persona pipeline that dispatches specialized reviewer agents in parallel against the target document.
+- R1. 将当前单一视角的 `document-review` 替换为角色流水线，针对目标文档并行调度专门的评审智能体。
 
-- R2. Implement 2 always-on personas that run on every document review:
-  - **coherence**: Internal consistency, contradictions, terminology drift, structural issues, ambiguity. Checks whether readers would diverge on interpretation.
-  - **feasibility**: Can this actually be built? Architecture decisions, external dependencies, performance requirements, migration strategies. Absorbs the "tech-plan implementability" angle (can an implementer code from this?).
+- R2. 实现 2 个常驻角色，在每次文档评审时运行：
+  - **coherence**：内部一致性、矛盾、术语漂移、结构问题、歧义。检查读者是否会产生不同理解。
+  - **feasibility**：这真的能构建出来吗？架构决策、外部依赖、性能需求、迁移策略。涵盖"技术计划可实施性"角度（实现者能否据此编写代码？）。
 
-- R3. Implement 4 conditional personas that activate based on document content analysis:
-  - **product-lens**: Activates when the document contains user-facing features, market claims, scope decisions, or prioritization. Opens with a "premise challenge" -- 3 diagnostic questions that challenge whether the plan solves the right problem. Asks: "What's the 10-star version? What's the narrowest wedge that proves demand?"
-  - **design-lens**: Activates when the document contains UI/UX work, frontend changes, or user flows. Uses a "rate 0-10 and describe what 10 looks like" dimensional rating method. Rates design dimensions concretely, identifies what "great" looks like for each.
-  - **security-lens**: Activates when the document contains auth, data handling, external APIs, or payments. Evaluates threat model at the plan level, not code level. Surfaces what the plan fails to account for.
-  - **scope-guardian**: Activates when the document contains multiple priority levels, unclear boundaries, or goals that don't align with requirements. Absorbs the "skeptic" angle -- challenges unnecessary complexity, premature abstractions, and frameworks ahead of need. Opens with a "what already exists?" check against the codebase.
+- R3. 实现 4 个条件角色，根据文档内容分析激活：
+  - **product-lens**：当文档包含用户可见功能、市场声明、范围决策或优先级时激活。以"前提挑战"开场——3 个诊断性问题，质疑该计划是否解决了正确的问题。会问："10 星版本是什么？证明需求的最小切入点是什么？"
+  - **design-lens**：当文档包含 UI/UX 工作、前端变更或用户流程时激活。使用"0-10 评分并描述 10 是什么样"的维度评分方法。具体地为设计维度打分，指出每个维度"优秀"的标准。
+  - **security-lens**：当文档包含认证、数据处理、外部 API 或支付时激活。在计划层面评估威胁模型，而非代码层面。指出计划未考虑到的内容。
+  - **scope-guardian**：当文档包含多个优先级、边界不清或与需求不一致的目标时激活。涵盖"怀疑者"角度——挑战不必要的复杂性、过早抽象和超前引入的框架。以"已有的是什么？"检查开场，对照代码库进行验证。
 
-- R4. The skill auto-detects which conditional personas are relevant by analyzing the document content. No user configuration required for persona selection.
+- R4. skill 通过分析文档内容自动检测哪些条件角色相关。角色选择无需用户配置。
 
-- R5. Hybrid action model after persona findings are synthesized:
-  - **Auto-fix**: Document quality issues (contradictions, terminology drift, structural problems, missing details that can be inferred). These are unambiguously improvements.
-  - **Present for user decision**: Strategic/product questions (problem framing, scope challenges, priority conflicts, "is this the right thing to build?"). These require human judgment.
+- R5. 角色发现结果综合后的混合操作模型：
+  - **自动修复**：文档质量问题（矛盾、术语漂移、结构问题、可推断的缺失细节）。这些明确属于改进。
+  - **提交用户决策**：战略/产品问题（问题框架、范围挑战、优先级冲突、"这是正确的事情吗？"）。这些需要人类判断。
 
-- R6. Each persona returns structured findings with confidence scores. The orchestrator deduplicates overlapping findings across personas and synthesizes into a single prioritized report.
+- R6. 每个角色返回带有置信度分数的结构化发现。编排器对跨角色的重叠发现进行去重，并综合为一份单一优先级的报告。
 
-- R7. Maintain backward compatibility with all existing callers:
-  - `ce-brainstorm` Phase 4 "Review and refine" option
-  - `ce-plan` / `ce-plan-beta` post-generation "Review and refine" option
-  - `deepen-plan-beta` post-deepening "Review and refine" option
-  - Standalone invocation
-  - Returns "Review complete" when done, as callers expect
+- R7. 与所有现有调用方保持向后兼容：
+  - `ce-brainstorm` 第四阶段"Review and refine"选项
+  - `ce-plan` / `ce-plan-beta` 生成后"Review and refine"选项
+  - `deepen-plan-beta` 深化后"Review and refine"选项
+  - 独立调用
+  - 完成后返回"Review complete"，符合调用方预期
 
-- R8. Pipeline-compatible: When called from automated pipelines (e.g., future lfg/slfg integration), auto-fixes run silently and only genuinely blocking strategic questions surface to the user.
+- R8. 流水线兼容：当从自动化流水线调用时（例如未来的 lfg/slfg 集成），自动修复静默运行，只有真正阻塞性的战略问题才会呈现给用户。
 
-## Success Criteria
+## 成功标准
 
-- Running document-review on a plan surfaces role-specific issues that the current single-voice evaluator misses (e.g., security gaps, product framing problems, scope concerns).
-- Conditional personas activate only when relevant -- a backend refactor plan does not spawn design-lens.
-- Auto-fix changes improve the document without requiring user approval for every edit.
-- Strategic findings are presented as clear questions, not vague observations.
-- All existing callers (brainstorm, plan, plan-beta, deepen-plan-beta) work without modification.
+- 在计划上运行 document-review 能发现当前单一视角评估器遗漏的角色特定问题（例如安全漏洞、产品框架问题、范围关切）。
+- 条件角色仅在相关时激活——后端重构计划不会触发 design-lens。
+- 自动修复能在无需用户逐个审批的情况下改进文档。
+- 战略性发现以清晰的问题形式呈现，而非模糊的观察。
+- 所有现有调用方（brainstorm、plan、plan-beta、deepen-plan-beta）无需修改即可工作。
 
-## Scope Boundaries
+## 范围边界
 
-- Not adding new callers or pipeline integrations beyond maintaining existing ones.
-- Not changing how deepen-plan-beta works (it strengthens with research; document-review reviews for issues).
-- Not adding user configuration for persona selection (auto-detection only for now).
-- Not inventing new review frameworks -- incorporating established review patterns (premise challenge, dimensional rating, existing-code check) into the respective personas.
+- 不添加新的调用方或流水线集成，只维护现有调用方。
+- 不改变 deepen-plan-beta 的工作方式（它通过研究增强；document-review 用于发现问题）。
+- 不添加用户配置来选择角色（目前仅自动检测）。
+- 不发明新的评审框架——将已建立的评审模式（前提挑战、维度评分、现有代码检查）整合到各自角色中。
 
-## Key Decisions
+## 关键决策
 
-- **Replace, don't layer**: document-review is fully replaced by the persona pipeline, not enhanced with an optional mode. Simpler mental model, one behavior.
-- **2 always-on + 4 conditional**: Coherence and feasibility run on every document. Product-lens, design-lens, security-lens, and scope-guardian activate based on content. Keeps cost proportional to document complexity.
-- **Hybrid action model**: Auto-fix document quality issues, present strategic questions. Matches the natural split between what personas surface.
-- **Absorb skeptic into scope-guardian**: Both challenge whether the plan is right-sized. One persona with both angles avoids redundancy.
-- **Absorb tech-plan implementability into feasibility**: Both ask "can this work?" One persona with both angles.
-- **Review patterns as persona behavior, not separate mechanisms**: Premise challenge goes into product-lens, dimensional rating goes into design-lens, existing-code check goes into scope-guardian.
+- **替换而非叠加**：document-review 被角色流水线完全替换，而非通过可选模式增强。心智模型更简单，行为单一。
+- **2 常驻 + 4 条件**：coherence 和 feasibility 在每次文档评审时运行。product-lens、design-lens、security-lens 和 scope-guardian 根据内容激活。使成本与文档复杂度成正比。
+- **混合操作模型**：自动修复文档质量问题，呈现战略性问题。与各角色发现内容的自然划分相匹配。
+- **将 skeptic 吸收进 scope-guardian**：两者都挑战计划是否尺寸合适。一个角色涵盖两个角度，避免冗余。
+- **将 tech-plan implementability 吸收进 feasibility**：两者都在问"这能行吗？"一个角色涵盖两个角度。
+- **评审模式作为角色行为，而非独立机制**：前提挑战归入 product-lens，维度评分归入 design-lens，现有代码检查归入 scope-guardian。
 
-## Dependencies / Assumptions
+## 依赖 / 假设
 
-- Assumes the ce:review agent orchestration pattern (parallel dispatch, synthesis, dedup) can be adapted for plan review without fundamental changes.
-- Assumes plan/requirements documents are text-based and contain enough signal for content-based conditional persona selection.
+- 假设 `ce:review` 智能体编排模式（并行调度、综合、去重）可以适配到计划评审，无需根本性改变。
+- 假设计划/需求文档是文本形式，包含足够的信号用于基于内容的条件角色选择。
 
-## Outstanding Questions
+## 待解决问题
 
-### Deferred to Planning
+### 推迟到规划阶段
 
-- [Affects R6][Technical] What is the exact structured output format for persona findings? Should it mirror ce:review's P1/P2/P3 severity model or use a different classification?
-- [Affects R4][Needs research] What content signals reliably detect each conditional persona's relevance? Need to define the heuristics (keyword-based, section-based, or semantic).
-- [Affects R1][Technical] Should personas be implemented as compound-engineering agents (like code review agents) or as inline prompt sections within the skill? Agents enable parallel dispatch; inline is simpler.
-- [Affects R5][Technical] How should the auto-fix mechanism work -- direct inline edits like current document-review, or a separate "apply fixes" pass after synthesis?
-- [Affects R7][Technical] Do any of the 4 existing callers need minor updates to handle the new output format, or is the "Review complete" contract sufficient?
+- [影响 R6][技术] 角色发现的结构化输出格式具体是什么？应该镜像 `ce:review` 的 P1/P2/P3 严重度模型，还是使用不同的分类？
+- [影响 R4][需要研究] 哪些内容信号能可靠地检测每个条件角色的相关性？需要定义启发规则（基于关键词、基于章节，或基于语义）。
+- [影响 R1][技术] 角色应该实现为 compound-engineering 智能体（类似代码评审智能体），还是 skill 内的内联提示词段落？智能体支持并行调度；内联更简单。
+- [影响 R5][技术] 自动修复机制应该如何工作——像当前 document-review 那样直接内联编辑，还是在综合后单独的"应用修复"轮次？
+- [影响 R7][技术] 4 个现有调用方中有无需要小幅更新以处理新输出格式的，还是"Review complete"契约已足够？
 
-## Next Steps
+## 下一步
 
--> /ce:plan for structured implementation planning
+-> `/ce:plan` 进行结构化实施规划

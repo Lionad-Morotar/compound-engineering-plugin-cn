@@ -131,7 +131,7 @@ export function isSyncTargetName(value: string): value is SyncTargetName {
 export function getSyncTarget(name: SyncTargetName): SyncTargetDefinition {
   const target = syncTargets.find((entry) => entry.name === name)
   if (!target) {
-    throw new Error(`Unknown sync target: ${name}`)
+    throw new Error(`未知的同步目标：${name}`)
   }
   return target
 }

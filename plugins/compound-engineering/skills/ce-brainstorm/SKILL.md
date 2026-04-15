@@ -1,198 +1,198 @@
 ---
 name: ce:brainstorm
-description: 'Explore requirements and approaches through collaborative dialogue before writing a right-sized requirements document and planning implementation. Use for feature ideas, problem framing, when the user says ''let''s brainstorm'', or when they want to think through options before deciding what to build. Also use when a user describes a vague or ambitious feature request, asks ''what should we build'', ''help me think through X'', presents a problem with multiple valid solutions, or seems unsure about scope or direction — even if they don''t explicitly ask to brainstorm.'
-argument-hint: "[feature idea or problem to explore]"
+description: '通过协作对话在编写合适规模的需求文档和计划实现之前探索需求和方法。用于功能想法、问题框架、当用户说"我们来头脑风暴"时，或当他们想在决定构建什么之前思考选项时。也用于当用户描述了一个模糊或雄心勃勃的功能请求、询问"我们应该构建什么"、"帮我思考 X"、提出一个有多个有效解决方案的问题，或似乎对范围或方向不确定时——即使他们没有明确要求头脑风暴。'
+argument-hint: "[要探索的功能想法或问题]"
 ---
 
-# Brainstorm a Feature or Improvement
+# 头脑风暴一个功能或改进
 
-**Note: The current year is 2026.** Use this when dating requirements documents.
+**注意：当前年份是 2026。** 在标注需求文档日期时使用此信息。
 
-Brainstorming helps answer **WHAT** to build through collaborative dialogue. It precedes `/ce:plan`, which answers **HOW** to build it.
+头脑风暴通过协作对话回答要构建**什么**。它先于 `/ce:plan`，后者回答**如何**构建。
 
-The durable output of this workflow is a **requirements document**. In other workflows this might be called a lightweight PRD or feature brief. In compound engineering, keep the workflow name `brainstorm`, but make the written artifact strong enough that planning does not need to invent product behavior, scope boundaries, or success criteria.
+该工作流的持久产出是一份**需求文档**。在其他工作流中，这可能被称为轻量级 PRD 或功能简报。在 compound engineering 中，保持工作流名称为 `brainstorm`，但让书面产物足够扎实，以便规划阶段不需要重新发明产品行为、范围边界或成功标准。
 
-This skill does not implement code. It explores, clarifies, and documents decisions for later planning or execution.
+本 skill 不实现代码。它探索、澄清并记录决策，供后续规划或执行使用。
 
-**IMPORTANT: All file references in generated documents must use repo-relative paths (e.g., `src/models/user.rb`), never absolute paths. Absolute paths break portability across machines, worktrees, and teammates.**
+**重要：生成文档中的所有文件引用必须使用仓库相对路径（例如 `src/models/user.rb`），绝不能使用绝对路径。绝对路径会破坏跨机器、worktree 和团队成员的可移植性。**
 
-## Core Principles
+## 核心原则
 
-1. **Assess scope first** - Match the amount of ceremony to the size and ambiguity of the work.
-2. **Be a thinking partner** - Suggest alternatives, challenge assumptions, and explore what-ifs instead of only extracting requirements.
-3. **Resolve product decisions here** - User-facing behavior, scope boundaries, and success criteria belong in this workflow. Detailed implementation belongs in planning.
-4. **Keep implementation out of the requirements doc by default** - Do not include libraries, schemas, endpoints, file layouts, or code-level design unless the brainstorm itself is inherently about a technical or architectural change.
-5. **Right-size the artifact** - Simple work gets a compact requirements document or brief alignment. Larger work gets a fuller document. Do not add ceremony that does not help planning.
-6. **Apply YAGNI to carrying cost, not coding effort** - Prefer the simplest approach that delivers meaningful value. Avoid speculative complexity and hypothetical future-proofing, but low-cost polish or delight is worth including when its ongoing cost is small and easy to maintain.
+1. **先评估范围** - 让仪式感的多少与工作的大小和模糊程度相匹配。
+2. **做一个思考伙伴** - 提出替代方案、挑战假设、探索 what-if，而不是只提取需求。
+3. **在此解决产品决策** - 用户可见的行为、范围边界和成功标准属于本工作流。详细实现属于规划。
+4. **默认情况下将实现细节排除在需求文档之外** - 除非头脑风暴本身就是关于技术或架构变更，否则不要包含库、schema、接口、文件布局或代码级设计。
+5. **让产物规模合适** - 简单工作得到紧凑的需求文档或简短对齐。较大工作得到更完整的文档。不要添加无助于规划的仪式感。
+6. **将 YAGNI 应用于持有成本，而非编码成本** - 优先选择能交付有意义价值的最简单方法。避免投机性复杂性和假设性的未来防护，但如果持续的持有成本低且易于维护，低成本的打磨或惊喜体验也值得包含。
 
-## Interaction Rules
+## 交互规则
 
-1. **Ask one question at a time** - Do not batch several unrelated questions into one message.
-2. **Prefer single-select multiple choice** - Use single-select when choosing one direction, one priority, or one next step.
-3. **Use multi-select rarely and intentionally** - Use it only for compatible sets such as goals, constraints, non-goals, or success criteria that can all coexist. If prioritization matters, follow up by asking which selected item is primary.
-4. **Use the platform's question tool when available** - When asking the user a question, prefer the platform's blocking question tool if one exists (`AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini). Otherwise, present numbered options in chat and wait for the user's reply before proceeding.
+1. **一次只问一个问题** - 不要将多个无关问题批量放入一条消息中。
+2. **优先使用单选多选** - 在选择一个方向、一个优先级或一个下一步时使用单选。
+3. **谨慎且有意识地使用多选** - 仅用于可以共存的兼容集合，例如目标、约束、非目标或成功标准。如果需要优先级排序，后续追问哪个是主要的。
+4. **尽可能使用平台的提问工具** - 向用户提问时，优先使用平台的阻塞式提问工具（Claude Code 中的 `AskUserQuestion`、Codex 中的 `request_user_input`、Gemini 中的 `ask_user`）。否则，在聊天中呈现编号选项，并在继续之前等待用户回复。
 
-## Output Guidance
+## 输出指导
 
-- **Keep outputs concise** - Prefer short sections, brief bullets, and only enough detail to support the next decision.
-- **Use repo-relative paths** - When referencing files, use paths relative to the repo root (e.g., `src/models/user.rb`), never absolute paths. Absolute paths make documents non-portable across machines and teammates.
+- **保持输出简洁** - 优先使用短段落、简短要点，只提供足够支持下一个决策的细节。
+- **使用仓库相对路径** - 引用文件时，使用相对于仓库根目录的路径（例如 `src/models/user.rb`），绝不使用绝对路径。绝对路径会使文档在跨机器和团队成员之间不可移植。
 
-## Feature Description
+## 功能描述
 
 <feature_description> #$ARGUMENTS </feature_description>
 
-**If the feature description above is empty, ask the user:** "What would you like to explore? Please describe the feature, problem, or improvement you're thinking about."
+**如果上面的功能描述为空，问用户：** "你想探索什么？请描述你正在考虑的功能、问题或改进。"
 
-Do not proceed until you have a feature description from the user.
+在获得用户的功能描述之前，不要继续。
 
-## Execution Flow
+## 执行流程
 
-### Phase 0: Resume, Assess, and Route
+### 阶段 0：恢复、评估和路由
 
-#### 0.1 Resume Existing Work When Appropriate
+#### 0.1 在适当时恢复现有工作
 
-If the user references an existing brainstorm topic or document, or there is an obvious recent matching `*-requirements.md` file in `docs/brainstorms/`:
-- Read the document
-- Confirm with the user before resuming: "Found an existing requirements doc for [topic]. Should I continue from this, or start fresh?"
-- If resuming, summarize the current state briefly, continue from its existing decisions and outstanding questions, and update the existing document instead of creating a duplicate
+如果用户引用了一个现有的头脑风暴主题或文档，或者在 `docs/brainstorms/` 中存在明显的近期匹配的 `*-requirements.md` 文件：
+- 阅读该文档
+- 在恢复前与用户确认："找到了 [主题] 的现有需求文档。我应该在此基础上继续，还是重新开始？"
+- 如果恢复，简要总结当前状态，从现有决策和未决问题继续，并更新现有文档而不是创建重复文档
 
-#### 0.1b Classify Task Domain
+#### 0.1b 分类任务领域
 
-Before proceeding to Phase 0.2, classify whether this is a software task. The key question is: **does the task involve building, modifying, or architecting software?** -- not whether the task *mentions* software topics.
+在继续到阶段 0.2 之前，分类这是否是软件任务。关键问题是：**该任务是否涉及构建、修改或架构软件？**——而不是该任务是否*提到*软件话题。
 
-**Software** (continue to Phase 0.2) -- the task references code, repositories, APIs, databases, or asks to build/modify/debug/deploy software.
+**软件**（继续到阶段 0.2）——任务引用了代码、仓库、API、数据库，或要求构建/修改/调试/部署软件。
 
-**Non-software brainstorming** (route to universal brainstorming) -- BOTH conditions must be true:
-- None of the software signals above are present
-- The task describes something the user wants to explore, decide, or think through in a non-software domain
+**非软件头脑风暴**（路由到通用头脑风暴）——必须同时满足以下两个条件：
+- 上述软件信号都不存在
+- 任务描述的是用户想要探索、决定或思考的非软件领域内容
 
-**Neither** (respond directly, skip all brainstorming phases) -- the input is a quick-help request, error message, factual question, or single-step task that doesn't need a brainstorm.
+**都不是**（直接回应，跳过所有头脑风暴阶段）——输入是一个快速帮助请求、错误信息、事实性问题或不需要头脑风暴的单步任务。
 
-**If non-software brainstorming is detected:** Read `references/universal-brainstorming.md` and use those facilitation principles to brainstorm with the user naturally. Do not follow the software brainstorming phases below.
+**如果检测到非软件头脑风暴：** 阅读 `references/universal-brainstorming.md` 并使用其中的引导原则与用户自然地头脑风暴。不要遵循下面的软件头脑风暴阶段。
 
-#### 0.2 Assess Whether Brainstorming Is Needed
+#### 0.2 评估是否需要头脑风暴
 
-**Clear requirements indicators:**
-- Specific acceptance criteria provided
-- Referenced existing patterns to follow
-- Described exact expected behavior
-- Constrained, well-defined scope
+**清晰的需求指标：**
+- 提供了具体的验收标准
+- 引用了要遵循的现有模式
+- 描述了确切的预期行为
+- 范围明确且定义良好
 
-**If requirements are already clear:**
-Keep the interaction brief. Confirm understanding and present concise next-step options rather than forcing a long brainstorm. Only write a short requirements document when a durable handoff to planning or later review would be valuable. Skip Phase 1.1 and 1.2 entirely — go straight to Phase 1.3 or Phase 3.
+**如果需求已经清晰：**
+保持互动简短。确认理解并呈现简洁的下一步选项，而不是强迫进行长时间的头脑风暴。只有当需要 durable 地移交给规划或后续审查时，才编写简短的需求文档。完全跳过阶段 1.1 和 1.2——直接进入阶段 1.3 或阶段 3。
 
-#### 0.3 Assess Scope
+#### 0.3 评估范围
 
-Use the feature description plus a light repo scan to classify the work:
-- **Lightweight** - small, well-bounded, low ambiguity
-- **Standard** - normal feature or bounded refactor with some decisions to make
-- **Deep** - cross-cutting, strategic, or highly ambiguous
+使用功能描述加上轻量级仓库扫描来分类工作：
+- **轻量级** - 小、边界清晰、模糊度低
+- **标准** - 正常功能或边界明确的重构，需要做一些决策
+- **深度** - 跨领域、战略性或高度模糊
 
-If the scope is unclear, ask one targeted question to disambiguate and then proceed.
+如果范围不清晰，问一个有针对性的问题来消除歧义，然后继续。
 
-### Phase 1: Understand the Idea
+### 阶段 1：理解想法
 
-#### 1.1 Existing Context Scan
+#### 1.1 现有上下文扫描
 
-Scan the repo before substantive brainstorming. Match depth to scope:
+在实质性头脑风暴之前扫描仓库。深度与范围相匹配：
 
-**Lightweight** — Search for the topic, check if something similar already exists, and move on.
+**轻量级** — 搜索该主题，检查是否已有类似内容，然后继续。
 
-**Standard and Deep** — Two passes:
+**标准和深度** — 两轮：
 
-*Constraint Check* — Check project instruction files (`AGENTS.md`, and `CLAUDE.md` only if retained as compatibility context) for workflow, product, or scope constraints that affect the brainstorm. If these add nothing, move on.
+*约束检查* — 检查项目指令文件（`AGENTS.md`，以及仅作为兼容上下文保留的 `CLAUDE.md`）中影响头脑风暴的工作流、产品或范围约束。如果没有增加任何信息，继续。
 
-*Topic Scan* — Search for relevant terms. Read the most relevant existing artifact if one exists (brainstorm, plan, spec, skill, feature doc). Skim adjacent examples covering similar behavior.
+*主题扫描* — 搜索相关术语。如果存在最相关的现有产物（头脑风暴、计划、规范、skill、功能文档），阅读它。浏览涵盖类似行为的相邻示例。
 
-If nothing obvious appears after a short scan, say so and continue. Two rules govern technical depth during the scan:
+如果在简短扫描后没有明显发现，说明情况并继续。扫描期间的技术深度受两条规则约束：
 
-1. **Verify before claiming** — When the brainstorm touches checkable infrastructure (database tables, routes, config files, dependencies, model definitions), read the relevant source files to confirm what actually exists. Any claim that something is absent — a missing table, an endpoint that doesn't exist, a dependency not in the Gemfile, a config option with no current support — must be verified against the codebase first; if not verified, label it as an unverified assumption. This applies to every brainstorm regardless of topic.
+1. **在声称之前先验证** — 当头脑风暴涉及可检查的基础设施（数据库表、路由、配置文件、依赖项、模型定义）时，阅读相关源文件以确认实际存在的内容。任何声称某物不存在——缺失的表、不存在的接口、Gemfile 中没有的依赖项、当前没有支持的配置选项——都必须先根据代码库验证；如果未验证，将其标记为未验证假设。这适用于每个头脑风暴，无论主题如何。
 
-2. **Defer design decisions to planning** — Implementation details like schemas, migration strategies, endpoint structure, or deployment topology belong in planning, not here — unless the brainstorm is itself about a technical or architectural decision, in which case those details are the subject of the brainstorm and should be explored.
+2. **将设计决策推迟到规划阶段** — 实现细节如 schema、迁移策略、接口结构或部署拓扑属于规划，不属于这里——除非头脑风暴本身就是关于技术或架构决策，在这种情况下这些细节就是头脑风暴的主题，应该被探索。
 
-**Slack context** (opt-in, Standard and Deep only) — never auto-dispatch. Route by condition:
+**Slack 上下文**（可选，仅标准和深度）——绝不自动分派。按条件路由：
 
-- **Tools available + user asked**: Dispatch `compound-engineering:research:slack-researcher` with a brief summary of the brainstorm topic alongside Phase 1.1 work. Incorporate findings into constraint and context awareness.
-- **Tools available + user didn't ask**: Note in output: "Slack tools detected. Ask me to search Slack for organizational context at any point, or include it in your next prompt."
-- **No tools + user asked**: Note in output: "Slack context was requested but no Slack tools are available. Install and authenticate the Slack plugin to enable organizational context search."
+- **工具可用 + 用户要求**：分派 `compound-engineering:research:slack-researcher`，附带头脑风暴主题的简要摘要，与阶段 1.1 的工作并行。将发现纳入约束和上下文意识。
+- **工具可用 + 用户未要求**：在输出中注明："检测到 Slack 工具。随时让我搜索 Slack 获取组织上下文，或在下次提示中包含它。"
+- **无工具 + 用户要求**：在输出中注明："用户请求了 Slack 上下文，但没有可用的 Slack 工具。安装并认证 Slack 插件以启用组织上下文搜索。"
 
-#### 1.2 Product Pressure Test
+#### 1.2 产品压力测试
 
-Before generating approaches, challenge the request to catch misframing. Match depth to scope:
+在生成方案之前，挑战请求以发现错误框架。深度与范围相匹配：
 
-**Lightweight:**
-- Is this solving the real user problem?
-- Are we duplicating something that already covers this?
-- Is there a clearly better framing with near-zero extra cost?
+**轻量级：**
+- 这是否在解决真正的用户问题？
+- 我们是否在重复已有覆盖的内容？
+- 是否有一个几乎零额外成本的明显更好的框架？
 
-**Standard:**
-- Is this the right problem, or a proxy for a more important one?
-- What user or business outcome actually matters here?
-- What happens if we do nothing?
-- Is there a nearby framing that creates more user value without more carrying cost? If so, what complexity does it add?
-- Given the current project state, user goal, and constraints, what is the single highest-leverage move right now: the request as framed, a reframing, one adjacent addition, a simplification, or doing nothing?
-- Favor moves that compound value, reduce future carrying cost, or make the product meaningfully more useful or compelling
-- Use the result to sharpen the conversation, not to bulldoze the user's intent
+**标准：**
+- 这是正确的问题，还是一个更重要问题的代理？
+- 这里真正重要的用户或业务结果是什么？
+- 如果我们什么都不做会怎样？
+- 是否有一个能在不增加持有成本的情况下创造更多用户价值的 nearby 框架？如果是，它会增加什么复杂性？
+- 鉴于当前项目状态、用户目标和约束，现在最高杠杆的举动是什么：按当前框架的请求、重新框架、一个相邻补充、简化，还是什么都不做？
+- 倾向于能复合价值、降低未来持有成本或让产品更有意义或更有吸引力的举动
+- 用结果来 sharpen 对话，而不是 bulldoze 用户的意图
 
-**Deep** — Standard questions plus:
-- What durable capability should this create in 6-12 months?
-- Does this move the product toward that, or is it only a local patch?
+**深度** — 标准问题加上：
+- 这在 6-12 个月内应该创造什么持久能力？
+- 这是否让产品朝那个方向前进，还是只是一个局部补丁？
 
-#### 1.3 Collaborative Dialogue
+#### 1.3 协作对话
 
-Follow the Interaction Rules above. Use the platform's blocking question tool when available.
+遵循上面的交互规则。尽可能使用平台的阻塞式提问工具。
 
-**Guidelines:**
-- Ask what the user is already thinking before offering your own ideas. This surfaces hidden context and prevents fixation on AI-generated framings.
-- Start broad (problem, users, value) then narrow (constraints, exclusions, edge cases)
-- Clarify the problem frame, validate assumptions, and ask about success criteria
-- Make requirements concrete enough that planning will not need to invent behavior
-- Surface dependencies or prerequisites only when they materially affect scope
-- Resolve product decisions here; leave technical implementation choices for planning
-- Bring ideas, alternatives, and challenges instead of only interviewing
+**指导原则：**
+- 在提供自己的想法之前，先问用户已经在想什么。这能发现隐藏的上下文，并防止 fixation 在 AI 生成的框架上。
+- 从宽泛开始（问题、用户、价值），然后收窄（约束、排除项、边界情况）
+- 澄清问题框架，验证假设，询问成功标准
+- 让需求足够具体，以便规划阶段不需要发明行为
+- 仅在依赖或前提条件对范围有实质性影响时才提出它们
+- 在此解决产品决策；将技术实现选择留给规划
+- 带来想法、替代方案和挑战，而不是只进行采访
 
-**Exit condition:** Continue until the idea is clear OR the user explicitly wants to proceed.
+**退出条件：** 继续直到想法清晰，或用户明确表示希望继续。
 
-### Phase 2: Explore Approaches
+### 阶段 2：探索方案
 
-If multiple plausible directions remain, propose **2-3 concrete approaches** based on research and conversation. Otherwise state the recommended direction directly.
+如果仍有多个合理的方向，根据研究和对话提出 **2-3 个具体方案**。否则直接说明推荐方向。
 
-Use at least one non-obvious angle — inversion (what if we did the opposite?), constraint removal (what if X weren't a limitation?), or analogy from how another domain solves this. The first approaches that come to mind are usually variations on the same axis.
+至少使用一个非常规角度——逆向思考（如果我们做相反的事情会怎样？）、约束移除（如果 X 不是限制会怎样？）或来自另一个领域如何解决此问题的类比。最先想到的方法通常只是同一轴线上的变体。
 
-Present approaches first, then evaluate. Let the user see all options before hearing which one is recommended — leading with a recommendation before the user has seen alternatives anchors the conversation prematurely.
+先呈现方案，再评估。让用户在看到所有选项之前先听到推荐会过早地锚定对话。
 
-When useful, include one deliberately higher-upside alternative:
-- Identify what adjacent addition or reframing would most increase usefulness, compounding value, or durability without disproportionate carrying cost. Present it as a challenger option alongside the baseline, not as the default. Omit it when the work is already obviously over-scoped or the baseline request is clearly the right move.
+在有用时，包含一个故意更高上限的替代方案：
+- 确定什么样的相邻补充或重新框架最能增加有用性、复合价值或持久性，而不会带来不成比例的持有成本。将其作为挑战者选项与基线一起呈现，而不是作为默认选项。当工作已经明显超出范围，或基线请求显然是正确举动时，省略它。
 
-For each approach, provide:
-- Brief description (2-3 sentences)
-- Pros and cons
-- Key risks or unknowns
-- When it's best suited
+对于每个方案，提供：
+- 简要描述（2-3 句话）
+- 优缺点
+- 关键风险或未知因素
+- 最适合的情况
 
-After presenting all approaches, state your recommendation and explain why. Prefer simpler solutions when added complexity creates real carrying cost, but do not reject low-cost, high-value polish just because it is not strictly necessary.
+呈现所有方案后，说明你的推荐并解释原因。当增加的复杂性带来真正的持有成本时，优先选择更简单的解决方案，但不要仅仅因为它不是严格必要的就拒绝低成本、高价值的打磨。
 
-If one approach is clearly best and alternatives are not meaningful, skip the menu and state the recommendation directly.
+如果某个方案明显最好且替代方案没有意义，跳过菜单直接说明推荐。
 
-If relevant, call out whether the choice is:
-- Reuse an existing pattern
-- Extend an existing capability
-- Build something net new
+如果相关，指出该选择是：
+- 复用现有模式
+- 扩展现有能力
+- 构建全新的东西
 
-### Phase 3: Capture the Requirements
+### 阶段 3：捕获需求
 
-Write or update a requirements document only when the conversation produced durable decisions worth preserving. Read `references/requirements-capture.md` for the document template, formatting rules, visual aid guidance, and completeness checks.
+仅在对话产生了值得保留的持久决策时，编写或更新需求文档。阅读 `references/requirements-capture.md` 了解文档模板、格式规则、视觉辅助指导和完整性检查。
 
-For **Lightweight** brainstorms, keep the document compact. Skip document creation when the user only needs brief alignment and no durable decisions need to be preserved.
+对于**轻量级**头脑风暴，保持文档紧凑。当用户只需要简短对齐且不需要保留持久决策时，跳过文档创建。
 
-### Phase 3.5: Document Review
+### 阶段 3.5：文档审查
 
-When a requirements document was created or updated, run the `document-review` skill on it before presenting handoff options. Pass the document path as the argument.
+当创建或更新了需求文档时，在其上运行 `document-review` skill 后再呈现移交选项。将文档路径作为参数传递。
 
-If document-review returns findings that were auto-applied, note them briefly when presenting handoff options. If residual P0/P1 findings were surfaced, mention them so the user can decide whether to address them before proceeding.
+如果 document-review 返回了已自动应用的发现，在呈现移交选项时简要说明。如果浮现了残留的 P0/P1 发现，提及它们以便用户可以在继续之前决定是否处理。
 
-When document-review returns "Review complete", proceed to Phase 4.
+当 document-review 返回 "Review complete" 时，继续到阶段 4。
 
-### Phase 4: Handoff
+### 阶段 4：移交
 
-Present next-step options and execute the user's selection. Read `references/handoff.md` for the option logic, dispatch instructions, and closing summary format.
+呈现下一步选项并执行用户的选择。阅读 `references/handoff.md` 了解选项逻辑、分派指令和结束总结格式。

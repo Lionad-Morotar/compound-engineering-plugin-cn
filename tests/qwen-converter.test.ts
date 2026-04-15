@@ -64,7 +64,7 @@ const defaultOptions = {
 }
 
 describe("convertClaudeToQwen", () => {
-  test("converts agents to yaml format with frontmatter", () => {
+  test("将智能体转换为带 frontmatter 的 yaml 格式", () => {
     const bundle = convertClaudeToQwen(fixturePlugin, defaultOptions)
 
     const agent = bundle.agents.find((a) => a.name === "security-sentinel")
@@ -77,7 +77,7 @@ describe("convertClaudeToQwen", () => {
     expect(parsed.body).toContain("Focus on vulnerabilities")
   })
 
-  test("agent with inherit model has no model field in frontmatter", () => {
+  test("使用 inherit 模型的智能体在 frontmatter 中没有 model 字段", () => {
     const bundle = convertClaudeToQwen(fixturePlugin, defaultOptions)
     const agent = bundle.agents.find((a) => a.name === "brainstorm-agent")
     expect(agent).toBeDefined()
@@ -85,19 +85,19 @@ describe("convertClaudeToQwen", () => {
     expect(parsed.data.model).toBeUndefined()
   })
 
-  test("inferTemperature injects temperature based on agent name/description", () => {
+  test("inferTemperature 根据智能体名称/描述注入 temperature", () => {
     const bundle = convertClaudeToQwen(fixturePlugin, { ...defaultOptions, inferTemperature: true })
 
     const sentinel = bundle.agents.find((a) => a.name === "security-sentinel")
     const parsed = parseFrontmatter(sentinel!.content)
-    expect(parsed.data.temperature).toBe(0.1) // review/security → 0.1
+    expect(parsed.data.temperature).toBe(0.1) // review/security -> 0.1
 
     const brainstorm = bundle.agents.find((a) => a.name === "brainstorm-agent")
     const bParsed = parseFrontmatter(brainstorm!.content)
-    expect(bParsed.data.temperature).toBe(0.6) // brainstorm → 0.6
+    expect(bParsed.data.temperature).toBe(0.6) // brainstorm -> 0.6
   })
 
-  test("inferTemperature returns undefined for unrecognized agents (no temperature set)", () => {
+  test("对于无法识别的智能体，inferTemperature 返回 undefined（不设置 temperature）", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [{ name: "my-helper", description: "Generic helper", model: "inherit", body: "help", sourcePath: "/tmp/a.md" }],
@@ -108,7 +108,7 @@ describe("convertClaudeToQwen", () => {
     expect(parsed.data.temperature).toBeUndefined()
   })
 
-  test("converts commands to command files excluding disableModelInvocation", () => {
+  test("将命令转换为命令文件，排除 disableModelInvocation", () => {
     const bundle = convertClaudeToQwen(fixturePlugin, defaultOptions)
 
     const planCmd = bundle.commandFiles.find((c) => c.name === "workflows:plan")
@@ -121,7 +121,7 @@ describe("convertClaudeToQwen", () => {
     expect(disabled).toBeUndefined()
   })
 
-  test("config uses plugin manifest name and version", () => {
+  test("配置使用插件清单中的名称和版本", () => {
     const bundle = convertClaudeToQwen(fixturePlugin, defaultOptions)
     expect(bundle.config.name).toBe("compound-engineering")
     expect(bundle.config.version).toBe("1.2.0")
@@ -130,25 +130,25 @@ describe("convertClaudeToQwen", () => {
     expect(bundle.config.agents).toBe("agents")
   })
 
-  test("stdio MCP servers are included in config", () => {
+  test("stdio MCP 服务器包含在配置中", () => {
     const bundle = convertClaudeToQwen(fixturePlugin, defaultOptions)
     expect(bundle.config.mcpServers).toBeDefined()
     const local = bundle.config.mcpServers!.local
     expect(local.command).toBe("npx")
     expect(local.args).toEqual(["-y", "some-mcp"])
-    // No cwd field
+    // 没有 cwd 字段
     expect((local as any).cwd).toBeUndefined()
   })
 
-  test("remote MCP servers are skipped with a warning (not converted to curl)", () => {
+  test("远程 MCP 服务器被跳过并发出警告（不会转换为 curl）", () => {
     const bundle = convertClaudeToQwen(fixturePlugin, defaultOptions)
-    // Only local (stdio) server should be present
+    // 只应存在本地（stdio）服务器
     expect(bundle.config.mcpServers).toBeDefined()
     expect(bundle.config.mcpServers!.remote).toBeUndefined()
     expect(bundle.config.mcpServers!.local).toBeDefined()
   })
 
-  test("placeholder env vars are extracted as settings", () => {
+  test("占位符环境变量被提取为设置项", () => {
     const bundle = convertClaudeToQwen(fixturePlugin, defaultOptions)
     expect(bundle.config.settings).toBeDefined()
     const apiKeySetting = bundle.config.settings!.find((s) => s.envVar === "API_KEY")
@@ -157,13 +157,13 @@ describe("convertClaudeToQwen", () => {
     expect(apiKeySetting!.name).toBe("Api Key")
   })
 
-  test("plugin with no MCP servers has no mcpServers in config", () => {
+  test("没有 MCP 服务器的插件配置中不包含 mcpServers", () => {
     const plugin: ClaudePlugin = { ...fixturePlugin, mcpServers: undefined }
     const bundle = convertClaudeToQwen(plugin, defaultOptions)
     expect(bundle.config.mcpServers).toBeUndefined()
   })
 
-  test("context file uses plugin.manifest.name and manifest.description", () => {
+  test("上下文文件使用 plugin.manifest.name 和 manifest.description", () => {
     const bundle = convertClaudeToQwen(fixturePlugin, defaultOptions)
     expect(bundle.contextFile).toContain("# compound-engineering")
     expect(bundle.contextFile).toContain("A plugin for engineers")
@@ -171,13 +171,13 @@ describe("convertClaudeToQwen", () => {
     expect(bundle.contextFile).toContain("security-sentinel")
     expect(bundle.contextFile).toContain("## Commands")
     expect(bundle.contextFile).toContain("/workflows:plan")
-    // Disabled commands excluded
+    // 禁用的命令被排除
     expect(bundle.contextFile).not.toContain("disabled-cmd")
     expect(bundle.contextFile).toContain("## Skills")
     expect(bundle.contextFile).toContain("existing-skill")
   })
 
-  test("paths are rewritten from .claude/ to .qwen/ in agent and command content", () => {
+  test("路径在智能体和命令内容中从 .claude/ 重写为 .qwen/", () => {
     const bundle = convertClaudeToQwen(fixturePlugin, defaultOptions)
 
     const agent = bundle.agents.find((a) => a.name === "security-sentinel")
@@ -189,7 +189,7 @@ describe("convertClaudeToQwen", () => {
     expect(cmd!.content).not.toContain("~/.claude/settings")
   })
 
-  test("opencode paths are NOT rewritten (only claude paths)", () => {
+  test("opencode 路径不会被重写（仅重写 claude 路径）", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -204,19 +204,19 @@ describe("convertClaudeToQwen", () => {
     }
     const bundle = convertClaudeToQwen(plugin, defaultOptions)
     const agent = bundle.agents[0]
-    // opencode paths should NOT be rewritten
+    // opencode 路径不应被重写
     expect(agent.content).toContain(".opencode/config")
     expect(agent.content).not.toContain(".qwen/config")
   })
 
-  test("skillDirs passes through original skills", () => {
+  test("skillDirs 透传原始 skills", () => {
     const bundle = convertClaudeToQwen(fixturePlugin, defaultOptions)
     const skill = bundle.skillDirs.find((s) => s.name === "existing-skill")
     expect(skill).toBeDefined()
     expect(skill!.sourceDir).toBe("/tmp/plugin/skills/existing-skill")
   })
 
-  test("normalizes bare aliases to provider-prefixed model IDs", () => {
+  test("将裸别名规范化为带提供者前缀的模型 ID", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [{ name: "a", description: "d", model: "sonnet", body: "b", sourcePath: "/tmp/a.md" }],
@@ -226,7 +226,7 @@ describe("convertClaudeToQwen", () => {
     expect(parsed.data.model).toBe("anthropic/claude-sonnet-4-6")
   })
 
-  test("prefixes claude models with anthropic/", () => {
+  test("为 claude 模型添加 anthropic/ 前缀", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [{ name: "a", description: "d", model: "claude-opus-4-5", body: "b", sourcePath: "/tmp/a.md" }],
@@ -236,7 +236,7 @@ describe("convertClaudeToQwen", () => {
     expect(parsed.data.model).toBe("anthropic/claude-opus-4-5")
   })
 
-  test("prefixes qwen models with qwen/ provider", () => {
+  test("为 qwen 模型添加 qwen/ 提供者前缀", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [{ name: "a", description: "d", model: "qwen-max", body: "b", sourcePath: "/tmp/a.md" }],
@@ -246,7 +246,7 @@ describe("convertClaudeToQwen", () => {
     expect(parsed.data.model).toBe("qwen/qwen-max")
   })
 
-  test("prefixes minimax models with minimax/ provider", () => {
+  test("为 minimax 模型添加 minimax/ 提供者前缀", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [{ name: "a", description: "d", model: "minimax-m2.7", body: "b", sourcePath: "/tmp/a.md" }],
@@ -256,7 +256,7 @@ describe("convertClaudeToQwen", () => {
     expect(parsed.data.model).toBe("minimax/minimax-m2.7")
   })
 
-  test("passes through already-namespaced models unchanged", () => {
+  test("已带命名空间的模型保持不变", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [{ name: "a", description: "d", model: "google/gemini-2.0", body: "b", sourcePath: "/tmp/a.md" }],

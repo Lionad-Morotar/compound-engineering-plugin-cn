@@ -56,7 +56,7 @@ function resolveBundledMcporterConfigPath(): string | undefined {
       if (fs.existsSync(candidate)) return candidate
     }
   } catch {
-    // noop: bundled path is best-effort fallback
+    // noop:  bundled path is best-effort fallback
   }
 
   return undefined

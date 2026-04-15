@@ -19,7 +19,7 @@ export async function mergeJsonConfigAtKey(options: {
     ...existing,
     [key]: {
       ...existingEntries,
-      ...incoming, // incoming plugin entries overwrite same-named servers
+      ...incoming, // 传入的插件条目会覆盖同名服务器
     },
   }
 
@@ -37,11 +37,11 @@ async function readJsonObjectSafe(configPath: string): Promise<JsonObject> {
       return parsed
     }
   } catch {
-    // Fall through to warning and replacement.
+    // 落入警告并替换的分支。
   }
 
   console.warn(
-    `Warning: existing ${path.basename(configPath)} could not be parsed and will be replaced.`,
+    `警告：现有的 ${path.basename(configPath)} 无法解析，将被替换。`,
   )
   return {}
 }

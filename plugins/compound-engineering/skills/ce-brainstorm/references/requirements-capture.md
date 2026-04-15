@@ -1,27 +1,27 @@
-# Requirements Capture
+# 需求捕获
 
-This content is loaded when Phase 3 begins — after the collaborative dialogue (Phases 0-2) has produced durable decisions worth preserving.
+此内容在 Phase 3 开始时加载——即在协作对话（Phase 0-2）产生了值得保留的持久决策之后。
 
 ---
 
-This document should behave like a lightweight PRD without PRD ceremony. Include what planning needs to execute well, and skip sections that add no value for the scope.
+本文档应像一份轻量级的 PRD，但无需 PRD 的繁琐仪式。包含规划所需的内容以良好执行，跳过对当前范围无价值的部分。
 
-The requirements document is for product definition and scope control. Do **not** include implementation details such as libraries, schemas, endpoints, file layouts, or code structure unless the brainstorm is inherently technical and those details are themselves the subject of the decision.
+需求文档用于产品定义和范围控制。除非头脑风暴本身具有技术性且这些细节本身就是决策的主题，否则**不要**包含实现细节，如库、schema、端点、文件布局或代码结构。
 
-**Required content for non-trivial work:**
-- Problem frame
-- Concrete requirements or intended behavior with stable IDs
-- Scope boundaries
-- Success criteria
+**非平凡工作的必填内容：**
+- 问题框架
+- 具体需求或预期行为（带稳定 ID）
+- 范围边界
+- 成功标准
 
-**Include when materially useful:**
-- Key decisions and rationale
-- Dependencies or assumptions
-- Outstanding questions
-- Alternatives considered
-- High-level technical direction only when the work is inherently technical and the direction is part of the product/architecture decision
+**在具有实质价值时包含：**
+- 关键决策及理由
+- 依赖或假设
+- 未决问题
+- 已考虑的替代方案
+- 仅当工作本身具有技术性且方向是产品/架构决策的一部分时，才包含高层技术方向
 
-**Document structure:** Use this template and omit clearly inapplicable optional sections:
+**文档结构：** 使用以下模板，并省略明显不适用的可选部分：
 
 ```markdown
 ---
@@ -32,73 +32,73 @@ topic: <kebab-case-topic>
 # <Topic Title>
 
 ## Problem Frame
-[Who is affected, what is changing, and why it matters]
+[受影响的对象、变更内容及其重要性]
 
 ## Requirements
 
 **[Group Header]**
-- R1. [Concrete requirement in this group]
-- R2. [Concrete requirement in this group]
+- R1. [该组中的具体需求]
+- R2. [该组中的具体需求]
 
 **[Group Header]**
-- R3. [Concrete requirement in this group]
+- R3. [该组中的具体需求]
 
 ## Success Criteria
-- [How we will know this solved the right problem]
+- [如何判断这解决了正确的问题]
 
 ## Scope Boundaries
-- [Deliberate non-goal or exclusion]
+- [刻意的非目标或排除项]
 
 ## Key Decisions
-- [Decision]: [Rationale]
+- [决策]: [理由]
 
 ## Dependencies / Assumptions
-- [Only include if material]
+- [仅在具有实质意义时包含]
 
 ## Outstanding Questions
 
 ### Resolve Before Planning
-- [Affects R1][User decision] [Question that must be answered before planning can proceed]
+- [影响 R1][用户决策] [必须在规划开始前回答的问题]
 
 ### Deferred to Planning
-- [Affects R2][Technical] [Question that should be answered during planning or codebase exploration]
-- [Affects R2][Needs research] [Question that likely requires research during planning]
+- [影响 R2][技术] [应在规划或代码库探索期间回答的问题]
+- [影响 R2][需要研究] [很可能需要在规划期间进行研究的问题]
 
 ## Next Steps
-[If `Resolve Before Planning` is empty: `-> /ce:plan` for structured implementation planning]
-[If `Resolve Before Planning` is not empty: `-> Resume /ce:brainstorm` to resolve blocking questions before planning]
+[如果 `Resolve Before Planning` 为空：`-> /ce:plan` 进行结构化实现规划]
+[如果 `Resolve Before Planning` 非空：`-> 继续 /ce:brainstorm` 以在规划前解决阻塞问题]
 ```
 
-**Visual communication** — Include a visual aid when the requirements would be significantly easier to understand with one. Read `references/visual-communication.md` for the decision criteria, format selection, and placement rules.
+**可视化沟通** — 当需求通过视觉辅助能显著降低理解难度时，请包含视觉辅助。阅读 `references/visual-communication.md` 了解决策标准、格式选择和放置规则。
 
-For **Standard** and **Deep** brainstorms, a requirements document is usually warranted.
+对于 **Standard** 和 **Deep** 头脑风暴，通常需要一份需求文档。
 
-For **Lightweight** brainstorms, keep the document compact. Skip document creation when the user only needs brief alignment and no durable decisions need to be preserved.
+对于 **Lightweight** 头脑风暴，保持文档紧凑。当用户只需要简短对齐且无需保留持久决策时，跳过文档创建。
 
-For very small requirements docs with only 1-3 simple requirements, plain bullet requirements are acceptable. For **Standard** and **Deep** requirements docs, use stable IDs like `R1`, `R2`, `R3` so planning and later review can refer to them unambiguously.
+对于非常小的需求文档（仅 1-3 条简单需求），普通 bullet 需求是可接受的。对于 **Standard** 和 **Deep** 需求文档，使用稳定 ID（如 `R1`、`R2`、`R3`），以便规划和后续审查能够明确引用它们。
 
-When requirements span multiple distinct concerns, group them under bold topic headers within the Requirements section. The trigger for grouping is distinct logical areas, not item count — even four requirements benefit from headers if they cover three different topics. Group by logical theme (e.g., "Packaging", "Migration and Compatibility", "Contributor Workflow"), not by the order they were discussed. Requirements keep their original stable IDs — numbering does not restart per group. A requirement belongs to whichever group it fits best; do not duplicate it across groups. Skip grouping only when all requirements are about the same thing.
+当需求跨越多个不同关注点时，在 Requirements 部分下用粗体主题标题进行分组。分组的触发条件是逻辑领域的不同，而非项目数量——即使只有四条需求，如果涉及三个不同主题，也应分组。按逻辑主题分组（例如 "Packaging"、"Migration and Compatibility"、"Contributor Workflow"），而非按讨论顺序。需求保持其原始稳定 ID——每组不会重新编号。一条需求属于最适合它的组；不要跨组重复。仅当所有需求都关于同一件事时才跳过分组。
 
-When the work is simple, combine sections rather than padding them. A short requirements document is better than a bloated one.
+当工作较简单时，合并各节而非强行填充。简短的需求文档优于冗长的文档。
 
-Before finalizing, check:
-- What would `ce:plan` still have to invent if this brainstorm ended now?
-- Do any requirements depend on something claimed to be out of scope?
-- Are any unresolved items actually product decisions rather than planning questions?
-- Did implementation details leak in when they shouldn't have?
-- Do any requirements claim that infrastructure is absent without that claim having been verified against the codebase? If so, verify now or label as an unverified assumption.
-- Is there a low-cost change that would make this materially more useful?
-- Would a visual aid (flow diagram, comparison table, relationship diagram) help a reader grasp the requirements faster than prose alone?
+在最终定稿前，检查：
+- 如果本次头脑风暴现在结束，`ce:plan` 还需要发明什么？
+- 是否有任何需求依赖于声称不在范围内的事物？
+- 是否有未解决的项目实际上是产品决策而非规划问题？
+- 是否在不合适的时候泄露了实现细节？
+- 是否有任何需求声称基础设施不存在，而该声称未经代码库验证？如果是，请立即验证或将其标记为未经证实的假设。
+- 是否存在低成本的改动可以使其更具实用价值？
+- 视觉辅助（流程图、对比表、关系图）是否比纯文本更能帮助读者快速理解需求？
 
-If planning would need to invent product behavior, scope boundaries, or success criteria, the brainstorm is not complete yet.
+如果规划还需要发明产品行为、范围边界或成功标准，说明头脑风暴尚未完成。
 
-Ensure `docs/brainstorms/` directory exists before writing.
+在写入前确保 `docs/brainstorms/` 目录存在。
 
-If a document contains outstanding questions:
-- Use `Resolve Before Planning` only for questions that truly block planning
-- If `Resolve Before Planning` is non-empty, keep working those questions during the brainstorm by default
-- If the user explicitly wants to proceed anyway, convert each remaining item into an explicit decision, assumption, or `Deferred to Planning` question before proceeding
-- Do not force resolution of technical questions during brainstorming just to remove uncertainty
-- Put technical questions, or questions that require validation or research, under `Deferred to Planning` when they are better answered there
-- Use tags like `[Needs research]` when the planner should likely investigate the question rather than answer it from repo context alone
-- Carry deferred questions forward explicitly rather than treating them as a failure to finish the requirements doc
+如果文档包含未决问题：
+- 仅将真正阻塞规划的问题放在 `Resolve Before Planning` 中
+- 如果 `Resolve Before Planning` 非空，默认继续在头脑风暴中处理这些问题
+- 如果用户明确希望继续推进，在继续前将每个剩余项目转化为明确的决策、假设或 `Deferred to Planning` 问题
+- 不要为了消除不确定性而强迫在头脑风暴期间解决技术问题
+- 当技术问题或需要验证/研究的问题更适合在规划阶段回答时，将其放在 `Deferred to Planning`
+- 使用 `[Needs research]` 等标签，提示规划者应该研究该问题而非仅依赖仓库上下文回答
+- 明确将延期问题向前推进，而不是将其视为未能完成需求文档的失败

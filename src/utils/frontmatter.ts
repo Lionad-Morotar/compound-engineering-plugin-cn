@@ -31,8 +31,8 @@ export function parseFrontmatter(raw: string, sourcePath?: string): FrontmatterR
     return { data, body }
   } catch (err) {
     const location = sourcePath ? ` in ${sourcePath}` : ""
-    const hint = "Tip: quote frontmatter values containing colons (e.g. description: 'Use for X: Y')"
-    throw new Error(`Invalid YAML frontmatter${location}: ${err instanceof Error ? err.message : err}\n${hint}`)
+    const hint = "提示：为包含冒号的 frontmatter 值加引号（例如 description: 'Use for X: Y'）"
+    throw new Error(`无效的 YAML frontmatter${location}: ${err instanceof Error ? err.message : err}\n${hint}`)
   }
 }
 

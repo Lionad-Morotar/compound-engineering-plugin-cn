@@ -8,7 +8,7 @@ import type { ClaudePlugin } from "../src/types/claude"
 const fixtureRoot = path.join(import.meta.dir, "fixtures", "sample-plugin")
 
 describe("convertClaudeToPi", () => {
-  test("converts commands, skills, extensions, and MCPorter config", async () => {
+  test("转换命令、skill、扩展和 MCPorter 配置", async () => {
     const plugin = await loadClaudePlugin(fixtureRoot)
     const bundle = convertClaudeToPi(plugin, {
       agentMode: "subagent",
@@ -16,34 +16,34 @@ describe("convertClaudeToPi", () => {
       permissions: "none",
     })
 
-    // Prompts are normalized command names
+    // 提示词是规范化的命令名称
     expect(bundle.prompts.some((prompt) => prompt.name === "workflows-review")).toBe(true)
     expect(bundle.prompts.some((prompt) => prompt.name === "plan_review")).toBe(true)
 
-    // Commands with disable-model-invocation are excluded
+    // 带有 disable-model-invocation 的命令被排除
     expect(bundle.prompts.some((prompt) => prompt.name === "deploy-docs")).toBe(false)
 
     const workflowsReview = bundle.prompts.find((prompt) => prompt.name === "workflows-review")
     expect(workflowsReview).toBeDefined()
     const parsedPrompt = parseFrontmatter(workflowsReview!.content)
-    expect(parsedPrompt.data.description).toBe("Run a multi-agent review workflow")
+    expect(parsedPrompt.data.description).toBe("运行多智能体审查工作流")
 
-    // Existing skills are copied and agents are converted into generated Pi skills
+    // 现有的 skill 被复制，智能体被转换为生成的 Pi skill
     expect(bundle.skillDirs.some((skill) => skill.name === "skill-one")).toBe(true)
     expect(bundle.generatedSkills.some((skill) => skill.name === "repo-research-analyst")).toBe(true)
 
-    // Pi compatibility extension is included (with subagent + MCPorter tools)
+    // Pi 兼容性扩展被包含（带有 subagent + MCPorter 工具）
     const compatExtension = bundle.extensions.find((extension) => extension.name === "compound-engineering-compat.ts")
     expect(compatExtension).toBeDefined()
     expect(compatExtension!.content).toContain('name: "subagent"')
     expect(compatExtension!.content).toContain('name: "mcporter_call"')
 
-    // Claude MCP config is translated to MCPorter config
+    // Claude MCP 配置被翻译为 MCPorter 配置
     expect(bundle.mcporterConfig?.mcpServers.context7?.baseUrl).toBe("https://mcp.context7.com/mcp")
     expect(bundle.mcporterConfig?.mcpServers["local-tooling"]?.command).toBe("echo")
   })
 
-  test("transforms Task calls, AskUserQuestion, slash commands, and todo tool references", () => {
+  test("转换 Task 调用、AskUserQuestion、斜杠命令和待办事项工具引用", () => {
     const plugin: ClaudePlugin = {
       root: "/tmp/plugin",
       manifest: { name: "fixture", version: "1.0.0" },
@@ -53,12 +53,12 @@ describe("convertClaudeToPi", () => {
           name: "workflows:plan",
           description: "Plan workflow",
           body: [
-            "Run these in order:",
+            "按顺序运行这些：",
             "- Task repo-research-analyst(feature_description)",
             "- Task learnings-researcher(feature_description)",
-            "Use AskUserQuestion tool for follow-up.",
-            "Then use /workflows:work and /prompts:todo-resolve.",
-            "Track progress with TodoWrite and TodoRead.",
+            "使用 AskUserQuestion 工具进行后续跟进。",
+            "然后使用 /workflows:work 和 /prompts:todo-resolve。",
+            "使用 TodoWrite 和 TodoRead 跟踪进度。",
           ].join("\n"),
           sourcePath: "/tmp/plugin/commands/plan.md",
         },
@@ -85,7 +85,7 @@ describe("convertClaudeToPi", () => {
     expect(parsedPrompt.body).toContain("file-based todos (todos/ + /skill:todo-create)")
   })
 
-  test("transforms namespaced Task agent calls using final segment", () => {
+  test("使用最后一段转换带命名空间的 Task 智能体调用", () => {
     const plugin: ClaudePlugin = {
       root: "/tmp/plugin",
       manifest: { name: "fixture", version: "1.0.0" },
@@ -95,7 +95,7 @@ describe("convertClaudeToPi", () => {
           name: "plan",
           description: "Planning with namespaced agents",
           body: [
-            "Run agents:",
+            "运行智能体：",
             "- Task compound-engineering:research:repo-research-analyst(feature_description)",
             "- Task compound-engineering:review:security-reviewer(code_diff)",
           ].join("\n"),
@@ -119,7 +119,7 @@ describe("convertClaudeToPi", () => {
     expect(parsedPrompt.body).not.toContain("compound-engineering:")
   })
 
-  test("transforms zero-argument Task calls", () => {
+  test("转换无参数 Task 调用", () => {
     const plugin: ClaudePlugin = {
       root: "/tmp/plugin",
       manifest: { name: "fixture", version: "1.0.0" },
@@ -149,7 +149,7 @@ describe("convertClaudeToPi", () => {
     expect(parsedPrompt.body).not.toContain("()")
   })
 
-  test("appends MCPorter compatibility note when command references MCP", () => {
+  test("当命令引用 MCP 时附加 MCPorter 兼容性说明", () => {
     const plugin: ClaudePlugin = {
       root: "/tmp/plugin",
       manifest: { name: "fixture", version: "1.0.0" },
@@ -158,7 +158,7 @@ describe("convertClaudeToPi", () => {
         {
           name: "docs",
           description: "Read MCP docs",
-          body: "Use MCP servers for docs lookup.",
+          body: "使用 MCP 服务器进行文档查找。",
           sourcePath: "/tmp/plugin/commands/docs.md",
         },
       ],

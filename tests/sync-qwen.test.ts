@@ -6,7 +6,7 @@ import type { ClaudeHomeConfig } from "../src/parsers/claude-home"
 import { syncToQwen } from "../src/sync/qwen"
 
 describe("syncToQwen", () => {
-  test("defaults ambiguous remote URLs to httpUrl and warns", async () => {
+  test("将模糊的远程 URL 默认为 httpUrl 并发出警告", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-qwen-"))
     const warnings: string[] = []
     const originalWarn = console.warn
@@ -39,7 +39,7 @@ describe("syncToQwen", () => {
     expect(warnings.some((warning) => warning.includes("ambiguous remote transport"))).toBe(true)
   })
 
-  test("uses legacy url only for explicit SSE servers and preserves existing settings", async () => {
+  test("仅对显式的 SSE 服务器使用旧版 url 并保留已有设置", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-qwen-sse-"))
     await fs.writeFile(
       path.join(tempRoot, "settings.json"),

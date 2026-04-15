@@ -1,191 +1,191 @@
 ---
 name: ce-debug
-description: 'Systematically find root causes and fix bugs. Use when debugging errors, investigating test failures, reproducing bugs from issue trackers (GitHub, Linear, Jira), or when stuck on a problem after failed fix attempts. Also use when the user says ''debug this'', ''why is this failing'', ''fix this bug'', ''trace this error'', or pastes stack traces, error messages, or issue references.'
-argument-hint: "[issue reference, error message, test path, or description of broken behavior]"
+description: '系统地找到根本原因并修复 bug。在调试错误、调查测试失败、复现问题追踪器（GitHub、Linear、Jira）中的 bug，或在多次修复尝试后卡住时使用。也在用户说 ''debug this''、''why is this failing''、''fix this bug''、''trace this error''，或粘贴堆栈追踪、错误信息、问题引用时使用。'
+argument-hint: "[issue 引用、错误信息、测试路径，或对异常行为的描述]"
 ---
 
-# Debug and Fix
+# 调试与修复
 
-Find root causes, then fix them. This skill investigates bugs systematically — tracing the full causal chain before proposing a fix — and optionally implements the fix with test-first discipline.
+找到根本原因，然后修复它们。本 skill 系统地调查 bug——在提出修复之前追踪完整的因果链——并可选择以测试优先的原则实施修复。
 
 <bug_description> #$ARGUMENTS </bug_description>
 
-## Core Principles
+## 核心原则
 
-These principles govern every phase. They are repeated at decision points because they matter most when the pressure to skip them is highest.
+这些原则支配每个阶段。它们在决策点重复出现，因为当跳过它们的压力最大时，它们最为重要。
 
-1. **Investigate before fixing.** Do not propose a fix until you can explain the full causal chain from trigger to symptom with no gaps. "Somehow X leads to Y" is a gap.
-2. **Predictions for uncertain links.** When the causal chain has uncertain or non-obvious links, form a prediction — something in a different code path or scenario that must also be true. If the prediction is wrong but a fix "works," you found a symptom, not the cause. When the chain is obvious (missing import, clear null reference), the chain explanation itself is sufficient.
-3. **One change at a time.** Test one hypothesis, change one thing. If you're changing multiple things to "see if it helps," stop — that is shotgun debugging.
-4. **When stuck, diagnose why — don't just try harder.**
+1. **先调查，后修复。** 在能够解释从触发到症状的完整因果链且没有缺口之前，不要提出修复。"不知怎么 X 导致了 Y"就是一个缺口。
+2. **对不确定环节做预测。** 当因果链中存在不确定或非显而易见的环节时，形成一个预测——在不同代码路径或场景中必须为真的某件事。如果预测错了但修复"有效"，你找到的是症状，不是原因。当链条显而易见时（缺少导入、明显的空引用），链条解释本身就足够了。
+3. **一次只改一样东西。** 测试一个假设，修改一样东西。如果你同时改多个东西来"看看有没有帮助"，停下来——那是霰弹枪调试。
+4. **卡住时，诊断为什么卡住——不要只是更努力尝试。**
 
-## Execution Flow
+## 执行流程
 
-| Phase | Name | Purpose |
+| 阶段 | 名称 | 目的 |
 |-------|------|---------|
-| 0 | Triage | Parse input, fetch issue if referenced, proceed to investigation |
-| 1 | Investigate | Reproduce the bug, trace the code path |
-| 2 | Root Cause | Form hypotheses with predictions for uncertain links, test them, **causal chain gate**, smart escalation |
-| 3 | Fix | Only if user chose to fix. Test-first fix with workspace safety checks |
-| 4 | Close | Structured summary, handoff options |
+| 0 | 分类 | 解析输入，如有引用则获取 issue，进入调查 |
+| 1 | 调查 | 复现 bug，追踪代码路径 |
+| 2 | 根因 | 为不确定环节形成带预测的假设，测试它们，**因果链关卡**，智能升级 |
+| 3 | 修复 | 仅在用户选择修复时。测试优先修复，带工作区安全检查 |
+| 4 | 收尾 | 结构化总结，交接选项 |
 
-All phases self-size — a simple bug flows through them in seconds, a complex bug spends more time in each naturally. No complexity classification, no phase skipping.
-
----
-
-### Phase 0: Triage
-
-Parse the input and reach a clear problem statement.
-
-**If the input references an issue tracker**, fetch it:
-- GitHub (`#123`, `org/repo#123`, github.com URL): Parse the issue reference from `<bug_description>` and fetch with `gh issue view <number> --json title,body,comments,labels`. For URLs, pass the URL directly to `gh`.
-- Other trackers (Linear URL/ID, Jira URL/key, any tracker URL): Attempt to fetch using available MCP tools or by fetching the URL content. If the fetch fails — auth, missing tool, non-public page — ask the user to paste the relevant issue content.
-
-Extract reported symptoms, expected behavior, reproduction steps, and environment details. Then proceed to Phase 1.
-
-**Everything else** (stack traces, test paths, error messages, descriptions of broken behavior): Proceed directly to Phase 1.
-
-**Questions:**
-- Do not ask questions by default — investigate first (read code, run tests, trace errors)
-- Only ask when a genuine ambiguity blocks investigation and cannot be resolved by reading code or running tests
-- When asking, ask one specific question
-
-**Prior-attempt awareness:** If the user indicates prior failed attempts ("I've been trying", "keeps failing", "stuck"), ask what they have already tried before investigating. This avoids repeating failed approaches and is one of the few cases where asking first is the right call.
+所有阶段都是自适应的——简单 bug 几秒钟就能流过，复杂 bug 自然会在每个阶段花费更多时间。没有复杂度分类，没有阶段跳过。
 
 ---
 
-### Phase 1: Investigate
+### 阶段 0：分类
 
-#### 1.1 Reproduce the bug
+解析输入并得出清晰的问题陈述。
 
-Confirm the bug exists and understand its behavior. Run the test, trigger the error, follow reported reproduction steps — whatever matches the input.
+**如果输入引用了问题追踪器**，获取它：
+- GitHub（`#123`、`org/repo#123`、github.com URL）：从 `<bug_description>` 中解析 issue 引用，并用 `gh issue view <number> --json title,body,comments,labels` 获取。对于 URL，直接传给 `gh`。
+- 其他追踪器（Linear URL/ID、Jira URL/密钥、任何追踪器 URL）：尝试使用可用的 MCP 工具或获取 URL 内容。如果获取失败——认证、缺少工具、非公开页面——请用户粘贴相关 issue 内容。
 
-- **Browser bugs:** Prefer `agent-browser` if installed. Otherwise use whatever works — MCP browser tools, direct URL testing, screenshot capture, etc.
-- **Manual setup required:** If reproduction needs specific conditions the agent cannot create alone (data states, user roles, external services, environment config), document the exact setup steps and guide the user through them. Clear step-by-step instructions save significant time even when the process is fully manual.
-- **Does not reproduce after 2-3 attempts:** Read `references/investigation-techniques.md` for intermittent-bug techniques.
-- **Cannot reproduce at all in this environment:** Document what was tried and what conditions appear to be missing.
+提取报告的症状、预期行为、复现步骤和环境详情。然后进入阶段 1。
 
-#### 1.2 Trace the code path
+**其他情况**（堆栈追踪、测试路径、错误信息、异常行为描述）：直接进入阶段 1。
 
-Read the relevant source files. Follow the execution path from entry point to where the error manifests. Trace backward through the call chain:
+**提问：**
+- 默认不要提问——先调查（读代码、运行测试、追踪错误）
+- 只有当真正的模糊性阻碍了调查，且无法通过读代码或运行测试解决时才提问
+- 提问时，只问一个具体问题
 
-- Start at the error
-- Ask "where did this value come from?" and "who called this?"
-- Keep going upstream until finding the point where valid state first became invalid
-- Do not stop at the first function that looks wrong — the root cause is where bad state originates, not where it is first observed
-
-As you trace:
-- Check recent changes in files you are reading: `git log --oneline -10 -- [file]`
-- If the bug looks like a regression ("it worked before"), use `git bisect` (see `references/investigation-techniques.md`)
-- Check the project's observability tools for additional evidence:
-  - Error trackers (Sentry, AppSignal, Datadog, BetterStack, Bugsnag)
-  - Application logs
-  - Browser console output
-  - Database state
-- Each project has different systems available; use whatever gives a more complete picture
+**先前尝试感知：** 如果用户表示之前有失败的尝试（"我一直在试"、"总是失败"、"卡住了"），在调查前先问他们已经尝试过什么。这可以避免重复失败的方法，也是少数应该先提问的情况之一。
 
 ---
 
-### Phase 2: Root Cause
+### 阶段 1：调查
 
-*Reminder: investigate before fixing. Do not propose a fix until you can explain the full causal chain from trigger to symptom with no gaps.*
+#### 1.1 复现 bug
 
-Read `references/anti-patterns.md` before forming hypotheses.
+确认 bug 存在并理解其行为。运行测试、触发错误、按照报告的复现步骤操作——任何与输入匹配的方式。
 
-**Form hypotheses** ranked by likelihood. For each, state:
-- What is wrong and where (file:line)
-- The causal chain: how the trigger leads to the observed symptom, step by step
-- **For uncertain links in the chain**: a prediction — something in a different code path or scenario that must also be true if this link is correct
+- **浏览器 bug：** 如果已安装，优先使用 `agent-browser`。否则使用任何可行的方式——MCP 浏览器工具、直接 URL 测试、截图捕获等。
+- **需要手动设置：** 如果复现需要智能体无法单独创建的特定条件（数据状态、用户角色、外部服务、环境配置），记录确切的设置步骤并引导用户完成。清晰的逐步说明即使过程完全手动也能节省大量时间。
+- **尝试 2-3 次后仍无法复现：** 阅读 `references/investigation-techniques.md` 中的间歇性 bug 技术。
+- **在当前环境中完全无法复现：** 记录尝试过的方法和似乎缺失的条件。
 
-When the causal chain is obvious and has no uncertain links (missing import, clear type error, explicit null dereference), the chain explanation itself is the gate — no prediction required. Predictions are a tool for testing uncertain links, not a ritual for every hypothesis.
+#### 1.2 追踪代码路径
 
-Before forming a new hypothesis, review what has already been ruled out and why.
+阅读相关源文件。从入口点跟随执行路径到错误表现的位置。沿着调用链向后追踪：
 
-**Causal chain gate:** Do not proceed to Phase 3 until you can explain the full causal chain — from the original trigger through every step to the observed symptom — with no gaps. The user can explicitly authorize proceeding with the best-available hypothesis if investigation is stuck.
+- 从错误开始
+- 问"这个值从哪里来？"和"谁调用了它？"
+- 持续向上游推进，直到找到有效状态首次变为无效的点
+- 不要在第一个看起来有问题的函数就停下来——根本原因是坏状态的起源处，而不是它首次被观察到的地方
 
-*Reminder: if a prediction was wrong but the fix appears to work, you found a symptom. The real cause is still active.*
+追踪时：
+- 检查正在阅读的文件的近期变更：`git log --oneline -10 -- [file]`
+- 如果 bug 看起来是回归（"以前是好的"），使用 `git bisect`（参见 `references/investigation-techniques.md`）
+- 检查项目的可观察性工具以获取额外证据：
+  - 错误追踪器（Sentry、AppSignal、Datadog、BetterStack、Bugsnag）
+  - 应用日志
+  - 浏览器控制台输出
+  - 数据库状态
+- 每个项目可用的系统不同；使用任何能提供更完整画面的工具
 
-#### Present findings
+---
 
-Once the root cause is confirmed, present:
-- The root cause (causal chain summary with file:line references)
-- The proposed fix and which files would change
-- Which tests to add or modify to prevent recurrence (specific test file, test case description, what the assertion should verify)
-- Whether existing tests should have caught this and why they did not
+### 阶段 2：根因
 
-Then offer next steps (use the platform's question tool — `AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini — or present numbered options and wait):
+*提醒：先调查，后修复。在能够解释从触发到症状的完整因果链且没有缺口之前，不要提出修复。*
 
-1. **Fix it now** — proceed to Phase 3
-2. **View in Proof** (`/proof`) — for easy review and sharing with others
-3. **Rethink the design** (`/ce:brainstorm`) — only when the root cause reveals a design problem (see below)
+在形成假设之前阅读 `references/anti-patterns.md`。
 
-Do not assume the user wants action right now. The test recommendations are part of the diagnosis regardless of which path is chosen.
+**形成假设**，按可能性排序。对每个假设，说明：
+- 哪里出了什么问题（file:line）
+- 因果链：触发如何一步步导致观察到的症状
+- **对于链中不确定的环节**：一个预测——在不同代码路径或场景中必须为真的某件事，如果这个环节正确的话
 
-**When to suggest brainstorm:** Only when investigation reveals the bug cannot be properly fixed within the current design — the design itself needs to change. Concrete signals observable during debugging:
+当因果链显而易见且没有不确定环节时（缺少导入、明显的类型错误、显式的空指针解引用），链条解释本身就是关卡——不需要预测。预测是测试不确定环节的工具，不是每个假设的仪式。
 
-- **The root cause is a wrong responsibility or interface**, not wrong logic. The module should not be doing this at all, or the boundary between components is in the wrong place. (Observable: the fix requires moving responsibility between modules, not correcting code within one.)
-- **The requirements are wrong or incomplete.** The system behaves as designed, but the design does not match what users actually need. The "bug" is really a product gap. (Observable: the code is doing exactly what it was written to do — the spec is the problem.)
-- **Every fix is a workaround.** You can patch the symptom, but cannot articulate a clean fix because the surrounding code was built on an assumption that no longer holds. (Observable: you keep wanting to add special cases or flags rather than a direct correction.)
+在形成新假设之前，回顾已经排除的内容及其原因。
 
-Do not suggest brainstorm for bugs that are large but have a clear fix — size alone does not make something a design problem.
+**因果链关卡：** 在能够解释完整因果链——从原始触发到观察到的症状的每一步——且没有缺口之前，不要进入阶段 3。如果调查卡住，用户可以明确授权以最佳可用假设继续。
 
-#### Smart escalation
+*提醒：如果预测错了但修复看起来有效，你找到的是症状。真正的原因仍然活跃。*
 
-If 2-3 hypotheses are exhausted without confirmation, diagnose why:
+#### 呈现发现
 
-| Pattern | Diagnosis | Next move |
+一旦根本原因被确认，呈现：
+- 根本原因（带 file:line 引用的因果链总结）
+- 建议的修复及会修改哪些文件
+- 要添加或修改以防止复发的测试（具体测试文件、测试用例描述、断言应该验证什么）
+- 现有测试是否应该发现这个问题，以及为什么没发现
+
+然后提供下一步选项（使用平台的提问工具——Claude Code 中的 `AskUserQuestion`、Codex 中的 `request_user_input`、Gemini 中的 `ask_user`——或呈现编号选项并等待）：
+
+1. **现在修复** —— 进入阶段 3
+2. **在 Proof 中查看** (`/proof`) —— 便于审查和与他人分享
+3. **重新思考设计** (`/ce:brainstorm`) —— 仅当根本原因揭示了一个设计问题时（见下文）
+
+不要假设用户现在就想采取行动。无论选择哪条路径，测试建议都是诊断的一部分。
+
+**何时建议 brainstorm：** 仅当调查揭示 bug 无法在现有设计内被妥善修复——设计本身需要改变时。调试期间可观察到的具体信号：
+
+- **根本原因是错误的职责或接口，而不是错误的逻辑。** 这个模块根本不应该做这件事，或者组件之间的边界放错了地方。（可观察：修复需要在模块之间移动职责，而不是在一个模块内纠正代码。）
+- **需求错误或不全。** 系统按设计运行，但设计不符合用户实际需求。"bug" 实际上是产品缺口。（可观察：代码完全按照编写的方式运行——规范才是问题。）
+- **每个修复都是变通方案。** 你可以修补症状，但无法阐明一个干净的修复，因为周围代码建立在一个不再成立的假设之上。（可观察：你总是想添加特殊情况或标志，而不是直接纠正。）
+
+不要为虽然大但有明确修复的 bug 建议 brainstorm——规模本身不使其成为设计问题。
+
+#### 智能升级
+
+如果 2-3 个假设耗尽后仍未被确认，诊断原因：
+
+| 模式 | 诊断 | 下一步 |
 |---------|-----------|-----------|
-| Hypotheses point to different subsystems | Architecture/design problem, not a localized bug | Present findings, suggest `/ce:brainstorm` |
-| Evidence contradicts itself | Wrong mental model of the code | Step back, re-read the code path without assumptions |
-| Works locally, fails in CI/prod | Environment problem | Focus on env differences, config, dependencies, timing |
-| Fix works but prediction was wrong | Symptom fix, not root cause | The real cause is still active — keep investigating |
+| 假设指向不同子系统 | 架构/设计问题，不是局部 bug | 呈现发现，建议 `/ce:brainstorm` |
+| 证据自相矛盾 | 对代码的心智模型错误 | 退一步，不带假设地重新阅读代码路径 |
+| 本地能跑，CI/生产失败 | 环境问题 | 关注环境差异、配置、依赖、时序 |
+| 修复有效但预测错了 | 症状修复，不是根本原因 | 真正的原因仍然活跃——继续调查 |
 
-Present the diagnosis to the user before proceeding.
-
----
-
-### Phase 3: Fix
-
-*Reminder: one change at a time. If you are changing multiple things, stop.*
-
-If the user chose Proof or brainstorm at the end of Phase 2, skip this phase — the skill's job was the diagnosis.
-
-**Workspace check:** Before editing files, check for uncommitted changes (`git status`). If the user has unstaged work in files that need modification, confirm before editing — do not overwrite in-progress changes.
-
-**Test-first:**
-1. Write a failing test that captures the bug (or use the existing failing test)
-2. Verify it fails for the right reason — the root cause, not unrelated setup
-3. Implement the minimal fix — address the root cause and nothing else
-4. Verify the test passes
-5. Run the broader test suite for regressions
-
-**3 failed fix attempts = smart escalation.** Diagnose using the same table from Phase 2. If fixes keep failing, the root cause identification was likely wrong. Return to Phase 2.
-
-**Conditional defense-in-depth** (trigger: grep for the root-cause pattern found it in other files):
-Check whether the same gap exists at those locations. Skip when the root cause is a one-off error.
-
-**Conditional post-mortem** (trigger: the bug was in production, OR the pattern appears in 3+ locations):
-How was this introduced? What allowed it to survive? If a systemic gap was found: "This pattern appears in N other files. Want to capture it with `/ce:compound`?"
+在继续之前向用户呈现诊断。
 
 ---
 
-### Phase 4: Close
+### 阶段 3：修复
 
-**Structured summary:**
+*提醒：一次只改一样东西。如果你在改多个东西，停下来。*
+
+如果用户在阶段 2 末尾选择了 Proof 或 brainstorm，跳过此阶段——skill 的工作是诊断。
+
+**工作区检查：** 在编辑文件之前，检查是否有未提交的变更（`git status`）。如果用户在需要修改的文件中有未暂存的工作，在编辑前确认——不要覆盖进行中的修改。
+
+**测试优先：**
+1. 编写一个捕获 bug 的失败测试（或使用现有的失败测试）
+2. 验证它因正确的原因失败——根本原因，而不是无关的设置
+3. 实施最小修复——只解决根本原因，其他什么都不做
+4. 验证测试通过
+5. 运行更广泛的测试套件以检查回归
+
+**3 次修复失败 = 智能升级。** 使用与阶段 2 相同的表格进行诊断。如果修复持续失败，根本原因识别很可能是错的。返回阶段 2。
+
+**条件性纵深防御**（触发条件：grep 发现根本原因模式也存在于其他文件中）：
+检查那些位置是否存在同样的缺口。当根本原因是偶发错误时跳过。
+
+**条件性事后分析**（触发条件：bug 在生产环境中，或该模式出现在 3+ 个位置）：
+这是怎么引入的？什么让它存活了下来？如果发现了系统性缺口："这个模式出现在另外 N 个文件中。想用 `/ce:compound` 记录它吗？"
+
+---
+
+### 阶段 4：收尾
+
+**结构化总结：**
 
 ```
-## Debug Summary
-**Problem**: [What was broken]
-**Root Cause**: [Full causal chain, with file:line references]
-**Recommended Tests**: [Tests to add/modify to prevent recurrence, with specific file and assertion guidance]
-**Fix**: [What was changed — or "diagnosis only" if Phase 3 was skipped]
-**Prevention**: [Test coverage added; defense-in-depth if applicable]
-**Confidence**: [High/Medium/Low]
+## 调试总结
+**问题**： [什么地方坏了]
+**根本原因**： [完整因果链，带 file:line 引用]
+**推荐测试**： [要添加/修改以防止复发的测试，带具体文件和断言指导]
+**修复**： [改了什么——如果跳过了阶段 3 则为"仅诊断"]
+**预防措施**： [添加的测试覆盖；如适用则包含纵深防御]
+**置信度**： [高/中/低]
 ```
 
-**Handoff options** (use platform question tool, or present numbered options and wait):
-1. Commit the fix (if Phase 3 ran)
-2. Document as a learning (`/ce:compound`)
-3. Post findings to the issue (if entry came from an issue tracker) — convey: confirmed root cause, verified reproduction steps, relevant code references, and suggested fix direction; keep it concise and useful for whoever picks up the issue next
-4. View in Proof (`/proof`) — for easy review and sharing with others
-5. Done
+**交接选项**（使用平台提问工具，或呈现编号选项并等待）：
+1. 提交修复（如果运行了阶段 3）
+2. 记录为学习 (`/ce:compound`)
+3. 将发现发布到 issue（如果入口来自问题追踪器）——传达：确认的根本原因、验证的复现步骤、相关代码引用、建议的修复方向；保持简洁，对接下来接手 issue 的人有用
+4. 在 Proof 中查看 (`/proof`) —— 便于审查和与他人分享
+5. 完成

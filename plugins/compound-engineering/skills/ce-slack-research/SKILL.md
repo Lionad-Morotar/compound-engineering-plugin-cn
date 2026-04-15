@@ -1,20 +1,20 @@
 ---
 name: ce-slack-research
-description: "Search Slack for interpreted organizational context -- decisions, constraints, and discussion arcs that shape the current task. Produces a research digest with cross-cutting analysis and research-value assessment, not raw message lists. Use when searching Slack for context during planning, brainstorming, or any task where organizational knowledge matters. Trigger phrases: 'search slack for', 'what did we discuss about', 'slack context for', 'organizational context about', 'what does the team think about', 'any slack discussions on'. Differs from slack:find-discussions which returns individual message results without synthesis."
+description: "在 Slack 中搜索被解读过的组织上下文 — 决策、约束条件和影响当前任务的讨论脉络。产出一份包含跨领域分析和研究价值评估的研究摘要，而非原始消息列表。在规划、头脑风暴或任何组织知识重要的任务中搜索 Slack 上下文时使用。触发短语：'search slack for'、'what did we discuss about'、'slack context for'、'organizational context about'、'what does the team think about'、'any slack discussions on'。与 slack:find-discussions 不同，后者返回单个消息结果而不进行综合。"
 ---
 
 # /ce-slack-research
 
-Search Slack for organizational context and receive an interpreted research digest.
+在 Slack 中搜索组织上下文，并收到一份经过解读的研究摘要。
 
-## Usage
+## 用法
 
 ```
 /ce-slack-research [topic or question]
 /ce-slack-research
 ```
 
-## Examples
+## 示例
 
 ```
 /ce-slack-research free trial
@@ -23,19 +23,19 @@ Search Slack for organizational context and receive an interpreted research dige
 /ce-slack-research onboarding flow after:2026-03-01
 ```
 
-The input can be a keyword, a natural language question, or include Slack search modifiers like channel hints (`in:#channel`) and date filters (`after:YYYY-MM-DD`). The agent extracts the topic and formulates searches from whatever form the input takes.
+输入可以是关键词、自然语言问题，或包含 Slack 搜索修饰符（如频道提示 `in:#channel` 和日期过滤 `after:YYYY-MM-DD`）。智能体从任何形式的输入中提取主题并构建搜索。
 
-## Execution
+## 执行
 
-If no argument is provided, ask what topic to research. Use the platform's blocking question tool (`AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini). If no question tool is available, ask in plain text and wait for a reply.
+如果未提供参数，询问要研究什么主题。使用平台的阻塞式提问工具（Claude Code 中的 `AskUserQuestion`、Codex 中的 `request_user_input`、Gemini 中的 `ask_user`）。如果没有提问工具可用，以纯文本形式提问并等待回复。
 
-Dispatch `compound-engineering:research:slack-researcher` with the user's topic as the task prompt. Omit the `mode` parameter so the user's configured permission settings apply.
+分派 `compound-engineering:research:slack-researcher`，将用户的主题作为任务提示词。省略 `mode` 参数，以使用用户配置的权限设置。
 
-The agent handles everything from here -- Slack MCP discovery, search execution, thread reads, and synthesis. It returns a digest with:
+智能体从这里接管一切 — Slack MCP 发现、搜索执行、线程阅读和综合。它返回的摘要包含：
 
-- **Workspace identifier** so the user can verify the correct Slack instance was searched
-- **Research-value assessment** (high / moderate / low / none) with justification
-- **Findings organized by topic** with source channels and dates
-- **Cross-cutting analysis** surfacing patterns across findings
+- **Workspace identifier**，以便用户验证搜索的是正确的 Slack 实例
+- **研究价值评估**（high / moderate / low / none）及理由
+- **按主题组织的发现**，包含来源频道和日期
+- **跨领域分析**，揭示发现之间的模式
 
-If the agent reports that Slack is unavailable (MCP not connected or auth expired), relay the message to the user. Do not attempt alternative research methods.
+如果智能体报告 Slack 不可用（MCP 未连接或授权已过期），将消息转达给用户。不要尝试替代研究方法。

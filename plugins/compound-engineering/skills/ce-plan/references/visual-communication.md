@@ -1,31 +1,31 @@
-# Visual Communication in Plan Documents
+# 计划文档中的视觉传达
 
-Section 3.4 covers diagrams about the *solution being planned* (pseudo-code, mermaid sequences, state diagrams). The existing Section 4.3 mermaid rule encourages those solution-design diagrams within Technical Design and per-unit fields. This guidance covers a different concern: visual aids that help readers *navigate and comprehend the plan document itself* -- dependency graphs, interaction diagrams, and comparison tables that make plan structure scannable.
+第 3.4 节涵盖关于*被规划方案*的图表（伪代码、mermaid 序列图、状态图）。现有的第 4.3 节 mermaid 规则鼓励在技术设计和每个单元的字段中使用这些解决方案设计图。本指南涵盖一个不同的关注点：帮助读者*导航和理解计划文档本身*的视觉辅助 — 依赖图、交互图和对比表，使计划结构可扫描。
 
-Visual aids are conditional on content patterns, not on plan depth classification -- a Lightweight plan about a complex multi-unit workflow may warrant a dependency graph; a Deep plan about a straightforward feature may not.
+视觉辅助取决于内容模式，而非计划深度分类 — 一个关于复杂多单元工作流的轻量级计划可能需要依赖图；一个关于简单功能的深度计划则可能不需要。
 
-**When to include:**
+**何时包含：**
 
-| Plan describes... | Visual aid | Placement |
+| 计划描述... | 视觉辅助 | 放置位置 |
 |---|---|---|
-| 4+ implementation units with non-linear dependencies (parallelism, diamonds, fan-in/fan-out) | Mermaid dependency graph | Before or after the Implementation Units heading |
-| System-Wide Impact naming 3+ interacting surfaces or cross-layer effects | Mermaid interaction or component diagram | Within the System-Wide Impact section |
-| Problem/Overview involving 3+ behavioral modes, states, or variants | Markdown comparison table | Within Overview or Problem Frame |
-| Key Technical Decisions with 3+ interacting decisions, or Alternative Approaches with 3+ alternatives | Markdown comparison table | Within the relevant section |
+| 4 个以上具有非线性依赖（并行、菱形、扇入/扇出）的实现单元 | Mermaid 依赖图 | 实现单元标题之前或之后 |
+| 系统范围影响中命名了 3 个以上交互面或跨层效应 | Mermaid 交互图或组件图 | 系统范围影响章节内 |
+| 问题/概述涉及 3 种以上行为模式、状态或变体 | Markdown 对比表 | 概述或问题框架内 |
+| 关键技术决策包含 3 个以上交互决策，或备选方案包含 3 个以上替代项 | Markdown 对比表 | 相关章节内 |
 
-**When to skip:**
-- The plan has 3 or fewer units in a straight dependency chain -- the Dependencies field on each unit is sufficient
-- Prose already communicates the relationships clearly
-- The visual would duplicate what the High-Level Technical Design section already shows
-- The visual describes code-level detail (specific method names, SQL columns, API field lists)
+**何时跳过：**
+- 计划只有 3 个或更少单元呈直线依赖链 — 每个单元的 Dependencies 字段已足够
+- 散文已经清楚地传达了关系
+- 视觉图会与高级技术设计章节中已有的内容重复
+- 视觉图描述代码级细节（特定方法名、SQL 列、API 字段列表）
 
-**Format selection:**
-- **Mermaid** (default) for dependency graphs and interaction diagrams -- 5-15 nodes, no in-box annotations, standard flowchart shapes. Use `TB` (top-to-bottom) direction so diagrams stay narrow in both rendered and source form. Source should be readable as fallback in diff views and terminals.
-- **ASCII/box-drawing diagrams** for annotated flows that need rich in-box content -- file path layouts, decision logic branches, multi-column spatial arrangements. More expressive than mermaid when the diagram's value comes from annotations within nodes. Follow 80-column max for code blocks, use vertical stacking.
-- **Markdown tables** for mode/variant comparisons and decision/approach comparisons.
-- Keep diagrams proportionate to the plan. A 6-unit linear chain gets a simple 6-node graph. A complex dependency graph with fan-out and fan-in may need 10-15 nodes -- that is fine if every node earns its place.
-- Place inline at the point of relevance, not in a separate section.
-- Plan-structure level only -- unit dependencies, component interactions, mode comparisons, impact surfaces. Not implementation architecture, data schemas, or code structure (those belong in Section 3.4).
-- Prose is authoritative: when a visual aid and its surrounding prose disagree, the prose governs.
+**格式选择：**
+- **Mermaid**（默认）用于依赖图和交互图 — 5-15 个节点，无框内注释，使用标准流程图形状。使用 `TB`（自上而下）方向，使图表在渲染形式和源代码形式下都保持窄长。源代码应能在 diff 视图和终端中作为可读的回退。
+- **ASCII/框线图**用于需要丰富框内内容的注释流程 — 文件路径布局、决策逻辑分支、多列空间排列。当图表的价值来自节点内的注释时，比 mermaid 更具表现力。代码块遵循 80 列最大宽度，使用垂直堆叠。
+- **Markdown 表格**用于模式/变体对比和决策/方案对比。
+- 让图表与计划成比例。一个 6 单元的线性链只需要一个简单的 6 节点图。一个具有扇出和扇入的复杂依赖图可能需要 10-15 个节点 — 如果每个节点都有其价值，这是可以接受的。
+- 内联放置在相关点，而不是单独一节。
+- 仅用于计划结构层面 — 单元依赖、组件交互、模式对比、影响面。不用于实现架构、数据模式或代码结构（这些属于第 3.4 节）。
+- 散文是权威的：当视觉辅助与其周围的散文不一致时，以散文为准。
 
-After generating a visual aid, verify it accurately represents the plan sections it illustrates -- correct dependency edges, no missing surfaces, no merged units.
+生成视觉辅助后，验证它准确地代表了所说明的计划章节 — 正确的依赖边、无遗漏的面、无合并的单元。

@@ -3,83 +3,83 @@ date: 2026-03-14
 topic: ce-plan-rewrite
 ---
 
-# Rewrite `ce:plan` to Separate Planning from Implementation
+# 重写 `ce:plan`：将规划与实现分离
 
-## Problem Frame
+## 问题框架
 
-`ce:plan` sits between `ce:brainstorm` and `ce:work`, but the current skill mixes issue authoring, technical planning, and pseudo-implementation. That makes plans brittle and pushes the planning phase to predict details that are often only discoverable during implementation. PR #246 intensifies this by asking plans to include complete code, exact commands, and micro-step TDD and commit choreography. The rewrite should keep planning strong enough for a capable agent or engineer to execute, while moving code-writing, test-running, and execution-time learning back into `ce:work`.
+`ce:plan` 位于 `ce:brainstorm` 和 `ce:work` 之间，但当前的 skill 混合了问题编写、技术规划和伪实现。这使得计划非常脆弱，并将规划阶段推向了只有在实现过程中才能发现的细节预测。PR #246 加剧了这一问题，它要求计划包含完整的代码、精确的命令以及微步骤的 TDD 和提交编排。重写应使计划足够强大，以便有能力的智能体或工程师执行，同时将代码编写、测试运行和执行时学习移回 `ce:work`。
 
-## Requirements
+## 需求
 
-- R1. `ce:plan` must accept either a raw feature description or a requirements document produced by `ce:brainstorm` as primary input.
-- R2. `ce:plan` must preserve compound-engineering's planning strengths: repo pattern scan, institutional learnings, conditional external research, and requirements-gap checks when warranted.
-- R3. `ce:plan` must produce a durable implementation plan focused on decisions, sequencing, file paths, dependencies, risks, and test scenarios, not implementation code.
-- R4. `ce:plan` must not instruct the planner to run tests, generate exact implementation snippets, or learn from execution-time results. Those belong to `ce:work`.
-- R5. Plan tasks and subtasks must be right-sized for implementation handoff, but sized as logical units or atomic commits rather than 2-5 minute copy-paste steps.
-- R6. Plans must remain shareable and portable as documents or issues without tool-specific executor litter such as TodoWrite instructions, `/ce:work` choreography, or git command recipes in the artifact itself.
-- R7. `ce:plan` must carry forward product decisions, scope boundaries, success criteria, and deferred questions from `ce:brainstorm` without re-inventing them.
-- R8. `ce:plan` must explicitly distinguish what gets resolved during planning from what is intentionally deferred to implementation-time discovery.
-- R9. `ce:plan` must hand off cleanly to `ce:work`, giving enough information for task creation without pre-writing code.
-- R10. If detail levels remain, they must change depth of analysis and documentation, not the planning philosophy. A small plan can be terse while still staying decision-first.
-- R11. If an upstream requirements document contains unresolved `Resolve Before Planning` items, `ce:plan` must classify whether they are true product blockers or misfiled technical questions before proceeding.
-- R12. `ce:plan` must not plan past unresolved product decisions that would change behavior, scope, or success criteria, but it may absorb technical or research questions by reclassifying them into planning-owned investigation.
-- R13. When true blockers remain, `ce:plan` must pause helpfully: surface the blockers, allow the user to convert them into explicit assumptions or decisions, or route them back to `ce:brainstorm`.
+- R1. `ce:plan` 必须接受原始功能描述或 `ce:brainstorm` 生成的需求文档作为主要输入。
+- R2. `ce:plan` 必须保留 compound-engineering 的规划优势：仓库模式扫描、机构知识学习、条件性外部研究，以及在需要时进行需求差距检查。
+- R3. `ce:plan` 必须生成一份持久的实施计划，聚焦于决策、顺序、文件路径、依赖关系、风险和测试场景，而不是实现代码。
+- R4. `ce:plan` 不得指示规划者运行测试、生成精确的实现片段或从执行时结果中学习。这些属于 `ce:work`。
+- R5. 计划任务和子任务的粒度必须适合实现交接，但应以逻辑单元或原子提交为单位，而不是 2-5 分钟的复制粘贴步骤。
+- R6. 计划必须保持可共享和可移植，作为文档或 issue，而不包含工具特定的执行器痕迹，如 TodoWrite 指令、`/ce:work` 编排或 git 命令配方。
+- R7. `ce:plan` 必须继承 `ce:brainstorm` 的产品决策、范围边界、成功标准和延期问题，而不重新发明它们。
+- R8. `ce:plan` 必须明确区分在规划期间解决的内容与有意推迟到实现时发现的内容。
+- R9. `ce:plan` 必须干净地交接给 `ce:work`，提供足够的信息用于任务创建，而不预先编写代码。
+- R10. 如果存在细节级别，它们必须改变分析和文档的深度，而不是规划哲学。小型计划可以简洁，同时仍然保持决策优先。
+- R11. 如果上游需求文档包含未解决的 `Resolve Before Planning` 项目，`ce:plan` 必须在继续之前将它们分类为真正的产品阻塞项或误分类的技术问题。
+- R12. `ce:plan` 不得越过未解决的产品决策进行规划，这些决策会改变行为、范围或成功标准，但它可以通过将技术或研究问题重新分类为规划拥有的调查来吸收它们。
+- R13. 当真正的阻塞项仍然存在时，`ce:plan` 必须友好地暂停：揭示阻塞项，允许用户将它们转化为明确的假设或决策，或将它们路由回 `ce:brainstorm`。
 
-## Success Criteria
+## 成功标准
 
-- A fresh implementer can start work from the plan without needing clarifying questions, but the plan does not contain implementation code.
-- `ce:work` can derive actionable tasks from the plan without relying on micro-step commands or embedded git/test instructions.
-- Plans stay accurate longer as repo context changes because they capture decisions and boundaries rather than speculative code.
-- A requirements document from `ce:brainstorm` flows into planning without losing decisions, scope boundaries, or success criteria.
-- Plans do not proceed past unresolved product blockers unless the user explicitly converts them into assumptions or decisions.
-- For the same feature, the rewritten `ce:plan` produces output that is materially shorter and less brittle than the current skill or PR #246's proposed format while remaining execution-ready.
+- 新的实施者可以从计划开始工作，无需澄清问题，但计划中不包含实现代码。
+- `ce:work` 可以从计划中推导出可执行的任务，而无需依赖微步骤命令或嵌入的 git/测试指令。
+- 随着仓库上下文的变化，计划保持更长时间的准确性，因为它们捕捉的是决策和边界，而不是投机性代码。
+- `ce:brainstorm` 的需求文档可以无缝流入规划，而不会丢失决策、范围边界或成功标准。
+- 除非用户明确将未解决的产品阻塞项转化为假设或决策，否则计划不会越过它们继续推进。
+- 对于同一功能，重写后的 `ce:plan` 生成的输出在实质上比当前 skill 或 PR #246 提出的格式更短、更不脆弱，同时仍然具备执行就绪性。
 
-## Scope Boundaries
+## 范围边界
 
-- Do not redesign `ce:brainstorm`'s product-definition role.
-- Do not remove decomposition, file paths, verification, or risk analysis from `ce:plan`.
-- Do not move planning into a vague, under-specified artifact that leaves execution to guess.
-- Do not change `ce:work` in this phase beyond possible follow-up clarification of what plan structure it should prefer.
-- Do not require heavyweight PRD ceremony for small or straightforward work.
+- 不要重新设计 `ce:brainstorm` 的产品定义角色。
+- 不要从 `ce:plan` 中移除分解、文件路径、验证或风险分析。
+- 不要将规划移入一个模糊的、规范不足的成果物，让执行去猜测。
+- 在此阶段不要更改 `ce:work`，除非可能需要后续澄清它应该偏好哪种计划结构。
+- 不要为小型或简单的工作要求繁重的 PRD 仪式。
 
-## Key Decisions
+## 关键决策
 
-- Use a hybrid model: keep compound-engineering's research and handoff strengths, but adopt iterative-engineering's "decisions, not code" boundary.
-- Planning stops before execution: no running tests, no fail/pass learning, no exact implementation snippets, and no commit shell commands in the plan.
-- Use logical tasks and subtasks sized around atomic changes or commit units rather than 2-5 minute micro-steps.
-- Keep explicit verification and test scenarios, but express them as expected coverage and validation outcomes rather than commands with predicted output.
-- Preserve `ce:brainstorm` as the preferred upstream input when available, with clear handling for deferred technical questions.
-- Treat `Resolve Before Planning` as a classification gate: planning first distinguishes true product blockers from technical questions, then investigates only the latter.
+- 使用混合模型：保留 compound-engineering 的研究和交接优势，但采用 iterative-engineering 的"决策，而非代码"边界。
+- 规划在执行之前停止：计划中不运行测试、不进行失败/成功学习、不包含精确的实现片段，也不包含提交 shell 命令。
+- 使用围绕原子变更或提交单元大小的逻辑任务和子任务，而不是 2-5 分钟的微步骤。
+- 保留明确的验证和测试场景，但将它们表达为预期覆盖范围和验证结果，而不是带有预测输出的命令。
+- 保留 `ce:brainstorm` 作为首选的上游输入，并明确处理延期的技术问题。
+- 将 `Resolve Before Planning` 视为分类门：规划首先区分真正的产品阻塞项和技术问题，然后只调查后者。
 
-## High-Level Direction
+## 高层方向
 
-- Phase 0: Resume existing plan work when relevant, detect brainstorm input, and assess scope.
-- Phase 1: Gather context through repo research, institutional learnings, and conditional external research.
-- Phase 2: Resolve planning-time technical questions and capture implementation-time unknowns separately.
-- Phase 3: Structure the plan around components, dependencies, files, test targets, risks, and verification.
-- Phase 4: Write a right-sized plan artifact whose depth varies by scope, but whose boundary stays planning-only.
-- Phase 5: Review and hand off to refinement, deeper research, issue sharing, or `ce:work`.
+- Phase 0：在相关时恢复现有计划工作，检测 brainstorm 输入，并评估范围。
+- Phase 1：通过仓库研究、机构知识和条件性外部研究收集上下文。
+- Phase 2：解决规划时技术问题，并单独捕捉实现时的未知因素。
+- Phase 3：围绕组件、依赖关系、文件、测试目标、风险和验证构建计划。
+- Phase 4：编写一个大小合适的计划成果物，其深度因范围而异，但边界始终保持仅规划。
+- Phase 5：审查并交接给细化、更深入的研究、issue 共享或 `ce:work`。
 
-## Alternatives Considered
+## 备选方案
 
-- Keep the current `ce:plan` and only reject PR #246.
-  Rejected because the underlying issue remains: the current skill already drifts toward issue-template output plus pseudo-implementation.
-- Adopt Superpowers `writing-plans` nearly wholesale.
-  Rejected because it is intentionally execution-script-oriented and collapses planning into detailed code-writing and command choreography.
-- Adopt iterative-engineering `tech-planning` wholesale.
-  Rejected because it would lose useful compound-engineering behaviors such as brainstorm-origin integration, institutional learnings, and richer post-plan handoff options.
+- 保留当前的 `ce:plan` 并只拒绝 PR #246。
+  被拒绝，因为根本问题仍然存在：当前 skill 已经倾向于 issue 模板输出加伪实现。
+- 几乎完全采用 Superpowers 的 `writing-plans`。
+  被拒绝，因为它故意以执行脚本为导向，将规划 collapse 为详细的代码编写和命令编排。
+- 完全采用 iterative-engineering 的 `tech-planning`。
+  被拒绝，因为它会失去有用的 compound-engineering 行为，如 brainstorm 来源集成、机构知识和更丰富的计划后交接选项。
 
-## Dependencies / Assumptions
+## 依赖 / 假设
 
-- `ce:work` can continue creating its own actionable task list from a decision-first plan.
-- If `ce:work` later benefits from an explicit section such as `## Implementation Units` or `## Work Breakdown`, that should be a separate follow-up designed around execution needs rather than micro-step code generation.
+- `ce:work` 可以继续从决策优先的计划中创建自己的可执行任务列表。
+- 如果 `ce:work` 以后受益于诸如 `## Implementation Units` 或 `## Work Breakdown` 之类的明确章节，那应该是一个围绕执行需求设计的单独跟进，而不是微步骤代码生成。
 
-## Resolved During Planning
+## 规划中已解决
 
-- [Affects R10][Technical] Replaced `MINIMAL` / `MORE` / `A LOT` with `Lightweight` / `Standard` / `Deep` to align `ce:plan` with `ce:brainstorm`'s scope model.
-- [Affects R9][Technical] Updated `ce:work` to explicitly consume decision-first plan sections such as `Implementation Units`, `Requirements Trace`, `Files`, `Test Scenarios`, and `Verification`.
-- [Affects R2][Needs research] Kept SpecFlow as a conditional planning aid: use it for `Standard` or `Deep` plans when flow completeness is unclear rather than making it mandatory for every plan.
+- [影响 R10][技术] 将 `MINIMAL` / `MORE` / `A LOT` 替换为 `Lightweight` / `Standard` / `Deep`，以使 `ce:plan` 与 `ce:brainstorm` 的范围模型对齐。
+- [影响 R9][技术] 更新 `ce:work` 以明确消费决策优先计划章节，如 `Implementation Units`、`Requirements Trace`、`Files`、`Test Scenarios` 和 `Verification`。
+- [影响 R2][需要研究] 将 SpecFlow 保留为条件性规划辅助工具：在 `Standard` 或 `Deep` 计划中使用它，当流程完整性不明确时，而不是对每项计划都强制使用。
 
-## Next Steps
+## 下一步
 
--> Review, refine, and commit the `ce:plan` and `ce:work` rewrite
+-> 审查、细化并提交 `ce:plan` 和 `ce:work` 的重写

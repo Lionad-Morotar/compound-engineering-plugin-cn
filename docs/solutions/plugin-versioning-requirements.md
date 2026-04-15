@@ -1,5 +1,5 @@
 ---
-title: Plugin Versioning and Documentation Requirements
+title: 插件版本控制与文档要求
 category: workflow
 tags: [versioning, changelog, readme, plugin, documentation]
 created: 2025-11-24
@@ -8,79 +8,79 @@ severity: process
 component: plugin-development
 ---
 
-# Plugin Versioning and Documentation Requirements
+# 插件版本控制与文档要求
 
-## Problem
+## 问题
 
-When making changes to the compound-engineering plugin, documentation can get out of sync with the actual components (agents, commands, skills). This leads to confusion about what's included in each version and makes it difficult to track changes over time.
+在对 compound-engineering 插件进行更改时，文档可能会与实际组件（agent、command、skill）不同步。这会导致对每个版本包含的内容产生困惑，并使得随时间跟踪变更变得困难。
 
-This document applies to release-owned plugin metadata and changelog surfaces for the `compound-engineering` plugin, not ordinary feature work.
+本文档适用于 `compound-engineering` 插件的发布所拥有的元数据和变更日志表面，而非普通的特性工作。
 
-The broader repo-level release model now lives in:
+更广泛的仓库级别发布模型现位于：
 
 - `docs/solutions/workflow/manual-release-please-github-releases.md`
 
-That doc covers the standing release PR, component ownership across `cli`, `compound-engineering`, `coding-tutor`, and `marketplace`, and the GitHub Releases model for published release notes. This document stays narrower: it is the plugin-scoped reminder for contributors changing `plugins/compound-engineering/**`.
+该文档涵盖了常驻发布 PR、跨 `cli`、`compound-engineering`、`coding-tutor` 和 `marketplace` 的组件所有权，以及已发布 release note 的 GitHub Releases 模型。本文档保持更窄的范围：它是为更改 `plugins/compound-engineering/**` 的贡献者提供的插件范围提醒。
 
-## Solution
+## 解决方案
 
-**Routine PRs should not cut plugin releases.**
+**常规 PR 不应切割插件发布。**
 
-Embedded plugin versions are release-owned metadata. Release automation prepares the next versions and changelog entries after deciding which merged changes ship together. Because multiple PRs may merge before release, contributors should not guess release versions inside individual PRs.
+嵌入式插件版本是发布所拥有的元数据。发布自动化在决定哪些已合并的变更一起发布后，准备下一个版本和变更日志条目。由于多个 PR 可能在发布前合并，贡献者不应在单个 PR 中猜测发布版本。
 
-Contributors should:
+贡献者应：
 
-1. **Avoid release bookkeeping in normal PRs**
-   - Do not manually bump `plugins/compound-engineering/.claude-plugin/plugin.json`
-   - Do not manually bump the `compound-engineering` entry in `.claude-plugin/marketplace.json`
-   - Do not cut release sections in the root `CHANGELOG.md`
+1. **避免在正常 PR 中进行发布簿记**
+   - 不要手动提升 `plugins/compound-engineering/.claude-plugin/plugin.json` 的版本
+   - 不要手动提升 `.claude-plugin/marketplace.json` 中 `compound-engineering` 条目的版本
+   - 不要在根目录 `CHANGELOG.md` 中切割发布章节
 
-2. **Keep substantive docs accurate**
-   - Verify component counts match actual files
-   - Verify agent/command/skill tables are accurate
-   - Update descriptions if functionality changed
-   - Run `bun run release:validate` when plugin inventories or release-owned descriptions may have changed
+2. **保持实质性文档的准确性**
+   - 验证组件数量与实际文件匹配
+   - 验证 agent/command/skill 表格的准确性
+   - 如果功能发生变化，更新描述
+   - 当插件清单或发布所拥有的描述可能发生变化时，运行 `bun run release:validate`
 
-## Checklist for Plugin Changes
+## 插件变更检查清单
 
 ```markdown
-Before committing changes to compound-engineering plugin:
+在提交对 compound-engineering 插件的更改之前：
 
-- [ ] No manual version bump in `plugins/compound-engineering/.claude-plugin/plugin.json`
-- [ ] No manual version bump in the `compound-engineering` entry inside `.claude-plugin/marketplace.json`
-- [ ] No manual release section added to `CHANGELOG.md`
-- [ ] README.md component counts verified
-- [ ] README.md tables updated (if adding/removing/renaming)
-- [ ] plugin.json description updated (if component counts changed)
-- [ ] `bun run release:validate` passes
+- [ ] 未在 `plugins/compound-engineering/.claude-plugin/plugin.json` 中手动提升版本
+- [ ] 未在 `.claude-plugin/marketplace.json` 中的 `compound-engineering` 条目内手动提升版本
+- [ ] 未在 `CHANGELOG.md` 中手动添加发布章节
+- [ ] 已验证 README.md 的组件数量
+- [ ] 已更新 README.md 表格（如果添加/移除/重命名）
+- [ ] 如果组件数量发生变化，已更新 plugin.json 描述
+- [ ] `bun run release:validate` 通过
 ```
 
-## File Locations
+## 文件位置
 
-- Plugin version is release-owned: `plugins/compound-engineering/.claude-plugin/plugin.json`
-- Marketplace entry is release-owned: `.claude-plugin/marketplace.json`
-- Release notes are release-owned: GitHub release PRs and GitHub Releases
-- Readme: `plugins/compound-engineering/README.md`
+- 插件版本由发布拥有：`plugins/compound-engineering/.claude-plugin/plugin.json`
+- 市场条目由发布拥有：`.claude-plugin/marketplace.json`
+- 发布说明由发布拥有：GitHub release PR 和 GitHub Releases
+- 自述文件：`plugins/compound-engineering/README.md`
 
-## Example Workflow
+## 示例工作流
 
-When adding a new agent:
+添加新 agent 时：
 
-1. Create the agent file in `plugins/compound-engineering/agents/[category]/`
-2. Update `plugins/compound-engineering/README.md`
-3. Leave plugin version selection and canonical release-note generation to release automation
-4. Run `bun run release:validate`
+1. 在 `plugins/compound-engineering/agents/[category]/` 中创建 agent 文件
+2. 更新 `plugins/compound-engineering/README.md`
+3. 将插件版本选择和规范 release note 生成留给发布自动化
+4. 运行 `bun run release:validate`
 
-## Prevention
+## 预防措施
 
-This documentation serves as a reminder. When maintainers or agents work on this plugin, they should:
+本文档作为一个提醒。当维护者或智能体处理此插件时，他们应该：
 
-1. Check this doc before committing changes
-2. Follow the checklist above
-3. Do not guess release versions in feature PRs
-4. Refer to the repo-level release learning when the question is about batching, release PR behavior, or multi-component ownership rather than plugin-only bookkeeping
+1. 在提交更改之前查看本文档
+2. 遵循上述检查清单
+3. 不要在特性 PR 中猜测发布版本
+4. 当问题涉及批次处理、发布 PR 行为或多组件所有权而非仅插件簿记时，参考仓库级别的发布学习文档
 
-## Related Files
+## 相关文件
 
 - `plugins/compound-engineering/.claude-plugin/plugin.json`
 - `plugins/compound-engineering/README.md`

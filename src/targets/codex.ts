@@ -50,7 +50,7 @@ export async function writeCodexBundle(outputRoot: string, bundle: CodexBundle):
   if (merged !== null) {
     const backupPath = await backupFile(configPath)
     if (backupPath) {
-      console.log(`Backed up existing config to ${backupPath}`)
+      console.log(`已将现有配置备份到 ${backupPath}`)
     }
     await writeTextSecure(configPath, merged)
   }
@@ -110,7 +110,7 @@ async function readFileSafe(filePath: string): Promise<string> {
 }
 
 export function mergeCodexConfig(existingContent: string, mcpToml: string | null): string | null {
-  // Strip current and previous managed blocks
+  // 移除当前和之前托管的块
   let stripped = existingContent
   for (const [start, end] of [[MANAGED_START_MARKER, MANAGED_END_MARKER], [PREV_START_MARKER, PREV_END_MARKER]]) {
     stripped = stripped.replace(
@@ -120,7 +120,7 @@ export function mergeCodexConfig(existingContent: string, mcpToml: string | null
   }
   stripped = stripped.trimEnd()
 
-  // Strip from legacy markers to end of content (old formats wrote everything after the marker)
+  // 从旧版标记开始到内容末尾进行移除（旧格式在标记后写入所有内容）
   let cleaned = stripped
   for (const marker of [LEGACY_MARKER, UNMARKED_LEGACY_MARKER]) {
     const idx = cleaned.indexOf(marker)
@@ -129,7 +129,7 @@ export function mergeCodexConfig(existingContent: string, mcpToml: string | null
     }
   }
 
-  // No MCP servers to write — return cleaned content, or null only if there was never a file
+  // 没有要写入的 MCP 服务器 —— 返回清理后的内容，如果原本就没有文件则返回 null
   if (!mcpToml) {
     if (!existingContent) return null
     return cleaned

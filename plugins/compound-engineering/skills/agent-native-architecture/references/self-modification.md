@@ -1,54 +1,54 @@
 <overview>
-Self-modification is the advanced tier of agent native engineering: agents that can evolve their own code, prompts, and behavior. Not required for every app, but a big part of the future.
+自我修改是智能体原生工程的高级阶段：能够自主进化自身代码、提示词和行为的智能体。并非每个应用都需要，但它是未来的重要组成部分。
 
-This is the logical extension of "whatever the developer can do, the agent can do."
+这是"开发者能做什么，智能体就能做什么"的逻辑延伸。
 </overview>
 
 <why_self_modification>
-## Why Self-Modification?
+## 为什么需要自我修改？
 
-Traditional software is static—it does what you wrote, nothing more. Self-modifying agents can:
+传统软件是静态的——它只做你写好的事，不会更多。自我修改的智能体可以：
 
-- **Fix their own bugs** - See an error, patch the code, restart
-- **Add new capabilities** - User asks for something new, agent implements it
-- **Evolve behavior** - Learn from feedback and adjust prompts
-- **Deploy themselves** - Push code, trigger builds, restart
+- **修复自己的 bug** - 发现错误，修补代码，重启
+- **添加新能力** - 用户提出新需求，智能体实现它
+- **进化行为** - 从反馈中学习并调整提示词
+- **自主部署** - 推送代码、触发构建、重启服务
 
-The agent becomes a living system that improves over time, not frozen code.
+智能体成为一个随时间改进的活的系统，而不是冻结的代码。
 </why_self_modification>
 
 <capabilities>
-## What Self-Modification Enables
+## 自我修改能实现什么
 
-**Code modification:**
-- Read and understand source files
-- Write fixes and new features
-- Commit and push to version control
-- Trigger builds and verify they pass
+**代码修改：**
+- 读取并理解源文件
+- 编写修复和新特性
+- 提交并推送到版本控制
+- 触发构建并验证通过
 
-**Prompt evolution:**
-- Edit the system prompt based on feedback
-- Add new features as prompt sections
-- Refine judgment criteria that aren't working
+**提示词进化：**
+- 根据反馈编辑系统提示词
+- 将新特性添加为提示词段落
+- 优化效果不佳的判断标准
 
-**Infrastructure control:**
-- Pull latest code from upstream
-- Merge from other branches/instances
-- Restart after changes
-- Roll back if something breaks
+**基础设施控制：**
+- 从上游拉取最新代码
+- 从其他分支/实例合并
+- 变更后重启
+- 出问题后回滚
 
-**Site/output generation:**
-- Generate and maintain websites
-- Create documentation
-- Build dashboards from data
+**站点/输出生成：**
+- 生成并维护网站
+- 创建文档
+- 从数据构建仪表盘
 </capabilities>
 
 <guardrails>
-## Required Guardrails
+## 必需的护栏
 
-Self-modification is powerful. It needs safety mechanisms.
+自我修改很强大。它需要安全机制。
 
-**Approval gates for code changes:**
+**代码变更的审批门：**
 ```typescript
 tool("write_file", async ({ path, content }) => {
   if (isCodeFile(path)) {
@@ -63,37 +63,37 @@ tool("write_file", async ({ path, content }) => {
 });
 ```
 
-**Auto-commit before changes:**
+**变更前自动提交：**
 ```typescript
 tool("self_deploy", async () => {
-  // Save current state first
-  runGit("stash");  // or commit uncommitted changes
+  // 先保存当前状态
+  runGit("stash");  // 或提交未提交的变更
 
-  // Then pull/merge
+  // 然后拉取/合并
   runGit("fetch origin");
   runGit("merge origin/main --no-edit");
 
-  // Build and verify
+  // 构建并验证
   runCommand("npm run build");
 
-  // Only then restart
+  // 通过后再重启
   scheduleRestart();
 });
 ```
 
-**Build verification:**
+**构建验证：**
 ```typescript
-// Don't restart unless build passes
+// 构建不通过就不重启
 try {
   runCommand("npm run build", { timeout: 120000 });
 } catch (error) {
-  // Rollback the merge
+  // 回滚合并
   runGit("merge --abort");
   return { text: "Build failed, aborting deploy", isError: true };
 }
 ```
 
-**Health checks after restart:**
+**重启后的健康检查：**
 ```typescript
 tool("health_check", async () => {
   const uptime = process.uptime();
@@ -113,15 +113,15 @@ tool("health_check", async () => {
 </guardrails>
 
 <git_architecture>
-## Git-Based Self-Modification
+## 基于 Git 的自我修改
 
-Use git as the foundation for self-modification. It provides:
-- Version history (rollback capability)
-- Branching (experiment safely)
-- Merge (sync with other instances)
-- Push/pull (deploy and collaborate)
+使用 git 作为自我修改的基础。它提供了：
+- 版本历史（回滚能力）
+- 分支（安全实验）
+- 合并（与其他实例同步）
+- 推送/拉取（部署与协作）
 
-**Essential git tools:**
+**必备的 git 工具：**
 ```typescript
 tool("status", "Show git status", {}, ...);
 tool("diff", "Show file changes", { path: z.string().optional() }, ...);
@@ -132,35 +132,35 @@ tool("pull", "Pull from GitHub", { source: z.enum(["main", "instance"]) }, ...);
 tool("rollback", "Revert recent commits", { commits: z.number() }, ...);
 ```
 
-**Multi-instance architecture:**
+**多实例架构：**
 ```
-main                      # Shared code
-├── instance/bot-a       # Instance A's branch
-├── instance/bot-b       # Instance B's branch
-└── instance/bot-c       # Instance C's branch
+main                      # 共享代码
+├── instance/bot-a       # 实例 A 的分支
+├── instance/bot-b       # 实例 B 的分支
+└── instance/bot-c       # 实例 C 的分支
 ```
 
-Each instance can:
-- Pull updates from main
-- Push improvements back to main (via PR)
-- Sync features from other instances
-- Maintain instance-specific config
+每个实例可以：
+- 从 main 拉取更新
+- 通过 PR 将改进推回 main
+- 从其他实例同步特性
+- 维护实例特定的配置
 </git_architecture>
 
 <prompt_evolution>
-## Self-Modifying Prompts
+## 自我修改的提示词
 
-The system prompt is a file the agent can read and write.
+系统提示词是智能体可以读取和写入的文件。
 
 ```typescript
-// Agent can read its own prompt
+// 智能体可以读取自己的提示词
 tool("read_file", ...);  // Can read src/prompts/system.md
 
-// Agent can propose changes
+// 智能体可以提议变更
 tool("write_file", ...);  // Can write to src/prompts/system.md (with approval)
 ```
 
-**System prompt as living document:**
+**作为活文档的系统提示词：**
 ```markdown
 ## Feedback Processing
 
@@ -173,33 +173,33 @@ When someone shares feedback:
      learned this from Dan's feedback on 2024-12-07 -->
 ```
 
-The agent can:
-- Add notes to itself
-- Refine judgment criteria
-- Add new feature sections
-- Document edge cases it learned
+智能体可以：
+- 给自己添加备注
+- 优化判断标准
+- 添加新特性段落
+- 记录学到的边界情况
 </prompt_evolution>
 
 <when_to_use>
-## When to Implement Self-Modification
+## 何时实现自我修改
 
-**Good candidates:**
-- Long-running autonomous agents
-- Agents that need to adapt to feedback
-- Systems where behavior evolution is valuable
-- Internal tools where rapid iteration matters
+**合适的场景：**
+- 长期运行的自主智能体
+- 需要根据反馈自适应的智能体
+- 行为进化有价值的系统
+- 快速迭代重要的内部工具
 
-**Not necessary for:**
-- Simple single-task agents
-- Highly regulated environments
-- Systems where behavior must be auditable
-- One-off or short-lived agents
+**不必要的场景：**
+- 简单的单任务智能体
+- 高度受监管的环境
+- 行为必须可审计的系统
+- 一次性或短生命周期的智能体
 
-Start with a non-self-modifying prompt-native agent. Add self-modification when you need it.
+从非自我修改的提示词原生智能体开始。需要时再加入自我修改。
 </when_to_use>
 
 <example_tools>
-## Complete Self-Modification Toolset
+## 完整的自我修改工具集
 
 ```typescript
 const selfMcpServer = createSdkMcpServer({
@@ -249,21 +249,21 @@ const gitMcpServer = createSdkMcpServer({
 </example_tools>
 
 <checklist>
-## Self-Modification Checklist
+## 自我修改检查清单
 
-Before enabling self-modification:
-- [ ] Git-based version control set up
-- [ ] Approval gates for code changes
-- [ ] Build verification before restart
-- [ ] Rollback mechanism available
-- [ ] Health check endpoint
-- [ ] Instance identity configured
+在启用自我修改之前：
+- [ ] 已设置基于 Git 的版本控制
+- [ ] 已设置代码变更的审批门
+- [ ] 已设置重启前的构建验证
+- [ ] 已有可用的回滚机制
+- [ ] 已有健康检查端点
+- [ ] 已配置实例身份
 
-When implementing:
-- [ ] Agent can read all project files
-- [ ] Agent can write files (with appropriate approval)
-- [ ] Agent can commit and push
-- [ ] Agent can pull updates
-- [ ] Agent can restart itself
-- [ ] Agent can roll back if needed
+在实现时：
+- [ ] 智能体可以读取所有项目文件
+- [ ] 智能体可以写入文件（经过适当审批）
+- [ ] 智能体可以提交并推送
+- [ ] 智能体可以拉取更新
+- [ ] 智能体可以自行重启
+- [ ] 智能体可以在需要时回滚
 </checklist>

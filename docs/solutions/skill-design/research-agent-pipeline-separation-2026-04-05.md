@@ -1,5 +1,5 @@
 ---
-title: Research agent dispatch is intentionally separated across the skill pipeline
+title: 研究智能体的分派在整个 skill 管道中有意地被分离
 date: 2026-04-05
 category: skill-design
 module: compound-engineering
@@ -7,9 +7,9 @@ problem_type: best_practice
 component: tooling
 severity: low
 applies_when:
-  - Evaluating whether repo-research-analyst or learnings-researcher calls in ce:plan duplicate work from ce:brainstorm or ce:work
-  - Adding a new research agent and deciding which pipeline stage should dispatch it
-  - Considering pass-through optimizations like the Slack researcher pattern (commit f7a14b76)
+  - 评估 ce:plan 中对 repo-research-analyst 或 learnings-researcher 的调用是否重复了 ce:brainstorm 或 ce:work 的工作
+  - 添加新的研究智能体并决定管道哪个阶段应分派它
+  - 考虑类似 Slack researcher 模式的透传优化（commit f7a14b76）
 tags:
   - research-agent
   - pipeline
@@ -20,55 +20,55 @@ tags:
   - ce-work
 ---
 
-# Research agent dispatch is intentionally separated across the skill pipeline
+# 研究智能体的分派在整个 skill 管道中有意地被分离
 
-## Context
+## 背景
 
-After optimizing the Slack researcher agent to avoid redundant work between ce:brainstorm and ce:plan (commit f7a14b76 on `tmchow/slack-analyst-agent`), a natural question arose: does the same duplication problem exist for `repo-research-analyst` and `learnings-researcher`? Both are dispatched by ce:plan in Phase 1.1 on every run, regardless of whether ce:brainstorm produced an origin document.
+在将 Slack researcher 智能体优化为避免 ce:brainstorm 和 ce:plan 之间的冗余工作后（`tmchow/slack-analyst-agent` 上的 commit f7a14b76），一个自然的问题出现了：`repo-research-analyst` 和 `learnings-researcher` 是否存在同样的重复问题？两者都在每次运行的 ce:plan 第 1.1 阶段被分派，无论 ce:brainstorm 是否产出了 origin 文档。
 
-Investigation confirmed no duplication exists. The three workflow stages operate on deliberately separated information types, and research agent dispatch follows this separation cleanly.
+调查确认不存在重复。三个工作流阶段处理的是刻意分离的信息类型，研究智能体分派 cleanly 遵循这一分离。
 
-## Guidance
+## 指导原则
 
-The brainstorm -> plan -> work pipeline separates research by information type:
+brainstorm -> plan -> work 管道按信息类型分离研究：
 
-**ce:brainstorm** gathers *product context* (WHAT to build). It performs an inline "Existing Context Scan" -- surface-level file discovery focused on product questions. It does NOT dispatch `repo-research-analyst` or `learnings-researcher`. Its output is a requirements document covering product decisions, scope, and success criteria, intentionally excluding implementation details.
+**ce:brainstorm** 收集*产品上下文*（要构建什么）。它执行一个内联的"现有上下文扫描"——专注于产品问题的表层文件发现。它**不会**分派 `repo-research-analyst` 或 `learnings-researcher`。其产出是一份需求文档，涵盖产品决策、范围和成功标准，有意排除实现细节。
 
-**ce:plan** gathers *implementation context* (HOW to build it). It ALWAYS dispatches `repo-research-analyst` (technology, architecture, patterns) and `learnings-researcher` in Phase 1.1. These produce: tech stack versions, architectural patterns, conventions, file paths, and institutional knowledge from `docs/solutions/`. This feeds the plan document's Context & Research, Patterns to Follow, Files, and Key Technical Decisions sections. The `repo-research-analyst` output also drives Phase 1.2 decisions about whether external research agents are needed.
+**ce:plan** 收集*实现上下文*（如何构建）。它**始终**在第 1.1 阶段分派 `repo-research-analyst`（技术、架构、模式）和 `learnings-researcher`。这些产出包括：技术栈版本、架构模式、约定、文件路径，以及来自 `docs/solutions/` 的制度知识。这 feeding 计划文档的 Context & Research、Patterns to Follow、Files 和 Key Technical Decisions 章节。`repo-research-analyst` 的输出还驱动第 1.2 阶段关于是否需要外部研究智能体的决策。
 
-**ce:work** gathers NO research context independently. It reads the plan document and uses embedded research findings to guide implementation. For bare prompts (no plan), it does a lightweight inline scan -- no agent dispatch. The plan document IS the handoff mechanism from ce:plan's research to ce:work.
+**ce:work** **不会**独立收集研究上下文。它读取计划文档并使用其中嵌入的研究发现来指导实现。对于裸提示词（无计划），它执行轻量级内联扫描——不分派智能体。计划文档**就是**从 ce:plan 的研究传递到 ce:work 的交接机制。
 
-When ce:plan receives an origin document from ce:brainstorm, it reads it as primary input (Phase 0.3) but still runs its research agents because they gather categorically different information.
+当 ce:plan 收到来自 ce:brainstorm 的 origin 文档时，它将其作为主要输入读取（第 0.3 阶段），但仍会运行其研究智能体，因为它们收集的是分类上不同的信息。
 
-## Why This Matters
+## 为什么这很重要
 
-- **Prevents false optimizations.** Without understanding the information type separation, a contributor might skip ce:plan's research agents when a brainstorm document exists, breaking the plan's ability to produce implementation-ready guidance.
-- **Clarifies when pass-through optimizations ARE warranted.** The Slack researcher was a genuine redundancy: both ce:brainstorm and ce:plan dispatched the same agent for overlapping information. The fix passed existing context so the agent focuses on gaps. For `repo-research-analyst` and `learnings-researcher`, no such redundancy exists because only ce:plan dispatches them.
-- **Protects the plan document's role as the sole handoff artifact.** ce:work depends on the plan containing complete implementation context. If ce:plan's research agents are skipped, ce:work receives an incomplete plan and must improvise.
+- **防止错误优化。** 如果不理解信息类型的分离，贡献者可能会在存在 brainstorm 文档时跳过 ce:plan 的研究智能体，破坏计划产出实现就绪指导的能力。
+- **明确何时透传优化是合理的。** Slack researcher 是真正的冗余：ce:brainstorm 和 ce:plan 都为重叠的信息分派了同一个智能体。修复方法是传递现有上下文，让智能体专注于缺口。对于 `repo-research-analyst` 和 `learnings-researcher`，不存在这样的冗余，因为只有 ce:plan 分派它们。
+- **保护计划文档作为唯一交接产物的角色。** ce:work 依赖于计划包含完整的实现上下文。如果跳过 ce:plan 的研究智能体，ce:work 会收到不完整的计划并必须即兴发挥。
 
-## When to Apply
+## 何时应用
 
-- When evaluating whether research agent calls across pipeline stages are redundant -- check whether multiple stages dispatch the same agent for overlapping information types.
-- When adding a new research agent -- classify whether it gathers product context (brainstorm), implementation context (plan), or execution context (work), and dispatch it from the matching stage only.
-- When considering a pass-through optimization like the Slack pattern -- the prerequisite is that TWO stages independently dispatch the same agent. If only one stage dispatches the agent, no optimization is needed.
+- 当评估管道各阶段的研究智能体调用是否冗余时——检查是否有多个阶段为重叠的信息类型分派同一个智能体。
+- 当添加新的研究智能体时——分类它收集的是产品上下文（brainstorm）、实现上下文（plan）还是执行上下文（work），并仅从匹配的阶段分派。
+- 当考虑类似 Slack 模式的透传优化时——前提是**两个**阶段独立分派同一个智能体。如果只有一个阶段分派该智能体，则无需优化。
 
-## Examples
+## 示例
 
-**No optimization needed (this case):**
-ce:plan always calls `repo-research-analyst` even when a brainstorm document exists. Does ce:brainstorm also call it? No -- brainstorm only does an inline product-focused scan. The calls are not redundant; no change needed.
+**无需优化（本案例）：**
+ce:plan 即使在存在 brainstorm 文档时也总是调用 `repo-research-analyst`。ce:brainstorm 也调用它吗？不——brainstorm 只执行内联的、以产品为中心的扫描。调用不是冗余的；无需更改。
 
-**Optimization warranted (Slack pattern):**
-Both ce:brainstorm and ce:plan dispatched `slack-researcher`. Fix: when ce:plan finds Slack context in the origin document, pass it to `slack-researcher` so the agent focuses on gaps. The agent is still called -- it starts from a better baseline.
+**优化合理（Slack 模式）：**
+ce:brainstorm 和 ce:plan 都分派了 `slack-researcher`。修复：当 ce:plan 在 origin 文档中找到 Slack 上下文时，将其传递给 `slack-researcher`，让智能体专注于缺口。智能体仍被调用——只是从一个更好的基线开始。
 
-**Anti-pattern -- skipping agents incorrectly:**
-Removing `repo-research-analyst` from ce:plan when an origin document exists, reasoning "brainstorm already scanned the repo." The resulting plan lacks architectural patterns, file paths, and convention details. ce:work produces code that ignores existing patterns.
+**反模式——错误地跳过智能体：**
+当存在 origin 文档时从 ce:plan 中移除 `repo-research-analyst`，理由是"brainstorm 已经扫描过仓库了"。 resulting 计划缺乏架构模式、文件路径和约定细节。ce:work 产出的代码会忽略现有模式。
 
-**Correct stage placement for a new agent:**
-A "dependency-analyzer" agent that identifies library versions and compatibility constraints gathers implementation context (HOW). It belongs in ce:plan's Phase 1.1, not ce:brainstorm. ce:work will consume its findings via the plan document.
+**新智能体的正确阶段放置：**
+一个识别库版本和兼容性约束的"dependency-analyzer"智能体收集实现上下文（HOW）。它属于 ce:plan 的第 1.1 阶段，而不是 ce:brainstorm。ce:work 将通过计划文档消费其发现。
 
-## Related
+## 相关
 
-- `docs/solutions/skill-design/pass-paths-not-content-to-subagents-2026-03-26.md` -- related agent dispatch optimization pattern (token efficiency, not deduplication)
-- `docs/solutions/skill-design/beta-skills-framework.md` -- documents the pipeline chain (note: pipeline description is stale, references `deepen-plan` which has been merged into `ce:plan`)
-- Commit f7a14b76 on `tmchow/slack-analyst-agent` -- the Slack researcher pass-through optimization that prompted this analysis
-- GitHub issue #492 -- `repo-research-analyst` self-recursion bug (fixed, separate concern)
+- `docs/solutions/skill-design/pass-paths-not-content-to-subagents-2026-03-26.md` -- 相关的智能体分派优化模式（token 效率，而非去重）
+- `docs/solutions/skill-design/beta-skills-framework.md` -- 记录管道链（注意：管道描述已过时，引用了已合并到 `ce:plan` 的 `deepen-plan`）
+- `tmchow/slack-analyst-agent` 上的 commit f7a14b76 -- 引发本次分析的 Slack researcher 透传优化
+- GitHub issue #492 -- `repo-research-analyst` 自递归 bug（已修复，独立问题）

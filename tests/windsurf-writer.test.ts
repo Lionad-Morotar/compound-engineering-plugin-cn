@@ -22,7 +22,7 @@ const emptyBundle: WindsurfBundle = {
 }
 
 describe("writeWindsurfBundle", () => {
-  test("creates correct directory structure with all components", async () => {
+  test("创建包含所有组件的正确目录结构", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "windsurf-test-"))
     const bundle: WindsurfBundle = {
       agentSkills: [
@@ -35,7 +35,7 @@ describe("writeWindsurfBundle", () => {
         {
           name: "workflows-plan",
           description: "Planning command",
-          body: "> Arguments: [FOCUS]\n\nPlan the work.",
+          body: "> 参数: [FOCUS]\n\nPlan the work.",
         },
       ],
       skillDirs: [
@@ -53,10 +53,10 @@ describe("writeWindsurfBundle", () => {
 
     await writeWindsurfBundle(tempRoot, bundle)
 
-    // No AGENTS.md — removed in v0.11.0
+    // 没有 AGENTS.md — 在 v0.11.0 中已移除
     expect(await exists(path.join(tempRoot, "AGENTS.md"))).toBe(false)
 
-    // Agent skill written as skills/<name>/SKILL.md
+    // 智能体 skill 写入为 skills/<name>/SKILL.md
     const agentSkillPath = path.join(tempRoot, "skills", "security-reviewer", "SKILL.md")
     expect(await exists(agentSkillPath)).toBe(true)
     const agentContent = await fs.readFile(agentSkillPath, "utf8")
@@ -64,28 +64,28 @@ describe("writeWindsurfBundle", () => {
     expect(agentContent).toContain("description: Security-focused agent")
     expect(agentContent).toContain("Review code for vulnerabilities.")
 
-    // No workflows/agents/ or workflows/commands/ subdirectories (flat per spec)
+    // 没有 workflows/agents/ 或 workflows/commands/ 子目录（按规范扁平化）
     expect(await exists(path.join(tempRoot, "workflows", "agents"))).toBe(false)
     expect(await exists(path.join(tempRoot, "workflows", "commands"))).toBe(false)
 
-    // Command workflow flat in outputRoot/workflows/ (per spec)
+    // 命令工作流扁平输出到 outputRoot/workflows/
     const cmdWorkflowPath = path.join(tempRoot, "workflows", "workflows-plan.md")
     expect(await exists(cmdWorkflowPath)).toBe(true)
     const cmdContent = await fs.readFile(cmdWorkflowPath, "utf8")
     expect(cmdContent).toContain("description: Planning command")
     expect(cmdContent).toContain("Plan the work.")
 
-    // Copied skill directly in outputRoot/skills/
+    // 复制的 skill 直接位于 outputRoot/skills/
     expect(await exists(path.join(tempRoot, "skills", "skill-one", "SKILL.md"))).toBe(true)
 
-    // MCP config directly in outputRoot/
+    // MCP 配置直接位于 outputRoot/
     const mcpPath = path.join(tempRoot, "mcp_config.json")
     expect(await exists(mcpPath)).toBe(true)
     const mcpContent = JSON.parse(await fs.readFile(mcpPath, "utf8"))
     expect(mcpContent.mcpServers.local).toEqual({ command: "echo", args: ["hello"] })
   })
 
-  test("transforms Task calls in copied SKILL.md files", async () => {
+  test("转换已复制 SKILL.md 文件中的 Task 调用", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "windsurf-skill-transform-"))
     const sourceSkillDir = path.join(tempRoot, "source-skill")
     await fs.mkdir(sourceSkillDir, { recursive: true })
@@ -122,7 +122,7 @@ Run these research agents:
     expect(installedSkill).not.toContain("Task compound-engineering:")
   })
 
-  test("writes directly into outputRoot without nesting", async () => {
+  test("直接写入 outputRoot，不嵌套", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "windsurf-direct-"))
     const bundle: WindsurfBundle = {
       ...emptyBundle,
@@ -136,22 +136,22 @@ Run these research agents:
 
     await writeWindsurfBundle(tempRoot, bundle)
 
-    // Skill should be directly in outputRoot/skills/reviewer/SKILL.md
+    // skill 应直接位于 outputRoot/skills/reviewer/SKILL.md
     expect(await exists(path.join(tempRoot, "skills", "reviewer", "SKILL.md"))).toBe(true)
-    // Should NOT create a .windsurf subdirectory
+    // 不应创建 .windsurf 子目录
     expect(await exists(path.join(tempRoot, ".windsurf"))).toBe(false)
   })
 
-  test("handles empty bundle gracefully", async () => {
+  test("空 bundle 被优雅处理", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "windsurf-empty-"))
 
     await writeWindsurfBundle(tempRoot, emptyBundle)
     expect(await exists(tempRoot)).toBe(true)
-    // No mcp_config.json for null mcpConfig
+    // mcpConfig 为 null 时不生成 mcp_config.json
     expect(await exists(path.join(tempRoot, "mcp_config.json"))).toBe(false)
   })
 
-  test("path traversal in agent skill name is rejected", async () => {
+  test("智能体 skill 名称中的路径遍历被拒绝", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "windsurf-traversal-"))
     const bundle: WindsurfBundle = {
       ...emptyBundle,
@@ -163,7 +163,7 @@ Run these research agents:
     expect(writeWindsurfBundle(tempRoot, bundle)).rejects.toThrow("unsafe path")
   })
 
-  test("path traversal in command workflow name is rejected", async () => {
+  test("命令工作流名称中的路径遍历被拒绝", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "windsurf-traversal2-"))
     const bundle: WindsurfBundle = {
       ...emptyBundle,
@@ -175,7 +175,7 @@ Run these research agents:
     expect(writeWindsurfBundle(tempRoot, bundle)).rejects.toThrow("unsafe path")
   })
 
-  test("skill directory containment check prevents escape", async () => {
+  test("skill 目录包含性检查防止逃逸", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "windsurf-skill-escape-"))
     const bundle: WindsurfBundle = {
       ...emptyBundle,
@@ -187,7 +187,7 @@ Run these research agents:
     expect(writeWindsurfBundle(tempRoot, bundle)).rejects.toThrow("unsafe path")
   })
 
-  test("agent skill files have YAML frontmatter with name and description", async () => {
+  test("智能体 skill 文件包含带 name 和 description 的 YAML frontmatter", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "windsurf-fm-"))
     const bundle: WindsurfBundle = {
       ...emptyBundle,
@@ -210,9 +210,9 @@ Run these research agents:
     expect(content).toContain("Do test things.")
   })
 
-  // MCP config merge tests
+  // MCP 配置合并测试
 
-  test("writes mcp_config.json to outputRoot", async () => {
+  test("将 mcp_config.json 写入 outputRoot", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "windsurf-mcp-"))
     const bundle: WindsurfBundle = {
       ...emptyBundle,
@@ -232,11 +232,11 @@ Run these research agents:
     expect(content.mcpServers.myserver.args).toEqual(["--port", "3000"])
   })
 
-  test("merges with existing mcp_config.json preserving user servers", async () => {
+  test("与已有 mcp_config.json 合并，保留用户服务器", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "windsurf-merge-"))
     const mcpPath = path.join(tempRoot, "mcp_config.json")
 
-    // Write existing config with a user server
+    // 写入包含用户服务器的已有配置
     await fs.writeFile(mcpPath, JSON.stringify({
       mcpServers: {
         "user-server": { command: "my-tool", args: ["--flag"] },
@@ -255,12 +255,12 @@ Run these research agents:
     await writeWindsurfBundle(tempRoot, bundle)
 
     const content = JSON.parse(await fs.readFile(mcpPath, "utf8"))
-    // Both servers should be present
+    // 两个服务器都应存在
     expect(content.mcpServers["user-server"].command).toBe("my-tool")
     expect(content.mcpServers["plugin-server"].command).toBe("plugin-tool")
   })
 
-  test("backs up existing mcp_config.json before overwrite", async () => {
+  test("覆盖前备份已有 mcp_config.json", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "windsurf-backup-"))
     const mcpPath = path.join(tempRoot, "mcp_config.json")
 
@@ -275,13 +275,13 @@ Run these research agents:
 
     await writeWindsurfBundle(tempRoot, bundle)
 
-    // A backup file should exist
+    // 应存在备份文件
     const files = await fs.readdir(tempRoot)
     const backupFiles = files.filter((f) => f.startsWith("mcp_config.json.bak."))
     expect(backupFiles.length).toBeGreaterThanOrEqual(1)
   })
 
-  test("handles corrupted existing mcp_config.json with warning", async () => {
+  test("处理损坏的已有 mcp_config.json 并发出警告", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "windsurf-corrupt-"))
     const mcpPath = path.join(tempRoot, "mcp_config.json")
 
@@ -306,7 +306,7 @@ Run these research agents:
     expect(content.mcpServers.new.command).toBe("new-tool")
   })
 
-  test("handles existing mcp_config.json with array at root", async () => {
+  test("处理根为数组的已有 mcp_config.json", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "windsurf-array-"))
     const mcpPath = path.join(tempRoot, "mcp_config.json")
 
@@ -323,11 +323,11 @@ Run these research agents:
 
     const content = JSON.parse(await fs.readFile(mcpPath, "utf8"))
     expect(content.mcpServers.new.command).toBe("new-tool")
-    // Array root should be replaced with object
+    // 根数组应被替换为对象
     expect(Array.isArray(content)).toBe(false)
   })
 
-  test("preserves non-mcpServers keys in existing file", async () => {
+  test("保留已有文件中非 mcpServers 的键", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "windsurf-preserve-"))
     const mcpPath = path.join(tempRoot, "mcp_config.json")
 
@@ -353,7 +353,7 @@ Run these research agents:
     expect(content.mcpServers.old.command).toBe("old-tool")
   })
 
-  test("server name collision: plugin entry wins", async () => {
+  test("服务器名称冲突：插件条目获胜", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "windsurf-collision-"))
     const mcpPath = path.join(tempRoot, "mcp_config.json")
 
@@ -374,7 +374,7 @@ Run these research agents:
     expect(content.mcpServers.shared.command).toBe("new-version")
   })
 
-  test("mcp_config.json written with restrictive permissions", async () => {
+  test("mcp_config.json 以限制权限写入", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "windsurf-perms-"))
     const bundle: WindsurfBundle = {
       ...emptyBundle,
@@ -387,7 +387,7 @@ Run these research agents:
 
     const mcpPath = path.join(tempRoot, "mcp_config.json")
     const stat = await fs.stat(mcpPath)
-    // On Unix: 0o600 = owner read+write only. On Windows, permissions work differently.
+    // 在 Unix 上：0o600 = 仅所有者可读写。Windows 上权限机制不同。
     if (process.platform !== "win32") {
       const mode = stat.mode & 0o777
       expect(mode).toBe(0o600)

@@ -1,7 +1,7 @@
 ---
 name: workflows:plan
-description: Create a structured plan from requirements
+description: 根据需求创建结构化计划
 allowed-tools: Question, TodoWrite, TodoRead
 ---
 
-Workflows plan body.
+工作流计划主体。

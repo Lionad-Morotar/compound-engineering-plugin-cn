@@ -33,7 +33,7 @@ export async function writeCopilotBundle(outputRoot: string, bundle: CopilotBund
   if (merged !== null) {
     const backupPath = await backupFile(mcpPath)
     if (backupPath) {
-      console.log(`Backed up existing copilot-mcp-config.json to ${backupPath}`)
+      console.log(`已将现有的 copilot-mcp-config.json 备份到 ${backupPath}`)
     }
     await writeJsonSecure(mcpPath, merged)
   }
@@ -53,7 +53,7 @@ async function mergeCopilotMcpConfig(
         existing = parsed as Record<string, unknown>
       }
     } catch {
-      // Unparseable file — proceed with incoming only
+      // 文件无法解析 — 仅使用传入的配置继续
     }
   }
 
@@ -61,11 +61,11 @@ async function mergeCopilotMcpConfig(
     ? { ...(existing.mcpServers as Record<string, unknown>) }
     : {}
 
-  // Remove previously-managed plugin servers that are no longer in the bundle.
-  // Legacy migration: if no tracking key exists AND plugin has servers, assume all
-  // existing servers are plugin-managed (the old writer overwrote the entire file).
-  // When incoming is empty, skip pruning — there's nothing to migrate and we'd
-  // wrongly delete user servers from a pre-existing untracked config.
+  // 移除之前由插件管理但当前 bundle 中已不再存在的服务器。
+  // 旧版迁移：如果不存在追踪键且插件包含服务器，则假设所有
+  // 现有服务器均由插件管理（旧 writer 会覆盖整个文件）。
+  // 当传入配置为空时，跳过修剪 — 无需迁移，否则我们会
+  // 错误地从预先存在的未追踪配置中删除用户服务器。
   const incomingKeys = Object.keys(incoming)
   const hasTrackingKey = Array.isArray(existing[MANAGED_KEY])
   const prevManaged = hasTrackingKey
@@ -79,12 +79,12 @@ async function mergeCopilotMcpConfig(
 
   const mergedMcp = { ...existingMcp, ...incoming }
 
-  // Nothing to write — no user servers, no plugin servers, no existing file
+  // 无需写入 — 没有用户服务器、没有插件服务器、也没有现有文件
   if (Object.keys(mergedMcp).length === 0 && Object.keys(existing).length === 0) {
     return null
   }
 
-  // Always write tracking key (even as []) to prevent legacy fallback on future installs
+  // 始终写入追踪键（即使是空数组），以防止未来安装时回退到旧版逻辑
   return {
     ...existing,
     mcpServers: mergedMcp,
@@ -94,10 +94,10 @@ async function mergeCopilotMcpConfig(
 
 function resolveCopilotPaths(outputRoot: string) {
   const base = path.basename(outputRoot)
-  // If already pointing at .github, write directly into it
+  // 如果已经指向 .github，则直接写入其中
   if (base === ".github") {
     return { githubDir: outputRoot }
   }
-  // Otherwise nest under .github
+  // 否则嵌套在 .github 下
   return { githubDir: path.join(outputRoot, ".github") }
 }

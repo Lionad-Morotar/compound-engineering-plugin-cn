@@ -38,7 +38,7 @@ function buildClaudeHomePlugin(config: ClaudeHomeConfig): ClaudePlugin {
     manifest: {
       name: "claude-home",
       version: "1.0.0",
-      description: "Personal Claude Code home config",
+      description: "个人 Claude Code 主目录配置",
     },
     agents: [],
     commands: config.commands ?? [],
@@ -60,7 +60,7 @@ export async function syncOpenCodeCommands(
     const commandPath = await resolveCommandPath(path.join(outputRoot, "commands"), commandFile.name, ".md")
     const backupPath = await backupFile(commandPath)
     if (backupPath) {
-      console.log(`Backed up existing command file to ${backupPath}`)
+      console.log(`已备份现有命令文件到 ${backupPath}`)
     }
     await writeText(commandPath, commandFile.content + "\n")
   }
@@ -193,6 +193,6 @@ export function warnUnsupportedOpenClawCommands(config: ClaudeHomeConfig): void 
   if (!hasCommands(config)) return
 
   console.warn(
-    "Warning: OpenClaw personal command sync is skipped because this sync target currently has no documented user-level command surface.",
+    "警告: OpenClaw 个人命令同步已跳过，因为该同步目标目前没有已记录的用户级命令界面。",
   )
 }

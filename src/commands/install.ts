@@ -17,70 +17,70 @@ const permissionModes: PermissionMode[] = ["none", "broad", "from-commands"]
 export default defineCommand({
   meta: {
     name: "install",
-    description: "Install and convert a Claude plugin",
+    description: "安装并转换 Claude 插件",
   },
   args: {
     plugin: {
       type: "positional",
       required: true,
-      description: "Plugin name or path",
+      description: "插件名称或路径",
     },
     to: {
       type: "string",
       default: "opencode",
-      description: "Target format (opencode | codex | droid | cursor | pi | copilot | gemini | kiro | windsurf | openclaw | qwen | all)",
+      description: "目标格式 (opencode | codex | droid | cursor | pi | copilot | gemini | kiro | windsurf | openclaw | qwen | all)",
     },
     output: {
       type: "string",
       alias: "o",
-      description: "Output directory (project root)",
+      description: "输出目录（项目根目录）",
     },
     codexHome: {
       type: "string",
       alias: "codex-home",
-      description: "Write Codex output to this .codex root (ex: ~/.codex)",
+      description: "将 Codex 输出写入此 .codex 根目录（例如：~/.codex）",
     },
     piHome: {
       type: "string",
       alias: "pi-home",
-      description: "Write Pi output to this Pi root (ex: ~/.pi/agent or ./.pi)",
+      description: "将 Pi 输出写入此 Pi 根目录（例如：~/.pi/agent 或 ./.pi）",
     },
     openclawHome: {
       type: "string",
       alias: "openclaw-home",
-      description: "Write OpenClaw output to this extensions root (ex: ~/.openclaw/extensions)",
+      description: "将 OpenClaw 输出写入此扩展根目录（例如：~/.openclaw/extensions）",
     },
     qwenHome: {
       type: "string",
       alias: "qwen-home",
-      description: "Write Qwen output to this Qwen extensions root (ex: ~/.qwen/extensions)",
+      description: "将 Qwen 输出写入此 Qwen 扩展根目录（例如：~/.qwen/extensions）",
     },
     scope: {
       type: "string",
-      description: "Scope level: global | workspace (default varies by target)",
+      description: "作用域级别：global | workspace（默认值因目标而异）",
     },
     also: {
       type: "string",
-      description: "Comma-separated extra targets to generate (ex: codex)",
+      description: "额外生成的目标，以逗号分隔（例如：codex）",
     },
     permissions: {
       type: "string",
-      default: "none", // Default is "none" -- writing global permissions to opencode.json pollutes user config. See ADR-003.
-      description: "Permission mapping written to opencode.json: none (default) | broad | from-command",
+      default: "none", // 默认值为 "none"——将全局权限写入 opencode.json 会污染用户配置。参见 ADR-003。
+      description: "写入 opencode.json 的权限映射：none（默认）| broad | from-command",
     },
     agentMode: {
       type: "string",
       default: "subagent",
-      description: "Default agent mode: primary | subagent",
+      description: "默认智能体模式：primary | subagent",
     },
     inferTemperature: {
       type: "boolean",
       default: true,
-      description: "Infer agent temperature from name/description",
+      description: "根据名称/描述推断智能体 temperature",
     },
     branch: {
       type: "string",
-      description: "Git branch to clone from (e.g. feat/new-agents)",
+      description: "用于克隆的 Git 分支（例如 feat/new-agents）",
     },
   },
   async run({ args }) {
@@ -88,7 +88,7 @@ export default defineCommand({
 
     const permissions = String(args.permissions)
     if (!permissionModes.includes(permissions as PermissionMode)) {
-      throw new Error(`Unknown permissions mode: ${permissions}`)
+      throw new Error(`未知的权限模式：${permissions}`)
     }
 
     const branch = args.branch ? String(args.branch) : undefined
@@ -114,11 +114,11 @@ export default defineCommand({
         const activeTargets = detected.filter((t) => t.detected)
 
         if (activeTargets.length === 0) {
-          console.log("No AI coding tools detected. Install at least one tool first.")
+          console.log("未检测到 AI 编程工具。请先安装至少一个工具。")
           return
         }
 
-        console.log(`Detected ${activeTargets.length} tool(s):`)
+        console.log(`检测到 ${activeTargets.length} 个工具：`)
         for (const tool of detected) {
           console.log(`  ${tool.detected ? "✓" : "✗"} ${tool.name} — ${tool.reason}`)
         }
@@ -126,12 +126,12 @@ export default defineCommand({
         for (const tool of activeTargets) {
           const handler = targets[tool.name]
           if (!handler || !handler.implemented) {
-            console.warn(`Skipping ${tool.name}: not implemented.`)
+            console.warn(`跳过 ${tool.name}：尚未实现。`)
             continue
           }
           const bundle = handler.convert(plugin, options)
           if (!bundle) {
-            console.warn(`Skipping ${tool.name}: no output returned.`)
+            console.warn(`跳过 ${tool.name}：未返回输出。`)
             continue
           }
           const root = resolveTargetOutputRoot({
@@ -145,7 +145,7 @@ export default defineCommand({
             hasExplicitOutput,
           })
           await handler.write(root, bundle)
-          console.log(`Installed ${plugin.manifest.name} to ${tool.name} at ${root}`)
+          console.log(`已将 ${plugin.manifest.name} 安装到 ${tool.name}，路径为 ${root}`)
         }
 
         if (activeTargets.some((t) => t.name === "codex")) {
@@ -156,17 +156,17 @@ export default defineCommand({
 
       const target = targets[targetName]
       if (!target) {
-        throw new Error(`Unknown target: ${targetName}`)
+        throw new Error(`未知的目标：${targetName}`)
       }
       if (!target.implemented) {
-        throw new Error(`Target ${targetName} is registered but not implemented yet.`)
+        throw new Error(`目标 ${targetName} 已注册但尚未实现。`)
       }
 
       const resolvedScope = validateScope(targetName, target, args.scope ? String(args.scope) : undefined)
 
       const bundle = target.convert(plugin, options)
       if (!bundle) {
-        throw new Error(`Target ${targetName} did not return a bundle.`)
+        throw new Error(`目标 ${targetName} 未返回 bundle。`)
       }
       const primaryOutputRoot = resolveTargetOutputRoot({
         targetName,
@@ -180,23 +180,23 @@ export default defineCommand({
         scope: resolvedScope,
       })
       await target.write(primaryOutputRoot, bundle, resolvedScope)
-      console.log(`Installed ${plugin.manifest.name} to ${primaryOutputRoot}`)
+      console.log(`已将 ${plugin.manifest.name} 安装到 ${primaryOutputRoot}`)
 
       const extraTargets = parseExtraTargets(args.also)
       const allTargets = [targetName, ...extraTargets]
       for (const extra of extraTargets) {
         const handler = targets[extra]
         if (!handler) {
-          console.warn(`Skipping unknown target: ${extra}`)
+          console.warn(`跳过未知的目标：${extra}`)
           continue
         }
         if (!handler.implemented) {
-          console.warn(`Skipping ${extra}: not implemented yet.`)
+          console.warn(`跳过 ${extra}：尚未实现。`)
           continue
         }
         const extraBundle = handler.convert(plugin, options)
         if (!extraBundle) {
-          console.warn(`Skipping ${extra}: no output returned.`)
+          console.warn(`跳过 ${extra}：未返回输出。`)
           continue
         }
         const extraRoot = resolveTargetOutputRoot({
@@ -211,7 +211,7 @@ export default defineCommand({
           scope: handler.defaultScope,
         })
         await handler.write(extraRoot, extraBundle, handler.defaultScope)
-        console.log(`Installed ${plugin.manifest.name} to ${extraRoot}`)
+        console.log(`已将 ${plugin.manifest.name} 安装到 ${extraRoot}`)
       }
 
       if (allTargets.includes("codex")) {
@@ -231,15 +231,15 @@ type ResolvedPluginPath = {
 }
 
 async function resolvePluginPath(input: string, branch?: string): Promise<ResolvedPluginPath> {
-  // Only treat as a local path if it explicitly looks like one
+  // 只有当输入明确看起来像本地路径时才按本地路径处理
   if (input.startsWith(".") || input.startsWith("/") || input.startsWith("~")) {
     const expanded = expandHome(input)
     const directPath = path.resolve(expanded)
     if (await pathExists(directPath)) return { path: directPath }
-    throw new Error(`Local plugin path not found: ${directPath}`)
+    throw new Error(`未找到本地插件路径：${directPath}`)
   }
 
-  // Skip bundled plugins when a branch is specified — the user wants a specific remote version
+  // 如果指定了分支，则跳过捆绑插件——用户想要特定的远程版本
   if (!branch) {
     const bundledPluginPath = await resolveBundledPluginPath(input)
     if (bundledPluginPath) {
@@ -247,7 +247,7 @@ async function resolvePluginPath(input: string, branch?: string): Promise<Resolv
     }
   }
 
-  // Otherwise, fetch from GitHub (optionally from a specific branch)
+  // 否则，从 GitHub 获取（可选指定分支）
   return await resolveGitHubPluginPath(input, branch)
 }
 
@@ -264,8 +264,8 @@ function resolveOutputRoot(value: unknown): string {
     const expanded = expandHome(String(value).trim())
     return path.resolve(expanded)
   }
-  // OpenCode global config lives at ~/.config/opencode per XDG spec
-  // See: https://opencode.ai/docs/config/
+  // OpenCode 全局配置位于 ~/.config/opencode，遵循 XDG 规范
+  // 参见：https://opencode.ai/docs/config/
   return path.join(os.homedir(), ".config", "opencode")
 }
 
@@ -292,7 +292,7 @@ async function resolveGitHubPluginPath(pluginName: string, branch?: string): Pro
   const pluginPath = path.join(tempRoot, "plugins", pluginName)
   if (!(await pathExists(pluginPath))) {
     await fs.rm(tempRoot, { recursive: true, force: true })
-    throw new Error(`Could not find plugin ${pluginName} in ${source}.`)
+    throw new Error(`在 ${source} 中找不到插件 ${pluginName}。`)
   }
 
   return {
@@ -320,6 +320,6 @@ async function cloneGitHubRepo(source: string, destination: string, branch?: str
   const exitCode = await proc.exited
   const stderr = await new Response(proc.stderr).text()
   if (exitCode !== 0) {
-    throw new Error(`Failed to clone ${source}. ${stderr.trim()}`)
+    throw new Error(`克隆 ${source} 失败。${stderr.trim()}`)
   }
 }

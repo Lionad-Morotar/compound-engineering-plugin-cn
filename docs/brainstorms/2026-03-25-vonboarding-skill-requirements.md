@@ -3,60 +3,60 @@ date: 2026-03-25
 topic: onboarding-skill
 ---
 
-# Onboarding: Codebase Onboarding Document Generator
+# Onboarding：代码库 onboarding 文档生成器
 
-## Problem Frame
+## 问题框架
 
-Onboarding is a general problem in software, but it is more acute in fast-moving codebases where code is written faster than documentation — whether through AI-assisted development, rapid prototyping, or simply a team that ships faster than it documents. The traditional assumption that the creator can explain the codebase breaks down when they didn't fully understand it to begin with, or when the codebase has evolved beyond any one person's mental model. New team members (and AI agents brought into the project) are left without the mental model they need to contribute effectively.
+Onboarding 是软件中的普遍问题，但在快速迭代的代码库中尤为严重——代码的编写速度超过了文档的更新速度，无论是通过 AI 辅助开发、快速原型，还是仅仅是一个交付速度超过文档速度的 team。传统的假设"创建者可以解释代码库"在以下情况下会失效：创建者本身并未完全理解它，或者代码库已经超出了任何一个人的心智模型。新 team 成员（以及被引入项目的 AI 智能体）缺乏有效贡献所需的心智模型。
 
-The primary audience is human developers. A document that works for human comprehension is also effective as agent context, but the inverse is not true.
+主要受众是人类开发者。一份适合人类理解的文档也能有效地作为智能体上下文，但反之则不成立。
 
-## Requirements
+## 需求
 
-- R1. A skill named `onboarding` that crawls a repository and generates `ONBOARDING.md` at the repo root
-- R2. The skill always regenerates the full document from scratch — no surgical updates or diffing against a previous version
-- R3. The document has a fixed filename (`ONBOARDING.md`) so the skill can detect whether one already exists; existence is the only state — no separate mode flag
-- R4. The document contains exactly five sections, each earning its place by answering a question a new contributor will ask in their first hour:
-  - **What is this thing?** — Purpose, who it's for, what problem it solves
-  - **How is it organized?** — Architecture, key modules, how they connect, and what the system depends on externally (databases, APIs, services, env vars)
-  - **Key concepts and abstractions** — The vocabulary and architectural patterns needed to talk about and reason about this codebase
-  - **Primary flow** — One concrete path through the system showing how the pieces connect (the main thing the app does)
-  - **Where do I start?** — Dev setup, how to run it, where to make common types of changes
-- R5. During the crawl, if `docs/solutions/` or other existing documentation is discovered and is directly relevant to a section's content, link to it inline within that section. Do not create a separate references/further-reading section. If no relevant docs exist, the document stands on its own without mentioning their absence.
-- R6. The document is written for human comprehension first — clear prose, not agent-formatted structured data
-- R7. Use visual aids — ASCII diagrams, markdown tables — where they improve readability over prose. Architecture overviews and flow traces especially benefit from diagrams.
-- R8. Use proper markdown formatting throughout — backticks for file names, paths, commands, code references, and technical terms. Consistent styling maximizes legibility.
+- R1. 一个名为 `onboarding` 的 skill，爬取仓库并在仓库根目录生成 `ONBOARDING.md`
+- R2. 该 skill 始终从头开始重新生成完整文档——不进行外科手术式更新，也不与旧版本进行 diff
+- R3. 文档使用固定文件名（`ONBOARDING.md`），因此 skill 可以检测是否已存在；存在性是唯一状态——没有单独的模式标志
+- R4. 文档恰好包含五个 section，每个 section 都通过回答新贡献者在第一小时内会问的问题来证明其价值：
+  - **What is this thing?** — 用途、目标用户、解决什么问题
+  - **How is it organized?** — 架构、关键模块、连接方式，以及系统外部依赖（数据库、API、服务、环境变量）
+  - **Key concepts and abstractions** — 讨论和推理该代码库所需的词汇和架构模式
+  - **Primary flow** — 一条贯穿系统的具体路径，展示各部分如何连接（应用的主要功能）
+  - **Where do I start?** — 开发设置、如何运行、常见类型的更改应从哪里入手
+- R5. 在爬取过程中，如果发现 `docs/solutions/` 或其他现有文档，且与某个 section 的内容直接相关，则在该 section 中内联链接到它。不要创建单独的 references/further-reading section。如果没有相关文档，文档应独立存在，不提及它们的缺失。
+- R6. 文档优先为人类理解而写——清晰的散文，而非为智能体格式化的结构化数据
+- R7. 在可读性优于纯文本的地方使用视觉辅助——ASCII 图、markdown 表格。架构概览和流程追踪尤其受益于图表。
+- R8. 全文使用正确的 markdown 格式——文件名、路径、命令、代码引用和技术术语使用反引号。一致的样式最大化可读性。
 
-## Success Criteria
+## 成功标准
 
-- A new contributor can read `ONBOARDING.md` and understand the codebase well enough to start making changes without needing the creator to explain it
-- The document is useful even when the creator themselves doesn't fully understand the architecture
-- Running the skill again on an evolved codebase produces an accurate, current document (no stale information carried over)
+- 新贡献者阅读 `ONBOARDING.md` 后，能够充分理解代码库，无需创建者解释即可开始做出更改
+- 即使创建者自己也不完全理解架构，文档仍然有用
+- 在演进的代码库上再次运行 skill 会产生准确、当前的文档（不会携带过时信息）
 
-## Scope Boundaries
+## 范围边界
 
-- Does not attempt to infer or fabricate design rationale ("why was X chosen over Y") — the creator may not know, and presenting guesses as fact is worse than saying nothing
-- Does not assess fragility or risk areas — that requires judgment about production behavior the agent doesn't have
-- Does not generate README.md, CLAUDE.md, AGENTS.md, or any other document — only `ONBOARDING.md`
-- Does not preserve hand-edits from a previous version on regeneration — if users want durable authored context, it belongs in other docs (which the skill may discover and link to)
-- No `ce:` prefix — this is a standalone utility skill, not part of the core workflow
+- 不尝试推断或虚构设计依据（"为什么选择 X 而不是 Y"）——创建者可能不知道，将猜测当作事实呈现比什么都不说更糟
+- 不评估脆弱性或风险区域——这需要对生产行为的判断，而智能体不具备
+- 不生成 README.md、CLAUDE.md、AGENTS.md 或任何其他文档——只生成 `ONBOARDING.md`
+- 重新生成时不保留上一版本的手动编辑——如果用户需要持久化的作者上下文，应放在其他文档中（skill 可能会发现并在生成时链接到它们）
+- 没有 `ce:` 前缀——这是一个独立的 utility skill，不是核心工作流的一部分
 
-## Key Decisions
+## 关键决策
 
-- **Always regenerate, never update**: Reading the old document to update it means the agent does two jobs (understand the codebase + fact-check the old doc). That's slower and more error-prone than regenerating.
-- **Five sections, no more**: Every section must earn its place by answering a question a new person will actually ask. No speculative sections "just in case."
-- **Inline linking only**: Existing docs are surfaced within relevant sections, not collected in an appendix. This is opportunistic — works fine when nothing exists to link to.
-- **Human-first writing**: The document targets human readers. Agent utility is a natural side effect of clear prose, not a separate design goal.
+- **始终重新生成，从不更新**：阅读旧文档来更新它意味着智能体要做两份工作（理解代码库 + 事实核查旧文档）。这比重新生成更慢且更容易出错。
+- **五个 section，不多不少**：每个 section 都必须通过回答新人真正会问的问题来证明其价值。不要添加"以防万一"的推测性 section。
+- **仅内联链接**：现有文档在相关 section 中呈现，而不是收集在附录中。这是机会性的——当没有可链接的内容时也能正常工作。
+- **人类优先写作**：文档面向人类读者。智能体的可用性是清晰散文的自然副产品，而不是单独的设计目标。
 
-## Outstanding Questions
+## 待解决问题
 
-### Deferred to Planning
+### 推迟到规划阶段
 
-- [Affects R1][Technical] How should the skill orchestrate the crawl — single-pass or dispatch sub-agents for different sections?
-- [Affects R4][Technical] What crawl strategy produces the best "Primary flow" section — entry point tracing, route analysis, or something else?
-- [Affects R4][Needs research] What's the right depth/length target for each section to be useful without becoming a wall of text?
-- [Affects R5][Technical] What heuristic determines whether a discovered doc is "directly relevant" to a section versus noise?
+- [影响 R1][技术] skill 应该如何编排爬取——单遍扫描还是为不同 section 调度子智能体？
+- [影响 R4][技术] 什么爬取策略能产生最佳的 "Primary flow" section——入口点追踪、路由分析，还是其他方法？
+- [影响 R4][需要研究] 每个 section 的合适深度/长度目标是什么，才能在有用和变成文字墙之间取得平衡？
+- [影响 R5][技术] 什么启发规则决定发现的文档对某个 section 是"直接相关"还是噪音？
 
-## Next Steps
+## 下一步
 
--> `/ce:plan` for structured implementation planning
+-> `/ce:plan` 进行结构化实施规划

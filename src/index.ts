@@ -11,7 +11,7 @@ const main = defineCommand({
   meta: {
     name: "compound-plugin",
     version: packageJson.version,
-    description: "Convert Claude Code plugins into other agent formats",
+    description: "将 Claude Code 插件转换为其他智能体格式",
   },
   subCommands: {
     convert: () => convert,

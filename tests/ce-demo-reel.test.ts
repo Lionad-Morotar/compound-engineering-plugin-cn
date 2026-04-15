@@ -26,14 +26,14 @@ async function run(
   return { exitCode, stdout, stderr }
 }
 
-/** Create a minimal valid PNG (1x1 pixel, solid color). */
+/** 创建一个最小有效 PNG（1x1 像素，纯色）。 */
 function createTestPng(color: [number, number, number]): Buffer {
   const [r, g, b] = color
 
-  // Raw RGB pixel data: 1 row, filter byte 0, then RGB
+  // 原始 RGB 像素数据：1 行，过滤字节 0，然后是 RGB
   const rawData = Buffer.from([0, r, g, b])
 
-  // Compress with zlib
+  // 使用 zlib 压缩
   const compressed = Bun.deflateSync(rawData, { level: 0 })
   const cmf = 0x78
   const flg = 0x01
@@ -60,7 +60,7 @@ function createTestPng(color: [number, number, number]): Buffer {
     return Buffer.concat([len, body, crcB])
   }
 
-  // IHDR: 1x1, 8-bit RGB (color type 2)
+  // IHDR: 1x1, 8-bit RGB（颜色类型 2）
   const ihdr = Buffer.alloc(13)
   ihdr.writeUInt32BE(1, 0)
   ihdr.writeUInt32BE(1, 4)
@@ -89,11 +89,11 @@ function crc32(data: Buffer): number {
   return (crc ^ 0xffffffff) >>> 0
 }
 
-// --- Preflight ---
+// --- 预检 ---
 
 describe("capture-evidence.py", () => {
   describe("preflight", () => {
-    test("returns JSON with tool availability", async () => {
+    test("返回包含工具可用性的 JSON", async () => {
       const { exitCode, stdout } = await run("preflight")
       expect(exitCode).toBe(0)
       const result = JSON.parse(stdout.trim())
@@ -106,7 +106,7 @@ describe("capture-evidence.py", () => {
     })
   })
 
-  // --- Detect ---
+  // --- 检测 ---
 
   describe("detect", () => {
     let tmpDir: string
@@ -119,7 +119,7 @@ describe("capture-evidence.py", () => {
       if (tmpDir) await fs.rm(tmpDir, { recursive: true, force: true })
     })
 
-    test("detects web-app from package.json with react", async () => {
+    test("从包含 react 的 package.json 检测 web-app", async () => {
       const dir = path.join(tmpDir, "webapp")
       await fs.mkdir(dir)
       await fs.writeFile(
@@ -132,7 +132,7 @@ describe("capture-evidence.py", () => {
       expect(result.type).toBe("web-app")
     })
 
-    test("detects cli-tool from package.json with bin field", async () => {
+    test("从包含 bin 字段的 package.json 检测 cli-tool", async () => {
       const dir = path.join(tmpDir, "clitool")
       await fs.mkdir(dir)
       await fs.writeFile(
@@ -145,7 +145,7 @@ describe("capture-evidence.py", () => {
       expect(result.type).toBe("cli-tool")
     })
 
-    test("detects desktop-app from electron dependency", async () => {
+    test("从 electron 依赖检测 desktop-app", async () => {
       const dir = path.join(tmpDir, "electron")
       await fs.mkdir(dir)
       await fs.writeFile(
@@ -158,7 +158,7 @@ describe("capture-evidence.py", () => {
       expect(result.type).toBe("desktop-app")
     })
 
-    test("detects library when manifest exists but no web/CLI signals", async () => {
+    test("当 manifest 存在但没有 web/CLI 信号时检测为 library", async () => {
       const dir = path.join(tmpDir, "lib")
       await fs.mkdir(dir)
       await fs.writeFile(
@@ -171,7 +171,7 @@ describe("capture-evidence.py", () => {
       expect(result.type).toBe("library")
     })
 
-    test("detects text-only when no manifest exists", async () => {
+    test("当没有 manifest 时检测为 text-only", async () => {
       const dir = path.join(tmpDir, "textonly")
       await fs.mkdir(dir)
       await fs.writeFile(path.join(dir, "README.md"), "# Hello")
@@ -181,7 +181,7 @@ describe("capture-evidence.py", () => {
       expect(result.type).toBe("text-only")
     })
 
-    test("electron takes priority over web-app", async () => {
+    test("electron 优先级高于 web-app", async () => {
       const dir = path.join(tmpDir, "electron-react")
       await fs.mkdir(dir)
       await fs.writeFile(
@@ -194,7 +194,7 @@ describe("capture-evidence.py", () => {
       expect(result.type).toBe("desktop-app")
     })
 
-    test("detects web-app from Gemfile with rails", async () => {
+    test("从包含 rails 的 Gemfile 检测 web-app", async () => {
       const dir = path.join(tmpDir, "rails")
       await fs.mkdir(dir)
       await fs.writeFile(path.join(dir, "Gemfile"), 'gem "rails", "~> 7.0"')
@@ -204,7 +204,7 @@ describe("capture-evidence.py", () => {
       expect(result.type).toBe("web-app")
     })
 
-    test("detects cli-tool from go.mod with cmd/ directory", async () => {
+    test("从包含 cmd/ 目录的 go.mod 检测 cli-tool", async () => {
       const dir = path.join(tmpDir, "gocli")
       await fs.mkdir(dir)
       await fs.writeFile(path.join(dir, "go.mod"), "module example.com/mycli\n\ngo 1.21")
@@ -216,13 +216,13 @@ describe("capture-evidence.py", () => {
     })
   })
 
-  // --- Recommend ---
+  // --- 推荐 ---
 
   describe("recommend", () => {
     const allTools = '{"agent_browser":true,"vhs":true,"silicon":true,"ffmpeg":true,"ffprobe":true}'
     const noTools = '{"agent_browser":false,"vhs":false,"silicon":false,"ffmpeg":false,"ffprobe":false}'
 
-    test("web-app with browser + ffmpeg recommends browser-reel", async () => {
+    test("有 browser + ffmpeg 的 web-app 推荐 browser-reel", async () => {
       const { exitCode, stdout } = await run(
         "recommend", "--project-type", "web-app", "--change-type", "states", "--tools", allTools,
       )
@@ -231,7 +231,7 @@ describe("capture-evidence.py", () => {
       expect(result.recommended).toBe("browser-reel")
     })
 
-    test("cli-tool with motion + vhs recommends terminal-recording", async () => {
+    test("有 motion + vhs 的 cli-tool 推荐 terminal-recording", async () => {
       const { exitCode, stdout } = await run(
         "recommend", "--project-type", "cli-tool", "--change-type", "motion", "--tools", allTools,
       )
@@ -240,7 +240,7 @@ describe("capture-evidence.py", () => {
       expect(result.recommended).toBe("terminal-recording")
     })
 
-    test("cli-tool with states + silicon recommends screenshot-reel", async () => {
+    test("有 states + silicon 的 cli-tool 推荐 screenshot-reel", async () => {
       const tools = '{"agent_browser":false,"vhs":false,"silicon":true,"ffmpeg":true,"ffprobe":true}'
       const { exitCode, stdout } = await run(
         "recommend", "--project-type", "cli-tool", "--change-type", "states", "--tools", tools,
@@ -250,7 +250,7 @@ describe("capture-evidence.py", () => {
       expect(result.recommended).toBe("screenshot-reel")
     })
 
-    test("library always recommends static-screenshots", async () => {
+    test("library 始终推荐 static-screenshots", async () => {
       const { exitCode, stdout } = await run(
         "recommend", "--project-type", "library", "--change-type", "states", "--tools", allTools,
       )
@@ -259,7 +259,7 @@ describe("capture-evidence.py", () => {
       expect(result.recommended).toBe("static-screenshots")
     })
 
-    test("no tools always falls back to static-screenshots", async () => {
+    test("没有可用工具时始终回退到 static-screenshots", async () => {
       const { exitCode, stdout } = await run(
         "recommend", "--project-type", "cli-tool", "--change-type", "motion", "--tools", noTools,
       )
@@ -268,7 +268,7 @@ describe("capture-evidence.py", () => {
       expect(result.recommended).toBe("static-screenshots")
     })
 
-    test("available list includes only tiers with tools present", async () => {
+    test("available 列表仅包含拥有对应工具的层级", async () => {
       const tools = '{"agent_browser":false,"vhs":true,"silicon":false,"ffmpeg":true,"ffprobe":true}'
       const { exitCode, stdout } = await run(
         "recommend", "--project-type", "cli-tool", "--change-type", "motion", "--tools", tools,
@@ -282,15 +282,15 @@ describe("capture-evidence.py", () => {
     })
   })
 
-  // --- Stitch arg validation ---
+  // --- stitch 参数校验 ---
 
   describe("stitch arg validation", () => {
-    test("stitch with no args fails", async () => {
+    test("不带参数的 stitch 失败", async () => {
       const { exitCode, stderr } = await run("stitch")
       expect(exitCode).not.toBe(0)
     })
 
-    test("stitch fails on missing frame file", async () => {
+    test("缺少帧文件时 stitch 失败", async () => {
       const { exitCode, stderr } = await run(
         "stitch", "out.gif", "/tmp/nonexistent-frame-abc123.png",
       )
@@ -298,7 +298,7 @@ describe("capture-evidence.py", () => {
       expect(stderr).toContain("Frame not found")
     })
 
-    test("upload fails on missing file", async () => {
+    test("缺少文件时 upload 失败", async () => {
       const { exitCode, stderr } = await run(
         "upload", "/tmp/nonexistent-file-abc123.gif",
       )
@@ -307,7 +307,7 @@ describe("capture-evidence.py", () => {
     })
   })
 
-  // --- Stitch integration (requires ffmpeg) ---
+  // --- stitch 集成（需要 ffmpeg） ---
 
   describe("stitch integration", () => {
     let tmpDir: string
@@ -337,7 +337,7 @@ describe("capture-evidence.py", () => {
       if (tmpDir) await fs.rm(tmpDir, { recursive: true, force: true })
     })
 
-    test("stitches frames into a GIF", async () => {
+    test("将帧拼接为 GIF", async () => {
       if (!hasFFmpeg) {
         console.log("Skipping: ffmpeg not available")
         return
@@ -364,7 +364,7 @@ describe("capture-evidence.py", () => {
       expect(header.toString("ascii").startsWith("GIF")).toBe(true)
     })
 
-    test("stitches 3 frames into a GIF", async () => {
+    test("将 3 帧拼接为 GIF", async () => {
       if (!hasFFmpeg) {
         console.log("Skipping: ffmpeg not available")
         return
@@ -382,7 +382,7 @@ describe("capture-evidence.py", () => {
       expect(stdout).toContain("Stitching 3 frames")
     })
 
-    test("default duration is used when --duration not specified", async () => {
+    test("未指定 --duration 时使用默认时长", async () => {
       if (!hasFFmpeg) {
         console.log("Skipping: ffmpeg not available")
         return

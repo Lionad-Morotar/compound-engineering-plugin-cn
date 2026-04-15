@@ -1,64 +1,64 @@
 # YAML Frontmatter Schema
 
-`schema.yaml` in this directory is the canonical contract for `docs/solutions/` frontmatter written by `ce:compound`.
+本目录下的 `schema.yaml` 是 `ce:compound` 编写的 `docs/solutions/` frontmatter 的规范契约。
 
-Use this file as the quick reference for:
-- required fields
-- enum values
-- validation expectations
-- category mapping
-- track classification (bug vs knowledge)
+本文件作为快速参考，涵盖：
+- 必填字段
+- 枚举值
+- 验证预期
+- 分类映射
+- 轨道分类（bug vs knowledge）
 
-## Tracks
+## 轨道
 
-The `problem_type` determines which **track** applies. Each track has different required and optional fields.
+`problem_type` 决定适用哪个**轨道**。每个轨道有不同的必填和可选字段。
 
-| Track | problem_types | Description |
-|-------|--------------|-------------|
-| **Bug** | `build_error`, `test_failure`, `runtime_error`, `performance_issue`, `database_issue`, `security_issue`, `ui_bug`, `integration_issue`, `logic_error` | Defects and failures that were diagnosed and fixed |
-| **Knowledge** | `best_practice`, `documentation_gap`, `workflow_issue`, `developer_experience` | Practices, patterns, workflow improvements, and documentation |
+| 轨道 | problem_types | 描述 |
+|------|--------------|------|
+| **Bug** | `build_error`, `test_failure`, `runtime_error`, `performance_issue`, `database_issue`, `security_issue`, `ui_bug`, `integration_issue`, `logic_error` | 已诊断并修复的缺陷和故障 |
+| **知识** | `best_practice`, `documentation_gap`, `workflow_issue`, `developer_experience` | 实践、模式、工作流改进和文档 |
 
-## Required Fields (both tracks)
+## 必填字段（两个轨道通用）
 
-- **module**: Module or area affected
-- **date**: ISO date in `YYYY-MM-DD`
-- **problem_type**: One of the values listed in the Tracks table above
-- **component**: One of `rails_model`, `rails_controller`, `rails_view`, `service_object`, `background_job`, `database`, `frontend_stimulus`, `hotwire_turbo`, `email_processing`, `brief_system`, `assistant`, `authentication`, `payments`, `development_workflow`, `testing_framework`, `documentation`, `tooling`
-- **severity**: One of `critical`, `high`, `medium`, `low`
+- **module**：受影响的模块或区域
+- **date**：ISO 日期格式 `YYYY-MM-DD`
+- **problem_type**：上表 Tracks 中列出的值之一
+- **component**：`rails_model`、`rails_controller`、`rails_view`、`service_object`、`background_job`、`database`、`frontend_stimulus`、`hotwire_turbo`、`email_processing`、`brief_system`、`assistant`、`authentication`、`payments`、`development_workflow`、`testing_framework`、`documentation`、`tooling` 之一
+- **severity**：`critical`、`high`、`medium`、`low` 之一
 
-## Bug Track Fields
+## Bug 轨道字段
 
-Required:
-- **symptoms**: YAML array with 1-5 observable symptoms (errors, broken behavior)
-- **root_cause**: One of `missing_association`, `missing_include`, `missing_index`, `wrong_api`, `scope_issue`, `thread_violation`, `async_timing`, `memory_leak`, `config_error`, `logic_error`, `test_isolation`, `missing_validation`, `missing_permission`, `missing_workflow_step`, `inadequate_documentation`, `missing_tooling`, `incomplete_setup`
-- **resolution_type**: One of `code_fix`, `migration`, `config_change`, `test_fix`, `dependency_update`, `environment_setup`, `workflow_improvement`, `documentation_update`, `tooling_addition`, `seed_data_update`
+必填：
+- **symptoms**：YAML 数组，包含 1-5 个可观察症状（错误、异常行为）
+- **root_cause**：`missing_association`、`missing_include`、`missing_index`、`wrong_api`、`scope_issue`、`thread_violation`、`async_timing`、`memory_leak`、`config_error`、`logic_error`、`test_isolation`、`missing_validation`、`missing_permission`、`missing_workflow_step`、`inadequate_documentation`、`missing_tooling`、`incomplete_setup` 之一
+- **resolution_type**：`code_fix`、`migration`、`config_change`、`test_fix`、`dependency_update`、`environment_setup`、`workflow_improvement`、`documentation_update`、`tooling_addition`、`seed_data_update` 之一
 
-## Knowledge Track Fields
+## 知识轨道字段
 
-No additional required fields beyond the shared ones. All fields below are optional:
+除通用必填字段外，无额外必填字段。以下所有字段均为可选：
 
-- **applies_when**: Conditions or situations where this guidance applies
-- **symptoms**: Observable gaps or friction that prompted this guidance
-- **root_cause**: Underlying cause, if there is a specific one
-- **resolution_type**: Type of change, if applicable
+- **applies_when**：此指导适用的条件或情境
+- **symptoms**：促使产生此指导的可观察缺口或摩擦
+- **root_cause**：根本原因，如有具体原因
+- **resolution_type**：变更类型，如适用
 
-## Optional Fields (both tracks)
+## 可选字段（两个轨道通用）
 
-- **related_components**: Other components involved
-- **tags**: Search keywords, lowercase and hyphen-separated
+- **related_components**：涉及的其他组件
+- **tags**：搜索关键词，小写且用连字符分隔
 
-## Optional Fields (bug track only)
+## 可选字段（仅限 bug 轨道）
 
-- **rails_version**: Rails version in `X.Y.Z` format
+- **rails_version**：Rails 版本，格式为 `X.Y.Z`
 
-## Backward Compatibility
+## 向后兼容性
 
-Docs created before the track system may have `symptoms`/`root_cause`/`resolution_type` on knowledge-type problem_types. These are valid legacy docs:
+在轨道系统之前创建的文档可能在知识类型 problem_type 上包含 `symptoms`/`root_cause`/`resolution_type`。这些是有效的遗留文档：
 
-- Bug-track fields present on a knowledge-track doc are harmless. Do not strip them during refresh unless the doc is being rewritten for other reasons.
-- When creating **new** docs, follow the track rules above.
+- 知识轨道文档上存在 bug 轨道字段是无害的。除非文档因其他原因正在重写，否则不要在 refresh 期间删除它们。
+- 创建**新**文档时，请遵循上述轨道规则。
 
-## Category Mapping
+## 分类映射
 
 - `build_error` -> `docs/solutions/build-errors/`
 - `test_failure` -> `docs/solutions/test-failures/`
@@ -74,14 +74,14 @@ Docs created before the track system may have `symptoms`/`root_cause`/`resolutio
 - `best_practice` -> `docs/solutions/best-practices/`
 - `documentation_gap` -> `docs/solutions/documentation-gaps/`
 
-## Validation Rules
+## 验证规则
 
-1. Determine the track from `problem_type` using the Tracks table.
-2. All shared required fields must be present.
-3. Bug-track required fields (`symptoms`, `root_cause`, `resolution_type`) must be present on bug-track docs.
-4. Knowledge-track docs have no additional required fields beyond the shared ones.
-5. Bug-track fields on existing knowledge-track docs are harmless (see Backward Compatibility).
-6. Enum fields must match the allowed values exactly.
-7. Array fields must respect min/max item counts.
-8. `date` must match `YYYY-MM-DD`.
-9. `rails_version`, if present, must match `X.Y.Z` and only applies to bug-track docs.
+1. 使用 Tracks 表从 `problem_type` 确定轨道。
+2. 所有共享必填字段必须存在。
+3. Bug 轨道必填字段（`symptoms`、`root_cause`、`resolution_type`）必须在 bug 轨道文档中存在。
+4. 知识轨道文档除通用必填字段外，无额外必填字段。
+5. 现有知识轨道文档上的 bug 轨道字段是无害的（参见向后兼容性）。
+6. 枚举字段必须完全匹配允许值。
+7. 数组字段必须遵守最小/最大项数限制。
+8. `date` 必须匹配 `YYYY-MM-DD`。
+9. `rails_version` 如存在，必须匹配 `X.Y.Z`，且仅适用于 bug 轨道文档。

@@ -191,7 +191,12 @@ describe("extract-skeleton", () => {
     const fixture = await Bun.file(
       path.join(FIXTURES_DIR, "codex-session.jsonl")
     ).text()
-    const { stdout } = await runScript("extract-skeleton.py", [], fixture)
+    const { stdout, exitCode } = await runScript(
+      "extract-skeleton.py",
+      [],
+      fixture
+    )
+    expect(exitCode).toBe(0)
     expect(stdout).toContain("[user] Fix the auth bug in middleware")
     expect(stdout).not.toContain("system_instruction")
     expect(stdout).toContain(

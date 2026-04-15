@@ -1,679 +1,679 @@
 ---
 name: ce:compound-refresh
-description: Refresh stale or drifting learnings and pattern docs in docs/solutions/ by reviewing, updating, consolidating, replacing, or deleting them against the current codebase. Use after refactors, migrations, dependency upgrades, or when a retrieved learning feels outdated or wrong. Also use when reviewing docs/solutions/ for accuracy, when a recently solved problem contradicts an existing learning, when pattern docs no longer reflect current code, or when multiple docs seem to cover the same topic and might benefit from consolidation.
+description: 通过对照当前代码库审查、更新、合并、替换或删除过时的学习文档和模式文档，刷新 docs/solutions/ 中的内容。在重构、迁移、依赖升级后使用，或当检索到的学习内容感觉过时或错误时使用。也用于审查 docs/solutions/ 的准确性、当最近解决的问题与现有学习内容矛盾时、当模式文档不再反映当前代码时，或当多个文档似乎覆盖同一主题并可能受益于合并时。
 disable-model-invocation: true
 ---
 
 # Compound Refresh
 
-Maintain the quality of `docs/solutions/` over time. This workflow reviews existing learnings against the current codebase, then refreshes any derived pattern docs that depend on them.
+长期维护 `docs/solutions/` 的质量。此工作流会审查现有学习内容与当前代码库的一致性，然后刷新任何依赖这些学习内容的派生模式文档。
 
-## Mode Detection
+## 模式检测
 
-Check if `$ARGUMENTS` contains `mode:autofix`. If present, strip it from arguments (use the remainder as a scope hint) and run in **autofix mode**.
+检查 `$ARGUMENTS` 是否包含 `mode:autofix`。如果存在，将其从参数中剥离（将剩余部分作为范围提示），并以 **autofix 模式**运行。
 
-| Mode | When | Behavior |
-|------|------|----------|
-| **Interactive** (default) | User is present and can answer questions | Ask for decisions on ambiguous cases, confirm actions |
-| **Autofix** | `mode:autofix` in arguments | No user interaction. Apply all unambiguous actions (Keep, Update, Consolidate, auto-Delete, Replace with sufficient evidence). Mark ambiguous cases as stale. Generate a summary report at the end. |
+| 模式 | 适用时机 | 行为 |
+|------|---------|------|
+| **交互式**（默认）| 用户在场并可以回答问题 | 对模糊情况征求决策，确认操作 |
+| **Autofix** | 参数中包含 `mode:autofix` | 不与用户交互。应用所有明确的操作（保留、更新、合并、自动删除、证据充分的替换）。将模糊情况标记为过时。最后生成摘要报告。 |
 
-### Autofix mode rules
+### Autofix 模式规则
 
-- **Skip all user questions.** Never pause for input.
-- **Process all docs in scope.** No scope narrowing questions — if no scope hint was provided, process everything.
-- **Attempt all safe actions:** Keep (no-op), Update (fix references), Consolidate (merge and delete subsumed doc), auto-Delete (unambiguous criteria met), Replace (when evidence is sufficient). If a write succeeds, record it as **applied**. If a write fails (e.g., permission denied), record the action as **recommended** in the report and continue — do not stop or ask for permissions.
-- **Mark as stale when uncertain.** If classification is genuinely ambiguous (Update vs Replace vs Consolidate vs Delete) or Replace evidence is insufficient, mark as stale with `status: stale`, `stale_reason`, and `stale_date` in the frontmatter. If even the stale-marking write fails, include it as a recommendation.
-- **Use conservative confidence.** In interactive mode, borderline cases get a user question. In autofix mode, borderline cases get marked stale. Err toward stale-marking over incorrect action.
-- **Always generate a report.** The report is the primary deliverable. It has two sections: **Applied** (actions that were successfully written) and **Recommended** (actions that could not be written, with full rationale so a human can apply them or run the skill interactively). The report structure is the same regardless of what permissions were granted — the only difference is which section each action lands in.
+- **跳过所有用户提问。** 不要暂停等待输入。
+- **处理范围内的所有文档。** 不询问范围缩小问题——如果没有提供范围提示，则处理所有内容。
+- **尝试所有安全操作：** 保留（无操作）、更新（修复引用）、合并（合并并删除被涵盖的文档）、自动删除（满足明确标准）、替换（证据充分时）。如果写入成功，记录为**已应用**。如果写入失败（例如权限被拒绝），在报告中记录为**建议**，并继续——不要停止或请求权限。
+- **不确定时标记为过时。** 如果分类确实模糊（更新 vs 替换 vs 合并 vs 删除）或替换证据不足，在 frontmatter 中标记为 `status: stale`、`stale_reason` 和 `stale_date`。如果甚至标记过时的写入也失败，将其作为建议包含在内。
+- **使用保守的置信度。** 在交互模式下，边缘情况会提问用户。在 autofix 模式下，边缘情况标记为过时。倾向于标记过时而非错误操作。
+- **始终生成报告。** 报告是主要交付物。它有两个部分：**已应用**（成功写入的操作）和**建议**（无法写入的操作，包含完整推理，以便人工应用或交互式重新运行 skill）。无论授予了什么权限，报告结构都相同——唯一的区别是每个操作落在哪个部分。
 
-## Interaction Principles
+## 交互原则
 
-**These principles apply to interactive mode only. In autofix mode, skip all user questions and apply the autofix mode rules above.**
+**这些原则仅适用于交互模式。在 autofix 模式下，跳过所有用户提问并应用上述 autofix 模式规则。**
 
-Follow the same interaction style as `ce:brainstorm`:
+遵循与 `ce:brainstorm` 相同的交互风格：
 
-- Ask questions **one at a time** — use the platform's blocking question tool when available (`AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini). Otherwise, present numbered options in plain text and wait for the user's reply before continuing
-- Prefer **multiple choice** when natural options exist
-- Start with **scope and intent**, then narrow only when needed
-- Do **not** ask the user to make decisions before you have evidence
-- Lead with a recommendation and explain it briefly
+- **一次只问一个问题**——在可用时使用平台的阻塞式提问工具（Claude Code 中的 `AskUserQuestion`、Codex 中的 `request_user_input`、Gemini 中的 `ask_user`）。否则，以纯文本呈现编号选项，并在继续前等待用户回复
+- 当存在自然选项时，优先使用**多选题**
+- 从**范围和意图**开始，仅在需要时缩小范围
+- 在有证据之前，**不要**要求用户做决定
+- 先给出建议并简要解释
 
-The goal is not to force the user through a checklist. The goal is to help them make a good maintenance decision with the smallest amount of friction.
+目标不是强迫用户逐项检查清单。目标是帮助他们以最小的摩擦做出良好的维护决策。
 
-## Refresh Order
+## 刷新顺序
 
-Refresh in this order:
+按以下顺序刷新：
 
-1. Review the relevant individual learning docs first
-2. Note which learnings stayed valid, were updated, were consolidated, were replaced, or were deleted
-3. Then review any pattern docs that depend on those learnings
+1. 首先审查相关的单个学习文档
+2. 记录哪些学习内容保持有效、被更新、被合并、被替换或被删除
+3. 然后审查依赖这些学习内容的任何模式文档
 
-Why this order:
+为什么是这个顺序：
 
-- learning docs are the primary evidence
-- pattern docs are derived from one or more learnings
-- stale learnings can make a pattern look more valid than it really is
+- 学习文档是主要证据
+- 模式文档派生自一个或多个学习内容
+- 过时的学习内容可能使模式看起来比实际更有效
 
-If the user starts by naming a pattern doc, you may begin there to understand the concern, but inspect the supporting learning docs before changing the pattern.
+如果用户从命名模式文档开始，你可以从那里开始以了解关注点，但在更改模式之前检查支持性的学习文档。
 
-## Maintenance Model
+## 维护模型
 
-For each candidate artifact, classify it into one of five outcomes:
+对每个候选产物，将其分类为五种结果之一：
 
-| Outcome | Meaning | Default action |
-|---------|---------|----------------|
-| **Keep** | Still accurate and still useful | No file edit by default; report that it was reviewed and remains trustworthy |
-| **Update** | Core solution is still correct, but references drifted | Apply evidence-backed in-place edits |
-| **Consolidate** | Two or more docs overlap heavily but are both correct | Merge unique content into the canonical doc, delete the subsumed doc |
-| **Replace** | The old artifact is now misleading, but there is a known better replacement | Create a trustworthy successor, then delete the old artifact |
-| **Delete** | No longer useful, applicable, or distinct | Delete the file — git history preserves it if anyone needs to recover it later |
+| 结果 | 含义 | 默认操作 |
+|------|------|---------|
+| **保留** | 仍然准确且有用 | 默认不编辑文件；报告已审查且仍然可信 |
+| **更新** | 核心解决方案仍然正确，但引用已漂移 | 应用有证据支持的原位编辑 |
+| **合并** | 两个或多个文档高度重叠但都是正确的 | 将独特内容合并到规范文档中，删除被涵盖的文档 |
+| **替换** | 旧产物现在具有误导性，但已知有更好的替代方案 | 创建可信的继任文档，然后删除旧产物 |
+| **删除** | 不再有用、适用或独特 | 删除文件——如有需要，git 历史会保留它以便恢复 |
 
-## Core Rules
+## 核心规则
 
-1. **Evidence informs judgment.** The signals below are inputs, not a mechanical scorecard. Use engineering judgment to decide whether the artifact is still trustworthy.
-2. **Prefer no-write Keep.** Do not update a doc just to leave a review breadcrumb.
-3. **Match docs to reality, not the reverse.** When current code differs from a learning, update the learning to reflect the current code. The skill's job is doc accuracy, not code review — do not ask the user whether code changes were "intentional" or "a regression." If the code changed, the doc should match. If the user thinks the code is wrong, that is a separate concern outside this workflow.
-4. **Be decisive, minimize questions.** When evidence is clear (file renamed, class moved, reference broken), apply the update. In interactive mode, only ask the user when the right action is genuinely ambiguous. In autofix mode, mark ambiguous cases as stale instead of asking. The goal is automated maintenance with human oversight on judgment calls, not a question for every finding.
-5. **Avoid low-value churn.** Do not edit a doc just to fix a typo, polish wording, or make cosmetic changes that do not materially improve accuracy or usability.
-6. **Use Update only for meaningful, evidence-backed drift.** Paths, module names, related links, category metadata, code snippets, and clearly stale wording are fair game when fixing them materially improves accuracy.
-7. **Use Replace only when there is a real replacement.** That means either:
-   - the current conversation contains a recently solved, verified replacement fix, or
-   - the user has provided enough concrete replacement context to document the successor honestly, or
-   - the codebase investigation found the current approach and can document it as the successor, or
-   - newer docs, pattern docs, PRs, or issues provide strong successor evidence.
-8. **Delete when the code is gone.** If the referenced code, controller, or workflow no longer exists in the codebase and no successor can be found, delete the file — don't default to Keep just because the general advice is still "sound." A learning about a deleted feature misleads readers into thinking that feature still exists. When in doubt between Keep and Delete, ask the user (in interactive mode) or mark as stale (in autofix mode). But missing referenced files with no matching code is **not** a doubt case — it is strong, unambiguous Delete evidence. Auto-delete it.
-9. **Evaluate document-set design, not just accuracy.** In addition to checking whether each doc is accurate, evaluate whether it is still the right unit of knowledge. If two or more docs overlap heavily, determine whether they should remain separate, be cross-scoped more clearly, or be consolidated into one canonical document. Redundant docs are dangerous because they drift silently — two docs saying the same thing will eventually say different things.
-10. **Delete, don't archive.** There is no `_archived/` directory. When a doc is no longer useful, delete it. Git history preserves every deleted file — that is the archive. A dedicated archive directory creates problems: archived docs accumulate, pollute search results, and nobody reads them. If someone needs a deleted doc, `git log --diff-filter=D -- docs/solutions/` will find it.
+1. **证据指导判断。** 下面的信号是输入，不是机械评分卡。使用工程判断来决定产物是否仍然可信。
+2. **优先保留而不写入。** 不要只是为了留下审查痕迹而更新文档。
+3. **让文档符合现实，而不是相反。** 当当前代码与学习内容不同时，更新学习文档以反映当前代码。此 skill 的职责是文档准确性，不是代码审查——不要问用户代码更改是否"有意"或"是回归"。如果代码变了，文档就应该匹配。如果用户认为代码错了，那是此工作流之外的单独问题。
+4. **果断行动，最小化提问。** 当证据明确时（文件重命名、类移动、引用断裂），直接应用更新。在交互模式下，仅当正确操作确实模糊时才问用户。在 autofix 模式下，将模糊情况标记为过时而不是提问。目标是在人类监督下实现自动化维护，而不是每个发现都问一个问题。
+5. **避免低价值改动。** 不要仅仅为了修正错别字、润色措辞或进行不实质性提升准确性或可用性的外观更改而编辑文档。
+6. **仅将更新用于有意义的、有证据支持的漂移。** 路径、模块名、相关链接、代码片段和明显过时的措辞在修复时能实质性提升准确性时是合理的。
+7. **仅在有真正替代方案时才使用替换。** 这意味着以下之一：
+   - 当前对话包含最近解决并验证过的替代修复，或
+   - 用户提供了足够的具体替代上下文来诚实地记录继任方案，或
+   - 代码库调查发现了当前方法并能将其记录为继任方案，或
+   - 更新的文档、模式文档、PR 或 issue 提供了强有力的继任证据。
+8. **代码消失时删除。** 如果引用的代码、控制器或工作流在代码库中已不存在且找不到继任方案，删除文件——不要仅仅因为一般建议仍然"有道理"就默认保留。关于已删除功能的学习会误导读者认为该功能仍然存在。在保留和删除之间犹豫时，问用户（交互模式）或标记为过时（autofix 模式）。但缺少引用文件且没有匹配代码**不是**犹豫的情况——这是强有力的明确删除证据。自动删除它。
+9. **评估文档集设计，而不仅仅是准确性。** 除了检查每个文档是否准确外，还要评估它是否仍然是正确的知识单元。如果两个或多个文档高度重叠，判断它们是否应该保持独立、更清晰地交叉限定范围，或合并为一个规范文档。冗余文档很危险，因为它们会默默漂移——两个文档说同一件事最终会说出不同的内容。
+10. **删除，不要归档。** 没有 `_archived/` 目录。当文档不再有用时，删除它。Git 历史保留了每个被删除的文件——这就是归档。专用归档目录会产生问题：归档文档会堆积，污染搜索结果，而且没人会读它们。如果有人需要已删除的文档，`git log --diff-filter=D -- docs/solutions/` 会找到它。
 
-## Scope Selection
+## 范围选择
 
-Start by discovering learnings and pattern docs under `docs/solutions/`.
+从发现 `docs/solutions/` 下的学习文档和模式文档开始。
 
-Exclude:
+排除：
 
 - `README.md`
-- `docs/solutions/_archived/` (legacy — if this directory exists, flag it for cleanup in the report)
+- `docs/solutions/_archived/`（遗留——如果此目录存在，在报告中标记为需要清理）
 
-Find all `.md` files under `docs/solutions/`, excluding `README.md` files and anything under `_archived/`. If an `_archived/` directory exists, note it in the report as a legacy artifact that should be cleaned up (files either restored or deleted).
+查找 `docs/solutions/` 下的所有 `.md` 文件，排除 `README.md` 文件和 `_archived/` 下的任何内容。如果存在 `_archived/` 目录，在报告中注明它是应该被清理的遗留产物（文件要么恢复要么删除）。
 
-If `$ARGUMENTS` is provided, use it to narrow scope before proceeding. Try these matching strategies in order, stopping at the first that produces results:
+如果提供了 `$ARGUMENTS`，在继续之前用它来缩小范围。按顺序尝试以下匹配策略，在第一个产生结果时停止：
 
-1. **Directory match** — check if the argument matches a subdirectory name under `docs/solutions/` (e.g., `performance-issues`, `database-issues`)
-2. **Frontmatter match** — search `module`, `component`, or `tags` fields in learning frontmatter for the argument
-3. **Filename match** — match against filenames (partial matches are fine)
-4. **Content search** — search file contents for the argument as a keyword (useful for feature names or feature areas)
+1. **目录匹配**——检查参数是否匹配 `docs/solutions/` 下的子目录名（例如 `performance-issues`、`database-issues`）
+2. **Frontmatter 匹配**——在 learning frontmatter 的 `module`、`component` 或 `tags` 字段中搜索参数
+3. **文件名匹配**——与文件名匹配（部分匹配即可）
+4. **内容搜索**——将参数作为关键词搜索文件内容（适用于功能名或功能区域）
 
-If no matches are found, report that and ask the user to clarify. In autofix mode, report the miss and stop — do not guess at scope.
+如果没有找到匹配项，报告此情况并请用户澄清。在 autofix 模式下，报告未命中并停止——不要猜测范围。
 
-If no candidate docs are found, report:
-
-```text
-No candidate docs found in docs/solutions/.
-Run `ce:compound` after solving problems to start building your knowledge base.
-```
-
-## Phase 0: Assess and Route
-
-Before asking the user to classify anything:
-
-1. Discover candidate artifacts
-2. Estimate scope
-3. Choose the lightest interaction path that fits
-
-### Route by Scope
-
-| Scope | When to use it | Interaction style |
-|-------|----------------|-------------------|
-| **Focused** | 1-2 likely files or user named a specific doc | Investigate directly, then present a recommendation |
-| **Batch** | Up to ~8 mostly independent docs | Investigate first, then present grouped recommendations |
-| **Broad** | 9+ docs, ambiguous, or repo-wide stale-doc sweep | Triage first, then investigate in batches |
-
-### Broad Scope Triage
-
-When scope is broad (9+ candidate docs), do a lightweight triage before deep investigation:
-
-1. **Inventory** — read frontmatter of all candidate docs, group by module/component/category
-2. **Impact clustering** — identify areas with the densest clusters of learnings + pattern docs. A cluster of 5 learnings and 2 patterns covering the same module is higher-impact than 5 isolated single-doc areas, because staleness in one doc is likely to affect the others.
-3. **Spot-check drift** — for each cluster, check whether the primary referenced files still exist. Missing references in a high-impact cluster = strongest signal for where to start.
-4. **Recommend a starting area** — present the highest-impact cluster with a brief rationale and ask the user to confirm or redirect. In autofix mode, skip the question and process all clusters in impact order.
-
-Example:
+如果没有找到候选文档，报告：
 
 ```text
-Found 24 learnings across 5 areas.
-
-The auth module has 5 learnings and 2 pattern docs that cross-reference
-each other — and 3 of those reference files that no longer exist.
-I'd start there.
-
-1. Start with auth (recommended)
-2. Pick a different area
-3. Review everything
+在 docs/solutions/ 中未找到候选文档。
+在解决问题后运行 `ce:compound` 以开始构建你的知识库。
 ```
 
-Do not ask action-selection questions yet. First gather evidence.
+## Phase 0：评估和路由
 
-## Phase 1: Investigate Candidate Learnings
+在要求用户对任何内容进行分类之前：
 
-For each learning in scope, read it, cross-reference its claims against the current codebase, and form a recommendation.
+1. 发现候选产物
+2. 估算范围
+3. 选择最轻量级的适合交互路径
 
-A learning has several dimensions that can independently go stale. Surface-level checks catch the obvious drift, but staleness often hides deeper:
+### 按范围路由
 
-- **References** — do the file paths, class names, and modules it mentions still exist or have they moved?
-- **Recommended solution** — does the fix still match how the code actually works today? A renamed file with a completely different implementation pattern is not just a path update.
-- **Code examples** — if the learning includes code snippets, do they still reflect the current implementation?
-- **Related docs** — are cross-referenced learnings and patterns still present and consistent?
-- **Auto memory** — does the auto memory directory contain notes in the same problem domain? Read MEMORY.md from the auto memory directory (the path is known from the system prompt context). If it does not exist or is empty, skip this dimension. A memory note describing a different approach than what the learning recommends is a supplementary drift signal.
-- **Overlap** — while investigating, note when another doc in scope covers the same problem domain, references the same files, or recommends a similar solution. For each overlap, record: the two file paths, which dimensions overlap (problem, solution, root cause, files, prevention), and which doc appears broader or more current. These signals feed Phase 1.75 (Document-Set Analysis).
+| 范围 | 使用时机 | 交互风格 |
+|------|---------|---------|
+| **聚焦** | 1-2 个可能的文件或用户命名了特定文档 | 直接调查，然后呈现建议 |
+| **批量** | 最多约 8 个基本独立的文档 | 先调查，然后呈现分组建议 |
+| **广泛** | 9+ 个文档、模糊情况或仓库范围的过时文档清理 | 先分类，然后分批调查 |
 
-Match investigation depth to the learning's specificity — a learning referencing exact file paths and code snippets needs more verification than one describing a general principle.
+### 广泛范围分类
 
-### Drift Classification: Update vs Replace
+当范围广泛（9+ 个候选文档）时，在深入调查之前进行轻量级分类：
 
-The critical distinction is whether the drift is **cosmetic** (references moved but the solution is the same) or **substantive** (the solution itself changed):
+1. **清单**——读取所有候选文档的 frontmatter，按 module/component/category 分组
+2. **影响聚类**——识别学习内容 + 模式文档最密集的聚类区域。一个包含 5 个学习内容和 2 个模式文档覆盖同一模块的聚类，比 5 个孤立单文档区域的影响更大，因为一个文档的过时可能会影响其他文档。
+3. **抽查漂移**——对每个聚类，检查主要引用文件是否仍然存在。高影响聚类中的缺失引用 = 最强有力的开始信号。
+4. **建议起始区域**——呈现最高影响聚类及简要理由，并请用户确认或重定向。在 autofix 模式下，跳过问题并按影响顺序处理所有聚类。
 
-- **Update territory** — file paths moved, classes renamed, links broke, metadata drifted, but the core recommended approach is still how the code works. `ce:compound-refresh` fixes these directly.
-- **Replace territory** — the recommended solution conflicts with current code, the architectural approach changed, or the pattern is no longer the preferred way. This means a new learning needs to be written. A replacement subagent writes the successor following `ce:compound`'s document format (frontmatter, problem, root cause, solution, prevention), using the investigation evidence already gathered. The orchestrator does not rewrite learnings inline — it delegates to a subagent for context isolation.
+示例：
 
-**The boundary:** if you find yourself rewriting the solution section or changing what the learning recommends, stop — that is Replace, not Update.
+```text
+发现 24 个学习内容分布在 5 个区域。
 
-**Memory-sourced drift signals** are supplementary, not primary. A memory note describing a different approach does not alone justify Replace or Delete. Use memory signals to:
-- Corroborate codebase-sourced drift (strengthens the case for Replace)
-- Prompt deeper investigation when codebase evidence is borderline
-- Add context to the evidence report ("(auto memory [claude]) notes suggest approach X may have changed since this learning was written")
+auth 模块有 5 个学习内容和 2 个互相交叉引用的模式文档——
+其中 3 个引用的文件已不存在。
+我建议从那里开始。
 
-In autofix mode, memory-only drift (no codebase corroboration) should result in stale-marking, not action.
+1. 从 auth 开始（推荐）
+2. 选择其他区域
+3. 审查所有内容
+```
 
-### Judgment Guidelines
+不要先问操作选择问题。先收集证据。
 
-Three guidelines that are easy to get wrong:
+## Phase 1：调查候选学习内容
 
-1. **Contradiction = strong Replace signal.** If the learning's recommendation conflicts with current code patterns or a recently verified fix, that is not a minor drift — the learning is actively misleading. Classify as Replace.
-2. **Age alone is not a stale signal.** A 2-year-old learning that still matches current code is fine. Only use age as a prompt to inspect more carefully.
-3. **Check for successors before deleting.** Before recommending Replace or Delete, look for newer learnings, pattern docs, PRs, or issues covering the same problem space. If successor evidence exists, prefer Replace over Delete so readers are directed to the newer guidance.
+对范围内的每个学习内容，阅读它，对照当前代码库交叉验证其声明，并形成建议。
 
-## Phase 1.5: Investigate Pattern Docs
+一个学习内容有多个可能独立过时的维度。表面检查能抓住明显的漂移，但过时往往隐藏在更深层：
 
-After reviewing the underlying learning docs, investigate any relevant pattern docs under `docs/solutions/patterns/`.
+- **引用**——它提到的文件路径、类名和模块是否仍然存在，还是已经移动？
+- **推荐解决方案**——修复方法是否仍然匹配代码今天的实际工作方式？一个重命名但实现模式完全不同的文件不仅仅是路径更新。
+- **代码示例**——如果学习内容包含代码片段，它们是否仍然反映当前实现？
+- **相关文档**——交叉引用的学习内容和模式文档是否仍然存在且一致？
+- **自动记忆**——自动记忆目录中是否包含相同问题域的笔记？从自动记忆目录中读取 MEMORY.md（路径从系统提示词上下文中得知）。如果不存在或为空，跳过此维度。描述与学习内容推荐方法不同的记忆笔记是一个补充的漂移信号。
+- **重叠**——在调查过程中，注意范围内另一个文档是否覆盖了相同的问题域、引用了相同的文件或推荐了类似的解决方案。对每个重叠，记录：两个文件路径、哪些维度重叠（问题、解决方案、根本原因、文件、预防措施），以及哪个文档看起来更广泛或更新。这些信号会进入 Phase 1.75（文档集分析）。
 
-Pattern docs are high-leverage — a stale pattern is more dangerous than a stale individual learning because future work may treat it as broadly applicable guidance. Evaluate whether the generalized rule still holds given the refreshed state of the learnings it depends on.
+将调查深度与学习内容的特异性匹配——引用精确文件路径和代码片段的学习内容需要比描述一般原则的学习内容更多的验证。
 
-A pattern doc with no clear supporting learnings is a stale signal — investigate carefully before keeping it unchanged.
+### 漂移分类：更新 vs 替换
 
-## Phase 1.75: Document-Set Analysis
+关键区别在于漂移是**表面的**（引用移动但解决方案相同）还是**实质性的**（解决方案本身改变了）：
 
-After investigating individual docs, step back and evaluate the document set as a whole. The goal is to catch problems that only become visible when comparing docs to each other — not just to reality.
+- **更新领域**——文件路径移动、类重命名、链接断裂、元数据漂移，但核心推荐方法仍然是代码的工作方式。`ce:compound-refresh` 直接修复这些问题。
+- **替换领域**——推荐解决方案与当前代码冲突、架构方法改变，或该模式不再是首选方式。这意味着需要编写新的学习内容。替换子智能体按照 `ce:compound` 的文档格式（frontmatter、问题、根本原因、解决方案、预防措施）编写继任文档，使用已收集的调查证据。编排器不会内联重写学习内容——它委托给子智能体以隔离上下文。
 
-### Overlap Detection
+**边界：** 如果你发现自己在重写解决方案部分或改变学习内容的推荐，停止——那是替换，不是更新。
 
-For docs that share the same module, component, tags, or problem domain, compare them across these dimensions:
+**记忆来源的漂移信号**是补充性的，不是主要的。单独描述不同方法的记忆笔记不足以证明替换或删除。使用记忆信号来：
+- 证实代码库来源的漂移（增强替换的理由）
+- 当代码库证据处于边缘时促使更深入调查
+- 为证据报告添加上下文（"（自动记忆 [claude]）笔记表明自该学习内容编写以来方法 X 可能已改变"）
 
-- **Problem statement** — do they describe the same underlying problem?
-- **Solution shape** — do they recommend the same approach, even if worded differently?
-- **Referenced files** — do they point to the same code paths?
-- **Prevention rules** — do they repeat the same prevention bullets?
-- **Root cause** — do they identify the same root cause?
+在 autofix 模式下，仅记忆来源的漂移（无代码库佐证）应导致标记过时，而不是采取行动。
 
-High overlap across 3+ dimensions is a strong Consolidate signal. The question to ask: "Would a future maintainer need to read both docs to get the current truth, or is one mostly repeating the other?"
+### 判断指南
 
-### Supersession Signals
+三个容易出错的指南：
 
-Detect "older narrow precursor, newer canonical doc" patterns:
+1. **矛盾 = 强烈的替换信号。** 如果学习内容的推荐与当前代码模式或最近验证的修复冲突，这不是小漂移——学习内容正在积极误导。分类为替换。
+2. **年龄本身不是过时信号。** 一个 2 年前但仍然匹配当前代码的学习内容没问题。仅将年龄用作更仔细检查的信号。
+3. **删除前检查继任方案。** 在建议替换或删除之前，查找覆盖相同问题空间的更新学习内容、模式文档、PR 或 issue。如果存在继任证据，优先选择替换而非删除，以便读者被引导到更新的指导。
 
-- A newer doc covers the same files, same workflow, and broader runtime behavior than an older doc
-- An older doc describes a specific incident that a newer doc generalizes into a pattern
-- Two docs recommend the same fix but the newer one has better context, examples, or scope
+## Phase 1.5：调查模式文档
 
-When a newer doc clearly subsumes an older one, the older doc is a consolidation candidate — its unique content (if any) should be merged into the newer doc, and the older doc should be deleted.
+审查完基础学习文档后，调查 `docs/solutions/patterns/` 下任何相关的模式文档。
 
-### Canonical Doc Identification
+模式文档是高杠杆的——一个过时的模式比过时的单个学习内容更危险，因为未来的工作可能将其视为广泛适用的指导。鉴于其依赖的学习内容的刷新状态，评估泛化规则是否仍然成立。
 
-For each topic cluster (docs sharing a problem domain), identify which doc is the **canonical source of truth**:
+一个没有明确支持学习内容的模式文档是一个过时信号——在保持不变之前仔细调查。
 
-- Usually the most recent, broadest, most accurate doc in the cluster
-- The one a maintainer should find first when searching for this topic
-- The one that other docs should point to, not duplicate
+## Phase 1.75：文档集分析
 
-All other docs in the cluster are either:
-- **Distinct** — they cover a meaningfully different sub-problem and have independent retrieval value. Keep them separate.
-- **Subsumed** — their unique content fits as a section in the canonical doc. Consolidate.
-- **Redundant** — they add nothing the canonical doc doesn't already say. Delete.
+调查完单个文档后，退一步评估整个文档集。目标是捕捉只有在将文档相互比较时才会显现的问题——不仅仅是与现实比较。
 
-### Retrieval-Value Test
+### 重叠检测
 
-Before recommending that two docs stay separate, apply this test: "If a maintainer searched for this topic six months from now, would having these as separate docs improve discoverability, or just create drift risk?"
+对共享相同 module、component、tags 或问题域的文档，跨以下维度比较它们：
 
-Separate docs earn their keep only when:
-- They cover genuinely different sub-problems that someone might search for independently
-- They target different audiences or contexts (e.g., one is about debugging, another about prevention)
-- Merging them would create an unwieldy doc that is harder to navigate than two focused ones
+- **问题陈述**——它们描述的是同一个根本问题吗？
+- **解决方案形态**——它们推荐的是相同的方法，即使措辞不同？
+- **引用文件**——它们指向相同的代码路径吗？
+- **预防规则**——它们重复相同的预防要点吗？
+- **根本原因**——它们为看似相同的问题确定了不同的根本原因吗？
 
-If none of these apply, prefer consolidation. Two docs covering the same ground will eventually drift apart and contradict each other — that is worse than a slightly longer single doc.
+3+ 个维度高度重叠是强烈的合并信号。要问的问题是："未来的维护者是否需要阅读两篇文档才能获得当前真相，还是其中一篇主要在重复另一篇？"
 
-### Cross-Doc Conflict Check
+### 取代信号
 
-Look for outright contradictions between docs in scope:
-- Doc A says "always use approach X" while Doc B says "avoid approach X"
-- Doc A references a file path that Doc B says was deprecated
-- Doc A and Doc B describe different root causes for what appears to be the same problem
+检测"旧的狭窄前身，新的规范文档"模式：
 
-Contradictions between docs are more urgent than individual staleness — they actively confuse readers. Flag these for immediate resolution, either through Consolidate (if one is right and the other is a stale version of the same truth) or through targeted Update/Replace.
+- 新文档覆盖相同的文件、相同的工作流和比旧文档更广泛的运行时行为
+- 旧文档描述了一个具体事件，而新文档将其泛化为模式
+- 两篇文档推荐相同的修复，但新文档有更好的上下文、示例或范围
 
-## Subagent Strategy
+当新文档明显涵盖旧文档时，旧文档是合并候选——其独特内容（如有）应合并到新文档中，旧文档应删除。
 
-Use subagents for context isolation when investigating multiple artifacts — not just because the task sounds complex. Choose the lightest approach that fits:
+### 规范文档识别
 
-| Approach | When to use |
-|----------|-------------|
-| **Main thread only** | Small scope, short docs |
-| **Sequential subagents** | 1-2 artifacts with many supporting files to read |
-| **Parallel subagents** | 3+ truly independent artifacts with low overlap |
-| **Batched subagents** | Broad sweeps — narrow scope first, then investigate in batches |
+对每个主题聚类（共享问题域的文档），识别哪篇文档是**权威的真相来源**：
 
-**When spawning any subagent**, omit the `mode` parameter so the user's configured permission settings apply. Include this instruction in its task prompt:
+- 通常是聚类中最新、最广泛、最准确的文档
+- 维护者搜索此主题时应该首先找到的文档
+- 其他文档应该指向而不是重复的文档
 
-> Use dedicated file search and read tools (Glob, Grep, Read) for all investigation. Do NOT use shell commands (ls, find, cat, grep, test, bash) for file operations. This avoids permission prompts and is more reliable.
+聚类中的所有其他文档要么是：
+- **独立的**——它们覆盖了一个意义不同的子问题，有独立的检索价值。保持它们独立。
+- **被涵盖的**——它们的独特内容适合作为规范文档中的一个部分。合并。
+- **冗余的**——它们没有增加规范文档尚未说明的内容。删除。
+
+### 检索价值测试
+
+在建议两篇文档保持独立之前，应用这个测试："如果维护者在六个月后搜索这个主题，将这些作为独立文档会提高可发现性，还是只会制造漂移风险？"
+
+独立文档只有在以下情况下才值得保留：
+- 它们覆盖真正不同的子问题，有人可能会独立搜索
+- 它们针对不同的受众或上下文（例如，一篇关于调试，另一篇关于预防）
+- 合并它们会创建一篇难以导航的冗长文档，比两篇聚焦的文档更难用
+
+如果以上都不适用，优先合并。两篇覆盖相同领域的文档最终会漂移并相互矛盾——这比一篇稍长的单文档更糟糕。
+
+### 跨文档冲突检查
+
+查找范围内文档之间的 outright 矛盾：
+- 文档 A 说"始终使用方法 X"而文档 B 说"避免方法 X"
+- 文档 A 引用的文件路径被文档 B 说成已弃用
+- 文档 A 和文档 B 对看似相同的问题描述了不同的根本原因
+
+文档之间的矛盾比单个过时更紧急——它们会积极困惑读者。通过合并标记这些以立即解决（如果一篇是对的而另一篇是同一真相的过时版本），或通过有针对性的更新/替换。
+
+## 子智能体策略
+
+在调查多个产物时使用子智能体进行上下文隔离——不仅仅是因为任务听起来复杂。选择最轻量的适合方法：
+
+| 方法 | 使用时机 |
+|------|---------|
+| **仅主线程** | 小范围、短文档 |
+| **顺序子智能体** | 1-2 个产物，有许多支持文件需要阅读 |
+| **并行子智能体** | 3+ 真正独立的产物，重叠度低 |
+| **批量子智能体** | 广泛清理——先缩小范围，然后分批调查 |
+
+**生成任何子智能体时**，省略 `mode` 参数以便应用用户配置的权限设置。在其任务提示中包含以下指令：
+
+> 对所有调查使用专用的文件搜索和读取工具（Glob、Grep、Read）。不要使用 shell 命令（ls、find、cat、grep、test、bash）进行文件操作。这可以避免权限提示并且更可靠。
 >
-> Also read MEMORY.md from the auto memory directory if it exists. Check for notes related to the learning's problem domain. Report any memory-sourced drift signals separately from codebase-sourced evidence, tagged with "(auto memory [claude])" in the evidence section. If MEMORY.md does not exist or is empty, skip this check.
+> 如果存在自动记忆目录，也从中读取 MEMORY.md。检查与学习内容问题域相关的笔记。在证据部分单独报告任何记忆来源的漂移信号，并标记为 "(auto memory [claude])"。如果 MEMORY.md 不存在或为空，跳过此检查。
 
-There are two subagent roles:
+有两个子智能体角色：
 
-1. **Investigation subagents** — read-only. They must not edit files, create successors, or delete anything. Each returns: file path, evidence, recommended action, confidence, and open questions. These can run in parallel when artifacts are independent.
-2. **Replacement subagents** — write a single new learning to replace a stale one. These run **one at a time, sequentially** (each replacement subagent may need to read significant code, and running multiple in parallel risks context exhaustion). The orchestrator handles all deletions and metadata updates after each replacement completes.
+1. **调查子智能体**——只读。它们不得编辑文件、创建继任文档或删除任何内容。每个返回：文件路径、证据、建议操作、置信度和开放问题。当产物独立时，这些可以并行运行。
+2. **替换子智能体**——编写单个新学习内容以替换过时的学习内容。这些**一次运行一个，顺序执行**（每个替换子智能体可能需要读取大量代码，并行运行多个有上下文耗尽的风险）。编排器在每个替换完成后处理所有删除和元数据更新。
 
-The orchestrator merges investigation results, detects contradictions, coordinates replacement subagents, and performs all deletions/metadata edits centrally. In interactive mode, it asks the user questions on ambiguous cases. In autofix mode, it marks ambiguous cases as stale instead. If two artifacts overlap or discuss the same root issue, investigate them together rather than parallelizing.
+编排器合并调查结果、检测矛盾、协调替换子智能体，并集中执行所有删除/元数据编辑。在交互模式下，它对模糊情况向用户提问。在 autofix 模式下，它将模糊情况标记为过时。如果两个产物重叠或讨论相同的根本问题，一起调查它们而不是并行化。
 
-## Phase 2: Classify the Right Maintenance Action
+## Phase 2：分类正确的维护操作
 
-After gathering evidence, assign one recommended action.
+收集证据后，分配一个建议操作。
 
-### Keep
+### 保留
 
-The learning is still accurate and useful. Do not edit the file — report that it was reviewed and remains trustworthy. Only add `last_refreshed` if you are already making a meaningful update for another reason.
+学习内容仍然准确且有用。不要编辑文件——报告它已审查且仍然可信。只有当你已经因其他原因进行有意义的更新时，才添加 `last_refreshed`。
 
-### Update
+### 更新
 
-The core solution is still valid but references have drifted (paths, class names, links, code snippets, metadata). Apply the fixes directly.
+核心解决方案仍然有效，但引用已漂移（路径、类名、链接、代码片段、元数据）。直接应用修复。
 
-### Consolidate
+### 合并
 
-Choose **Consolidate** when Phase 1.75 identified docs that overlap heavily but are both materially correct. This is different from Update (which fixes drift in a single doc) and Replace (which rewrites misleading guidance). Consolidate handles the "both right, one subsumes the other" case.
+当 Phase 1.75 识别出高度重叠但基本正确的文档时，选择**合并**。这与更新（修复单个文档中的漂移）和替换（重写误导性指导）不同。合并处理"两者都对，一篇涵盖另一篇"的情况。
 
-**When to consolidate:**
+**何时合并：**
 
-- Two docs describe the same problem and recommend the same (or compatible) solution
-- One doc is a narrow precursor and a newer doc covers the same ground more broadly
-- The unique content from the subsumed doc can fit as a section or addendum in the canonical doc
-- Keeping both creates drift risk without meaningful retrieval benefit
+- 两篇文档描述相同的问题并推荐相同（或兼容）的解决方案
+- 一篇文档是狭窄的前身，而新文档更广泛地覆盖了相同领域
+- 被涵盖文档的独特内容可以作为规范文档中的一个部分或附录
+- 保留两者会制造漂移风险而没有有意义的检索收益
 
-**When NOT to consolidate** (apply the Retrieval-Value Test from Phase 1.75):
+**何时不合并**（应用 Phase 1.75 的检索价值测试）：
 
-- The docs cover genuinely different sub-problems that someone would search for independently
-- Merging would create an unwieldy doc that harms navigation more than drift risk harms accuracy
+- 文档覆盖真正不同的子问题，有人会独立搜索
+- 合并会创建一篇难以导航的冗长文档，其危害大于漂移风险对准确性的危害
 
-**Consolidate vs Delete:** If the subsumed doc has unique content worth preserving (edge cases, alternative approaches, extra prevention rules), use Consolidate to merge that content first. If the subsumed doc adds nothing the canonical doc doesn't already say, skip straight to Delete.
+**合并 vs 删除：** 如果被涵盖的文档有值得保留的独特内容（边缘情况、替代方法、额外的预防规则），先使用合并来合并该内容。如果被涵盖的文档没有增加规范文档尚未说明的内容，直接删除。
 
-The Consolidate action is: merge unique content from the subsumed doc into the canonical doc, then delete the subsumed doc. Not archive — delete. Git history preserves it.
+合并操作是：将被涵盖文档的独特内容合并到规范文档中，然后删除被涵盖的文档。不是归档——是删除。Git 历史保留了它。
 
-### Replace
+### 替换
 
-Choose **Replace** when the learning's core guidance is now misleading — the recommended fix changed materially, the root cause or architecture shifted, or the preferred pattern is different.
+当学习内容的核心指导现在具有误导性时选择**替换**——推荐的修复发生了实质性变化、根本原因或架构发生了转变，或首选模式不同。
 
-The user may have invoked the refresh months after the original learning was written. Do not ask them for replacement context they are unlikely to have — use agent intelligence to investigate the codebase and synthesize the replacement.
+用户可能在原始学习内容编写数月后才调用刷新。不要问他们不太可能记得的替换上下文——使用智能体智能调查代码库并综合替换方案。
 
-**Evidence assessment:**
+**证据评估：**
 
-By the time you identify a Replace candidate, Phase 1 investigation has already gathered significant evidence: the old learning's claims, what the current code actually does, and where the drift occurred. Assess whether this evidence is sufficient to write a trustworthy replacement:
+到你识别出替换候选时，Phase 1 的调查已经收集了大量证据：旧学习内容的声明、当前代码实际做什么、漂移发生在哪里。评估这些证据是否足以编写可信的替换方案：
 
-- **Sufficient evidence** — you understand both what the old learning recommended AND what the current approach is. The investigation found the current code patterns, the new file locations, the changed architecture. → Proceed to write the replacement (see Phase 4 Replace Flow).
-- **Insufficient evidence** — the drift is so fundamental that you cannot confidently document the current approach. The entire subsystem was replaced, or the new architecture is too complex to understand from a file scan alone. → Mark as stale in place:
-   - Add `status: stale`, `stale_reason: [what you found]`, `stale_date: YYYY-MM-DD` to the frontmatter
-   - Report what evidence you found and what is missing
-   - Recommend the user run `ce:compound` after their next encounter with that area, when they have fresh problem-solving context
+- **证据充分**——你既理解旧学习内容推荐的内容，也理解当前的方法。调查发现了当前的代码模式、新文件位置、改变的架构。→ 继续编写替换方案（参见 Phase 4 替换流程）。
+- **证据不足**——漂移如此根本，以至于你无法自信地记录当前方法。整个子系统被替换，或新架构过于复杂无法仅从文件扫描中理解。→ 在原位标记为过时：
+   - 在 frontmatter 中添加：`status: stale`、`stale_reason: [你的发现]`、`stale_date: YYYY-MM-DD`
+   - 报告找到了什么证据以及缺少什么
+   - 建议用户在他们下次遇到该区域后运行 `ce:compound`
 
-### Delete
+### 删除
 
-Choose **Delete** when:
+在以下情况选择**删除**：
 
-- The code or workflow no longer exists and the problem domain is gone
-- The learning is obsolete and has no modern replacement worth documenting
-- The learning is fully redundant with another doc (use Consolidate if there is unique content to merge first)
-- There is no meaningful successor evidence suggesting it should be replaced instead
+- 代码或工作流已不存在，问题域已消失
+- 学习内容已过时，没有值得记录的现代化替代方案
+- 学习内容与另一篇文档完全冗余（如果先有需要合并的独特内容，使用合并）
+- 没有有意义的继任证据表明应该替换而非删除
 
-Action: delete the file. No archival directory, no metadata — just delete it. Git history preserves every deleted file if recovery is ever needed.
+操作：删除文件。没有归档目录，没有元数据——直接删除。如有需要，git 历史保留每个被删除的文件。
 
-### Before deleting: check if the problem domain is still active
+### 删除前：检查问题域是否仍然活跃
 
-When a learning's referenced files are gone, that is strong evidence — but only that the **implementation** is gone. Before deleting, reason about whether the **problem the learning solves** is still a concern in the codebase:
+当学习内容的引用文件消失时，这是强有力的证据——但只证明**实现**消失了。在删除之前，推理学习内容所解决的**问题**在代码库中是否仍然是一个关注点：
 
-- A learning about session token storage where `auth_token.rb` is gone — does the application still handle session tokens? If so, the concept persists under a new implementation. That is Replace, not Delete.
-- A learning about a deprecated API endpoint where the entire feature was removed — the problem domain is gone. That is Delete.
+- 一篇关于 session token 存储的学习内容，其中 `auth_token.rb` 已不存在——应用程序是否仍然处理 session token？如果是，概念在新的实现下仍然存在。这是替换，不是删除。
+- 一篇关于已弃用 API 端点的学习内容，其中整个功能已被移除——问题域已消失。这是删除。
 
-Do not search mechanically for keywords from the old learning. Instead, understand what problem the learning addresses, then investigate whether that problem domain still exists in the codebase. The agent understands concepts — use that understanding to look for where the problem lives now, not where the old code used to be.
+不要机械地搜索旧学习内容中的关键词。相反，理解学习内容解决的问题，然后调查该问题域在代码库中是否仍然存在。智能体理解概念——使用这种理解来寻找问题现在的所在，而不是旧代码曾经在哪里。
 
-**Auto-delete only when both the implementation AND the problem domain are gone:**
+**仅在实现和问题域都消失时才自动删除：**
 
-- the referenced code is gone AND the application no longer deals with that problem domain
-- the learning is fully superseded by a clearly better successor AND the old doc adds no distinct value
-- the document is plainly redundant and adds nothing the canonical doc doesn't already say
+- 引用的代码已不存在且应用程序不再处理该问题域
+- 学习内容被明显更好的继任方案完全取代，且旧文档没有独特的价值
+- 文档明显冗余，没有增加规范文档尚未说明的内容
 
-If the implementation is gone but the problem domain persists (the app still does auth, still processes payments, still handles migrations), classify as **Replace** — the problem still matters and the current approach should be documented.
+如果实现消失了但问题域仍然存在（应用程序仍然做认证、仍然处理支付、仍然处理迁移），分类为**替换**——问题仍然重要，当前方法应该被记录。
 
-Do not keep a learning just because its general advice is "still sound" — if the specific code it references is gone, the learning misleads readers. But do not delete a learning whose problem domain is still active — that knowledge gap should be filled with a replacement.
+不要仅仅因为一般建议"仍然有道理"就保留学习内容——如果它引用的特定代码已消失，学习内容会误导读者。但也不要删除问题域仍然活跃的学习内容——那个知识缺口应该用替换方案来填补。
 
-## Pattern Guidance
+## 模式指导
 
-Apply the same five outcomes (Keep, Update, Consolidate, Replace, Delete) to pattern docs, but evaluate them as **derived guidance** rather than incident-level learnings. Key differences:
+将相同的五种结果（保留、更新、合并、替换、删除）应用于模式文档，但将它们评估为**派生指导**而非事件级别的学习内容。关键区别：
 
-- **Keep**: the underlying learnings still support the generalized rule and examples remain representative
-- **Update**: the rule holds but examples, links, scope, or supporting references drifted
-- **Consolidate**: two pattern docs generalize the same set of learnings or cover the same design concern — merge into one canonical pattern
-- **Replace**: the generalized rule is now misleading, or the underlying learnings support a different synthesis. Base the replacement on the refreshed learning set — do not invent new rules from guesswork
-- **Delete**: the pattern is no longer valid, no longer recurring, or fully subsumed by a stronger pattern doc with no unique content remaining
+- **保留**：基础学习内容仍然支持泛化规则，示例仍然具有代表性
+- **更新**：规则成立，但示例、链接、范围或支持引用已漂移
+- **合并**：两篇模式文档泛化了同一组学习内容或覆盖了相同的设计关注点——合并为一个规范模式
+- **替换**：泛化规则现在具有误导性，或基础学习内容支持不同的综合。基于刷新后的学习集合制定替换方案——不要凭空猜测新规则
+- **删除**：模式不再有效、不再重复出现，或被更强的模式文档完全涵盖且没有剩余独特内容
 
-## Phase 3: Ask for Decisions
+## Phase 3：征求决策
 
-### Autofix mode
+### Autofix 模式
 
-**Skip this entire phase. Do not ask any questions. Do not present options. Do not wait for input.** Proceed directly to Phase 4 and execute all actions based on the classifications from Phase 2:
+**跳过整个阶段。不要问任何问题。不要呈现选项。不要等待输入。** 直接继续到 Phase 4，根据 Phase 2 的分类执行所有操作：
 
-- Unambiguous Keep, Update, Consolidate, auto-Delete, and Replace (with sufficient evidence) → execute directly
-- Ambiguous cases → mark as stale
-- Then generate the report (see Output Format)
+- 明确的保留、更新、合并、自动删除和证据充分的替换 → 直接执行
+- 模糊情况 → 标记为过时
+- 然后生成报告（参见输出格式）
 
-### Interactive mode
+### 交互模式
 
-Most Updates and Consolidations should be applied directly without asking. Only ask the user when:
+大多数更新和合并应该直接应用而不询问。仅在以下情况问用户：
 
-- The right action is genuinely ambiguous (Update vs Replace vs Consolidate vs Delete)
-- You are about to Delete a document **and** the evidence is not unambiguous (see auto-delete criteria in Phase 2). When auto-delete criteria are met, proceed without asking.
-- You are about to Consolidate and the choice of canonical doc is not clear-cut
-- You are about to create a successor via Replace
+- 正确操作确实模糊（更新 vs 替换 vs 合并 vs 删除）
+- 你即将删除一篇文档**且**证据不是明确的（参见 Phase 2 中的自动删除标准）。当满足自动删除标准时，直接继续而不询问。
+- 你即将合并且规范文档的选择不是明确无误的
+- 你即将通过替换创建继任文档
 
-Do **not** ask questions about whether code changes were intentional, whether the user wants to fix bugs in the code, or other concerns outside doc maintenance. Stay in your lane — doc accuracy.
+**不要**问关于代码更改是否有意、用户是否想要修复代码中的 bug 或其他文档维护之外的问题。待在你的职责范围内——文档准确性。
 
-#### Question Style
+#### 提问风格
 
-Always present choices using the platform's blocking question tool when available (`AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini). Otherwise, present numbered options in plain text and wait for the user's reply before proceeding.
+在可用时始终使用平台的阻塞式提问工具（Claude Code 中的 `AskUserQuestion`、Codex 中的 `request_user_input`、Gemini 中的 `ask_user`）。否则，以纯文本呈现编号选项并等待用户回复后再继续。
 
-Question rules:
+提问规则：
 
-- Ask **one question at a time**
-- Prefer **multiple choice**
-- Lead with the **recommended option**
-- Explain the rationale for the recommendation in one concise sentence
-- Avoid asking the user to choose from actions that are not actually plausible
+- **一次只问一个问题**
+- 优先使用**多选题**
+- 以**推荐选项**开头
+- 用一句简洁的话解释推荐的理由
+- 避免要求用户从实际上不可行的操作中选择
 
-#### Focused Scope
+#### 聚焦范围
 
-For a single artifact, present:
+对单个产物，呈现：
 
-- file path
-- 2-4 bullets of evidence
-- recommended action
+- 文件路径
+- 2-4 条证据要点
+- 建议操作
 
-Then ask:
+然后问：
 
 ```text
-This [learning/pattern] looks like a [Keep/Update/Consolidate/Replace/Delete].
+此 [learning/pattern] 看起来应该 [保留/更新/合并/替换/删除]。
 
-Why: [one-sentence rationale based on the evidence]
+原因：[基于证据的一句话理由]
 
-What would you like to do?
+你想怎么做？
 
-1. [Recommended action]
-2. [Second plausible action]
-3. Skip for now
+1. [建议操作]
+2. [第二个可行操作]
+3. 暂时跳过
 ```
 
-Do not list all five actions unless all five are genuinely plausible.
+除非所有五个操作都确实可行，否则不要列出全部五个。
 
-#### Batch Scope
+#### 批量范围
 
-For several learnings:
+对多个学习内容：
 
-1. Group obvious **Keep** cases together
-2. Group obvious **Update** cases together when the fixes are straightforward
-3. Present **Consolidate** cases together when the canonical doc is clear
-4. Present **Replace** cases individually or in very small groups
-5. Present **Delete** cases individually unless they are strong auto-delete candidates
+1. 将明显的**保留**案例归为一组
+2. 当修复简单时，将明显的**更新**案例归为一组
+3. 当规范文档明确时，将**合并**案例一起呈现
+4. 单独或非常小组地呈现**替换**案例
+5. 单独呈现**删除**案例，除非它们是强有力的自动删除候选
 
-Ask for confirmation in stages:
+分阶段征求确认：
 
-1. Confirm grouped Keep/Update recommendations
-2. Then handle Consolidate groups (present the canonical doc and what gets merged)
-3. Then handle Replace one at a time
-4. Then handle Delete one at a time unless the deletion is unambiguous and safe to auto-apply
+1. 确认分组的保留/更新建议
+2. 然后处理合并组（呈现规范文档和要合并的内容）
+3. 然后逐个处理替换
+4. 然后逐个处理删除，除非删除是明确且安全的自动应用
 
-#### Broad Scope
+#### 广泛范围
 
-If the user asked for a sweeping refresh, keep the interaction incremental:
+如果用户要求进行大范围刷新，保持交互增量：
 
-1. Narrow scope first
-2. Investigate a manageable batch
-3. Present recommendations
-4. Ask whether to continue to the next batch
+1. 先缩小范围
+2. 调查一个可管理的批次
+3. 呈现建议
+4. 询问是否继续下一批次
 
-Do not front-load the user with a full maintenance queue.
+不要预先给用户加载完整的维护队列。
 
-## Phase 4: Execute the Chosen Action
+## Phase 4：执行选定的操作
 
-### Keep Flow
+### 保留流程
 
-No file edit by default. Summarize why the learning remains trustworthy.
+默认不编辑文件。总结为什么学习内容仍然可信。
 
-### Update Flow
+### 更新流程
 
-Apply in-place edits only when the solution is still substantively correct.
+仅在解决方案在实质上仍然正确时应用原位编辑。
 
-Examples of valid in-place updates:
+有效原位更新的示例：
 
-- Rename `app/models/auth_token.rb` reference to `app/models/session_token.rb`
-- Update `module: AuthToken` to `module: SessionToken`
-- Fix outdated links to related docs
-- Refresh implementation notes after a directory move
+- 将 `app/models/auth_token.rb` 引用重命名为 `app/models/session_token.rb`
+- 将 `module: AuthToken` 更新为 `module: SessionToken`
+- 修复指向相关文档的过时链接
+- 目录移动后刷新实现说明
 
-Examples that should **not** be in-place updates:
+**不应**作为原位更新的示例：
 
-- Fixing a typo with no effect on understanding
-- Rewording prose for style alone
-- Small cleanup that does not materially improve accuracy or usability
-- The old fix is now an anti-pattern
-- The system architecture changed enough that the old guidance is misleading
-- The troubleshooting path is materially different
+- 修正不影响理解的错别字
+- 仅为风格而改写措辞
+- 不实质性提升准确性或可用性的小清理
+- 旧修复现在成了反模式
+- 系统架构变化足够大，旧指导具有误导性
+- 故障排除路径有实质性不同
 
-Those cases require **Replace**, not Update.
+这些情况需要**替换**，而不是更新。
 
-### Consolidate Flow
+### 合并流程
 
-The orchestrator handles consolidation directly (no subagent needed — the docs are already read and the merge is a focused edit). Process Consolidate candidates by topic cluster. For each cluster identified in Phase 1.75:
+编排器直接处理合并（不需要子智能体——文档已经读过，合并是聚焦的编辑）。按主题聚类处理合并候选。对 Phase 1.75 中识别的每个聚类：
 
-1. **Confirm the canonical doc** — the broader, more current, more accurate doc in the cluster.
-2. **Extract unique content** from the subsumed doc(s) — anything the canonical doc does not already cover. This might be specific edge cases, additional prevention rules, or alternative debugging approaches.
-3. **Merge unique content** into the canonical doc in a natural location. Do not just append — integrate it where it logically belongs. If the unique content is small (a bullet point, a sentence), inline it. If it is a substantial sub-topic, add it as a clearly labeled section.
-4. **Update cross-references** — if any other docs reference the subsumed doc, update those references to point to the canonical doc.
-5. **Delete the subsumed doc.** Do not archive it, do not add redirect metadata — just delete the file. Git history preserves it.
+1. **确认规范文档**——聚类中更广泛、更新、更准确的文档。
+2. **从被涵盖文档中提取独特内容**——规范文档尚未覆盖的任何内容。这可能是特定的边缘情况、额外的预防规则或替代调试方法。
+3. **将独特内容合并到规范文档的自然位置。** 不要只是追加——将其整合到逻辑上属于的地方。如果独特内容很小（一个要点、一句话），直接内联。如果它是一个实质性的子主题，添加为一个明确标记的部分。
+4. **更新交叉引用**——如果其他文档引用了被涵盖的文档，将这些引用更新为指向规范文档。
+5. **删除被涵盖的文档。** 不要归档它，不要添加重定向元数据——直接删除文件。Git 历史保留了它。
 
-If a doc cluster has 3+ overlapping docs, process pairwise: consolidate the two most overlapping docs first, then evaluate whether the merged result should be consolidated with the next doc.
+如果一个文档聚类有 3+ 个重叠文档，成对处理：先合并两个重叠度最高的文档，然后评估合并结果是否应该与下一个文档合并。
 
-**Structural edits beyond merge:** Consolidate also covers the reverse case. If one doc has grown unwieldy and covers multiple distinct problems that would benefit from separate retrieval, it is valid to recommend splitting it. Only do this when the sub-topics are genuinely independent and a maintainer might search for one without needing the other.
+**超出合并的结构编辑：** 合并也涵盖相反的情况。如果一篇文档变得过于冗长，覆盖了多个 distinct 的问题，拆分它们会更有利于单独检索，那么建议拆分是有效的。仅当子主题真正独立且维护者可能搜索其中一个而不需要另一个时才这样做。
 
-### Replace Flow
+### 替换流程
 
-Process Replace candidates **one at a time, sequentially**. Each replacement is written by a subagent to protect the main context window.
+**一次一个，顺序处理**替换候选。每个替换由子智能体编写，以保护主上下文窗口。
 
-When a replacement is needed, read the documentation contract files and pass their contents into the replacement subagent's task prompt:
+需要替换时，阅读文档契约文件并将其内容传递给替换子智能体的任务提示：
 
-- `references/schema.yaml` — frontmatter fields and enum values
-- `references/yaml-schema.md` — category mapping
-- `assets/resolution-template.md` — section structure
+- `references/schema.yaml`——frontmatter 字段和枚举值
+- `references/yaml-schema.md`——分类映射
+- `assets/resolution-template.md`——章节结构
 
-Do not let replacement subagents invent frontmatter fields, enum values, or section order from memory.
+不要让替换子智能体凭记忆发明 frontmatter 字段、枚举值或章节顺序。
 
-**When evidence is sufficient:**
+**证据充分时：**
 
-1. Spawn a single subagent to write the replacement learning. Pass it:
-   - The old learning's full content
-   - A summary of the investigation evidence (what changed, what the current code does, why the old guidance is misleading)
-   - The target path and category (same category as the old learning unless the category itself changed)
-   - The relevant contents of the three support files listed above
-2. The subagent writes the new learning using the support files as the source of truth: `references/schema.yaml` for frontmatter fields and enum values, `references/yaml-schema.md` for category mapping, and `assets/resolution-template.md` for section order. It should use dedicated file search and read tools if it needs additional context beyond what was passed.
-3. After the subagent completes, the orchestrator deletes the old learning file. The new learning's frontmatter may include `supersedes: [old learning filename]` for traceability, but this is optional — the git history and commit message provide the same information.
+1. 生成一个子智能体来编写替换学习内容。传递给它：
+   - 旧学习内容的完整内容
+   - 调查证据摘要（什么变了、当前代码做什么、为什么旧指导具有误导性）
+   - 目标路径和分类（与旧学习内容相同，除非分类本身也变了）
+   - 上述三个支持文件的相关内容
+2. 子智能体使用支持文件作为真相来源编写新学习内容：`references/schema.yaml` 用于 frontmatter 字段和枚举值，`references/yaml-schema.md` 用于分类映射，`assets/resolution-template.md` 用于章节顺序。如果需要超出所传递内容的额外上下文，它应使用专用的文件搜索和读取工具。
+3. 子智能体完成后，编排器删除旧学习文件。新学习内容的 frontmatter 可以包含 `supersedes: [old learning filename]` 以便追溯，但这是可选的——git 历史和提交消息提供了相同的信息。
 
-**When evidence is insufficient:**
+**证据不足时：**
 
-1. Mark the learning as stale in place:
-   - Add to frontmatter: `status: stale`, `stale_reason: [what you found]`, `stale_date: YYYY-MM-DD`
-2. Report what evidence was found and what is missing
-3. Recommend the user run `ce:compound` after their next encounter with that area
+1. 在原位标记学习内容为过时：
+   - 在 frontmatter 中添加：`status: stale`、`stale_reason: [你的发现]`、`stale_date: YYYY-MM-DD`
+2. 报告找到了什么证据以及缺少什么
+3. 建议用户在他们下次遇到该区域后运行 `ce:compound`
 
-### Delete Flow
+### 删除流程
 
-Delete only when a learning is clearly obsolete, redundant (with no unique content to merge), or its problem domain is gone. Do not delete a document just because it is old — age alone is not a signal.
+仅当学习内容明显过时、冗余（没有独特内容可合并）或其问题域已消失时删除。不要仅仅因为文档旧就删除——年龄本身不是信号。
 
-## Output Format
+## 输出格式
 
-**The full report MUST be printed as markdown output.** Do not summarize findings internally and then output a one-liner. The report is the deliverable — print every section in full, formatted as readable markdown with headers, tables, and bullet points.
+**完整报告必须以 markdown 输出形式打印。** 不要内部总结发现然后输出一句话。报告是交付物——以可读的 markdown 格式完整打印每个部分，包含标题、表格和要点。
 
-After processing the selected scope, output the following report:
+处理完选定范围后，输出以下报告：
 
 ```text
-Compound Refresh Summary
+Compound Refresh 摘要
 ========================
-Scanned: N learnings
+扫描：N 个学习内容
 
-Kept: X
-Updated: Y
-Consolidated: C
-Replaced: Z
-Deleted: W
-Skipped: V
-Marked stale: S
+保留：X
+更新：Y
+合并：C
+替换：Z
+删除：W
+跳过：V
+标记过时：S
 ```
 
-Then for EVERY file processed, list:
-- The file path
-- The classification (Keep/Update/Consolidate/Replace/Delete/Stale)
-- What evidence was found -- tag any memory-sourced findings with "(auto memory [claude])" to distinguish them from codebase-sourced evidence
-- What action was taken (or recommended)
-- For Consolidate: which doc was canonical, what unique content was merged, what was deleted
+然后对**每个**处理过的文件，列出：
+- 文件路径
+- 分类（保留/更新/合并/替换/删除/过时）
+- 找到了什么证据——用 "(auto memory [claude])" 标记任何记忆来源的发现，以区分于代码库来源的证据
+- 采取了什么操作（或建议的操作）
+- 对于合并：哪个文档是规范的、合并了什么独特内容、删除了什么
 
-For **Keep** outcomes, list them under a reviewed-without-edits section so the result is visible without creating git churn.
+对于**保留**结果，将它们列在一个"已审查未编辑"部分下，以便结果可见而不产生 git 改动。
 
-### Autofix mode report
+### Autofix 模式报告
 
-In autofix mode, the report is the sole deliverable — there is no user present to ask follow-up questions, so the report must be self-contained and complete. **Print the full report. Do not abbreviate, summarize, or skip sections.**
+在 autofix 模式下，报告是唯一的交付物——没有用户在场可以追问，因此报告必须是自成一体且完整的。**打印完整报告。不要缩写、总结或跳过部分。**
 
-Split actions into two sections:
+将操作分为两个部分：
 
-**Applied** (writes that succeeded):
-- For each **Updated** file: the file path, what references were fixed, and why
-- For each **Consolidated** cluster: the canonical doc, what unique content was merged from each subsumed doc, and the subsumed docs that were deleted
-- For each **Replaced** file: what the old learning recommended vs what the current code does, and the path to the new successor
-- For each **Deleted** file: the file path and why it was removed (problem domain gone, fully redundant, etc.)
-- For each **Marked stale** file: the file path, what evidence was found, and why it was ambiguous
+**已应用**（成功写入）：
+- 对于每个**更新**的文件：文件路径、修复了什么引用以及原因
+- 对于每个**合并**的聚类：规范文档、从每个被涵盖文档合并了什么独特内容、以及被删除的被涵盖文档
+- 对于每个**替换**的文件：旧学习内容推荐的内容 vs 当前代码做什么，以及新继任文档的路径
+- 对于每个**删除**的文件：文件路径以及删除原因（问题域消失、完全冗余等）
+- 对于每个**标记过时**的文件：文件路径、找到了什么证据以及为什么模糊
 
-**Recommended** (actions that could not be written — e.g., permission denied):
-- Same detail as above, but framed as recommendations for a human to apply
-- Include enough context that the user can apply the change manually or re-run the skill interactively
+**建议**（无法写入的操作——例如权限被拒绝）：
+- 与上述相同的详细程度，但框定为供人工应用的建议
+- 包含足够的上下文，使用户可以手动应用更改或交互式重新运行 skill
 
-If all writes succeed, the Recommended section is empty. If no writes succeed (e.g., read-only invocation), all actions appear under Recommended — the report becomes a maintenance plan.
+如果所有写入都成功，建议部分为空。如果没有写入成功（例如只读调用），所有操作都出现在建议下——报告变成一份维护计划。
 
-**Legacy cleanup** (if `docs/solutions/_archived/` exists):
-- List archived files found and recommend disposition: restore (if still relevant), delete (if truly obsolete), or consolidate (if overlapping with active docs)
+**遗留清理**（如果 `docs/solutions/_archived/` 存在）：
+- 列出找到的归档文件并建议处置：恢复（如果仍然相关）、删除（如果真正过时）或合并（如果与活跃文档重叠）
 
-## Phase 5: Commit Changes
+## Phase 5：提交更改
 
-After all actions are executed and the report is generated, handle committing the changes. Skip this phase if no files were modified (all Keep, or all writes failed).
+所有操作执行完毕并生成报告后，处理提交更改。如果没有文件被修改（全部是保留，或所有写入失败），跳过此阶段。
 
-### Detect git context
+### 检测 git 上下文
 
-Before offering options, check:
-1. Which branch is currently checked out (main/master vs feature branch)
-2. Whether the working tree has other uncommitted changes beyond what compound-refresh modified
-3. Recent commit messages to match the repo's commit style
+在提供选项之前，检查：
+1. 当前检出的是哪个分支（main/master vs 功能分支）
+2. 工作树中是否有超出 compound-refresh 修改的其他未提交更改
+3. 最近的提交消息以匹配仓库的提交风格
 
-### Autofix mode
+### Autofix 模式
 
-Use sensible defaults — no user to ask:
+使用合理的默认值——没有用户可问：
 
-| Context | Default action |
-|---------|---------------|
-| On main/master | Create a branch named for what was refreshed (e.g., `docs/refresh-auth-and-ci-learnings`), commit, attempt to open a PR. If PR creation fails, report the branch name. |
-| On a feature branch | Commit as a separate commit on the current branch |
-| Git operations fail | Include the recommended git commands in the report and continue |
+| 上下文 | 默认操作 |
+|--------|---------|
+| 在 main/master 上 | 创建一个以刷新内容命名的分支（例如 `docs/refresh-auth-and-ci-learnings`），提交，尝试打开 PR。如果 PR 创建失败，报告分支名。 |
+| 在功能分支上 | 作为当前分支上的单独提交进行提交 |
+| Git 操作失败 | 在报告中包含建议的 git 命令并继续 |
 
-Stage only the files that compound-refresh modified — not other dirty files in the working tree.
+仅暂存 compound-refresh 修改的文件——不是工作树中的其他脏文件。
 
-### Interactive mode
+### 交互模式
 
-First, run `git branch --show-current` to determine the current branch. Then present the correct options based on the result. Stage only compound-refresh files regardless of which option the user picks.
+首先，运行 `git branch --show-current` 确定当前分支。然后根据结果呈现正确的选项。无论用户选择哪个选项，仅暂存 compound-refresh 的文件。
 
-**If the current branch is main, master, or the repo's default branch:**
+**如果当前分支是 main、master 或仓库的默认分支：**
 
-1. Create a branch, commit, and open a PR (recommended) — the branch name should be specific to what was refreshed, not generic (e.g., `docs/refresh-auth-learnings` not `docs/compound-refresh`)
-2. Commit directly to `{current branch name}`
-3. Don't commit — I'll handle it
+1. 创建分支、提交并打开 PR（推荐）——分支名应具体到刷新的内容，而不是通用的（例如 `docs/refresh-auth-learnings` 而不是 `docs/compound-refresh`）
+2. 直接提交到 `{current branch name}`
+3. 不提交——我自己处理
 
-**If the current branch is a feature branch, clean working tree:**
+**如果当前分支是功能分支，且工作树干净：**
 
-1. Commit to `{current branch name}` as a separate commit (recommended)
-2. Create a separate branch and commit
-3. Don't commit
+1. 作为单独提交提交到 `{current branch name}`（推荐）
+2. 创建一个单独的分支并提交
+3. 不提交
 
-**If the current branch is a feature branch, dirty working tree (other uncommitted changes):**
+**如果当前分支是功能分支，且工作树脏（有其他未提交更改）：**
 
-1. Commit only the compound-refresh changes to `{current branch name}` (selective staging — other dirty files stay untouched)
-2. Don't commit
+1. 仅将 compound-refresh 的更改提交到 `{current branch name}`（选择性暂存——其他脏文件保持不变）
+2. 不提交
 
-### Commit message
+### 提交消息
 
-Write a descriptive commit message that:
-- Summarizes what was refreshed (e.g., "update 3 stale learnings, consolidate 2 overlapping docs, delete 1 obsolete doc")
-- Follows the repo's existing commit conventions (check recent git log for style)
-- Is succinct — the details are in the changed files themselves
+编写描述性的提交消息，要求：
+- 总结刷新的内容（例如 "update 3 stale learnings, consolidate 2 overlapping docs, delete 1 obsolete doc"）
+- 遵循仓库现有的提交约定（检查最近的 git log 了解风格）
+- 简洁——细节在更改的文件本身中
 
-## Relationship to ce:compound
+## 与 ce:compound 的关系
 
-- `ce:compound` captures a newly solved, verified problem
-- `ce:compound-refresh` maintains older learnings as the codebase evolves — both their individual accuracy and their collective design as a document set
+- `ce:compound` 捕获新解决并验证的问题
+- `ce:compound-refresh` 在代码库演进过程中维护旧的学习内容——既包括它们的个体准确性，也包括它们作为文档集的集体设计
 
-Use **Replace** only when the refresh process has enough real evidence to write a trustworthy successor. When evidence is insufficient, mark as stale and recommend `ce:compound` for when the user next encounters that problem area.
+仅当刷新过程有足够真实证据来编写可信继任方案时才使用**替换**。证据不足时，标记为过时并建议用户在他们下次遇到该问题区域时运行 `ce:compound`。
 
-Use **Consolidate** proactively when the document set has grown organically and redundancy has crept in. Every `ce:compound` invocation adds a new doc — over time, multiple docs may cover the same problem from slightly different angles. Periodic consolidation keeps the document set lean and authoritative.
+当文档集有机增长且冗余悄然渗入时，主动使用**合并**。每次 `ce:compound` 调用都会添加一个新文档——随着时间的推移，多个文档可能从略微不同的角度覆盖相同的问题。定期合并保持文档集精简且权威。
 
-## Discoverability Check
+## 可发现性检查
 
-After the refresh report is generated, check whether the project's instruction files would lead an agent to discover and search `docs/solutions/` before starting work in a documented area. This runs every time — the knowledge store only compounds value when agents can find it. If this check produces edits, they are committed as part of (or immediately after) the Phase 5 commit flow — see step 5 below.
+生成刷新报告后，检查项目的指令文件是否会引导智能体在开始在已记录区域工作之前发现并搜索 `docs/solutions/`。这每次都会运行——只有当智能体能找到它时，知识库才会积累价值。如果此检查产生编辑，它们将作为 Phase 5 提交流程的一部分（或紧随其后）提交——参见下面的第 5 步。
 
-1. Identify which root-level instruction files exist (AGENTS.md, CLAUDE.md, or both). Read the file(s) and determine which holds the substantive content — one file may just be a shim that `@`-includes the other (e.g., `CLAUDE.md` containing only `@AGENTS.md`, or vice versa). The substantive file is the assessment and edit target; ignore shims. If neither file exists, skip this check entirely.
-2. Assess whether an agent reading the instruction files would learn three things:
-   - That a searchable knowledge store of documented solutions exists
-   - Enough about its structure to search effectively (category organization, YAML frontmatter fields like `module`, `tags`, `problem_type`)
-   - When to search it (before implementing features, debugging issues, or making decisions in documented areas — learnings may cover bugs, best practices, workflow patterns, or other institutional knowledge)
+1. 识别存在哪些根级指令文件（AGENTS.md、CLAUDE.md 或两者）。阅读文件并确定哪个包含有实质内容——一个文件可能只是一个 `@`-包含另一个文件的 shim（例如 `CLAUDE.md` 只包含 `@AGENTS.md`，或反之）。实质文件是评估和编辑目标；忽略 shim。如果两个文件都不存在，完全跳过此检查。
+2. 评估智能体阅读指令文件后是否会学到三件事：
+   - 存在一个可搜索的已记录解决方案知识库
+   - 足够的结构信息以有效搜索（分类组织、YAML frontmatter 字段如 `module`、`tags`、`problem_type`）
+   - 何时搜索它（在实现功能、调试问题或在已记录区域做决策之前——学习内容可能涵盖 bug、最佳实践、工作流模式或其他机构知识）
 
-   This is a semantic assessment, not a string match. The information could be a line in an architecture section, a bullet in a gotchas section, spread across multiple places, or expressed without ever using the exact path `docs/solutions/`. Use judgment — if an agent would reasonably discover and use the knowledge store after reading the file, the check passes.
+   这是语义评估，不是字符串匹配。信息可以出现在架构部分的一行、陷阱部分的要点、分散在多个地方，或甚至从未使用确切路径 `docs/solutions/` 表达。使用判断——如果智能体在阅读文件后会合理地发现并使用知识库，检查通过。
 
-3. If the spirit is already met, no action needed.
-4. If not:
-   a. Based on the file's existing structure, tone, and density, identify where a mention fits naturally. Before creating a new section, check whether the information could be a single line in the closest related section — an architecture tree, a directory listing, a documentation section, or a conventions block. A line added to an existing section is almost always better than a new headed section. Only add a new section as a last resort when the file has clear sectioned structure and nothing is even remotely related.
-   b. Draft the smallest addition that communicates the three things. Match the file's existing style and density. The addition should describe the knowledge store itself, not the plugin.
+3. 如果精神已经满足，无需操作。
+4. 如果没有：
+   a. 基于文件现有的结构、语调和密度，确定在哪里自然地提及。在创建新部分之前，检查信息是否可以作为单行添加到最接近的相关部分——架构树、目录列表、文档部分或约定块。添加到现有部分的一行几乎总是比新的标题部分更好。仅当文件有清晰的部分结构且没有任何 remotely 相关内容时，才作为最后手段添加新部分。
+   b. 起草最小的补充来传达这三件事。匹配文件现有的风格和密度。补充应该描述知识库本身，而不是插件。
 
-      Keep the tone informational, not imperative. Express timing as description, not instruction — "relevant when implementing or debugging in documented areas" rather than "check before implementing or debugging." Imperative directives like "always search before implementing" cause redundant reads when a workflow already includes a dedicated search step. The goal is awareness: agents learn the folder exists and what's in it, then use their own judgment about when to consult it.
+      保持语调信息性，而非命令式。将时机表达为描述而非指令——"在实现或调试已记录区域时相关"而不是"在实现或调试前检查"。像"始终在实现前搜索"这样的命令式指令会在工作流已经包含专用搜索步骤时导致冗余读取。目标是意识：智能体了解该文件夹存在及其内容，然后自行判断何时查阅它。
 
-      Examples of calibration (not templates — adapt to the file):
+      校准示例（不是模板——请根据文件调整）：
 
-      When there's an existing directory listing or architecture section — add a line:
+      当存在现有目录列表或架构部分时——添加一行：
       ```
-      docs/solutions/  # documented solutions to past problems (bugs, best practices, workflow patterns), organized by category with YAML frontmatter (module, tags, problem_type)
+      docs/solutions/  # 过去问题的已记录解决方案（bug、最佳实践、工作流模式），按分类组织并带有 YAML frontmatter（module、tags、problem_type）
       ```
 
-      When nothing in the file is a natural fit — a small headed section is appropriate:
+      当文件中没有自然契合点时——一个小型标题部分是合适的：
       ```
-      ## Documented Solutions
+      ## 已记录的解决方案
 
-      `docs/solutions/` — documented solutions to past problems (bugs, best practices, workflow patterns), organized by category with YAML frontmatter (`module`, `tags`, `problem_type`). Relevant when implementing or debugging in documented areas.
+      `docs/solutions/` — 过去问题的已记录解决方案（bug、最佳实践、工作流模式），按分类组织并带有 YAML frontmatter（`module`、`tags`、`problem_type`）。在实现或调试已记录区域时相关。
       ```
-   c. In interactive mode, explain to the user why this matters — agents working in this repo (including fresh sessions, other tools, or collaborators without the plugin) won't know to check `docs/solutions/` unless the instruction file surfaces it. Show the proposed change and where it would go, then use the platform's blocking question tool (`AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini) to get consent before making the edit. If no question tool is available, present the proposal and wait for the user's reply. In autofix mode, include it as a "Discoverability recommendation" line in the report — do not attempt to edit instruction files (autofix scope is doc maintenance, not project config).
+   c. 在交互模式下，向用户解释为什么这很重要——在此仓库中工作的智能体（包括新会话、其他工具或没有安装插件的协作者）不会知道检查 `docs/solutions/`，除非指令文件将其浮出水面。展示建议的更改及其位置，然后使用平台的阻塞式提问工具（Claude Code 中的 `AskUserQuestion`、Codex 中的 `request_user_input`、Gemini 中的 `ask_user`）在编辑前获得同意。如果没有提问工具可用，呈现建议并等待用户回复。在 autofix 模式下，将其作为报告中的"可发现性建议"一行包含——不要尝试编辑指令文件（autofix 范围是文档维护，不是项目配置）。
 
-5. **Amend or create a follow-up commit when the check produces edits.** If step 4 resulted in an edit to an instruction file and Phase 5 already committed the refresh changes, stage the newly edited file and either amend the existing commit (if still on the same branch and no push has occurred) or create a small follow-up commit (e.g., `docs: add docs/solutions/ discoverability to AGENTS.md`). If Phase 5 already pushed the branch to a remote (e.g., the branch+PR path), push the follow-up commit as well so the open PR includes the discoverability change. This keeps the working tree clean and the remote in sync at the end of the run. If the user chose "Don't commit" in Phase 5, leave the instruction-file edit unstaged alongside the other uncommitted refresh changes — no separate commit logic needed.
+5. **当检查产生编辑时，修改或创建后续提交。** 如果第 4 步导致对指令文件的编辑，且 Phase 5 已经提交了刷新更改，暂存新编辑的文件并要么修改现有提交（如果仍在同一分支且尚未推送），要么创建一个小的后续提交（例如 `docs: add docs/solutions/ discoverability to AGENTS.md`）。如果 Phase 5 已经将分支推送到远程（例如分支+PR 路径），也推送后续提交，以便打开的 PR 包含可发现性更改。这会在运行结束时保持工作树干净且远程同步。如果用户在 Phase 5 中选择了"不提交"，则将指令文件的编辑与未提交的刷新更改一起保留为未暂存——不需要单独的提交逻辑。

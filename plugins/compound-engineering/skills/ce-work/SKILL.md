@@ -1,316 +1,316 @@
 ---
 name: ce:work
-description: Execute work efficiently while maintaining quality and finishing features
-argument-hint: "[Plan doc path or description of work. Blank to auto use latest plan doc]"
+description: 高效执行工作，同时保持质量并完成功能
+argument-hint: "[计划文档路径或工作描述。留空以自动使用最新计划文档]"
 ---
 
-# Work Execution Command
+# 工作执行命令
 
-Execute work efficiently while maintaining quality and finishing features.
+高效执行工作，同时保持质量并完成功能。
 
-## Introduction
+## 简介
 
-This command takes a work document (plan, specification, or todo file) or a bare prompt describing the work, and executes it systematically. The focus is on **shipping complete features** by understanding requirements quickly, following existing patterns, and maintaining quality throughout.
+本命令接收一份工作文档（计划、规范或待办文件）或一段描述工作的裸提示词，并系统地执行它。重点是**交付完整的功能**——通过快速理解需求、遵循现有模式并在整个过程中保持质量。
 
-## Input Document
+## 输入文档
 
 <input_document> #$ARGUMENTS </input_document>
 
-## Execution Workflow
+## 执行工作流
 
-### Phase 0: Input Triage
+### 第 0 阶段：输入分类
 
-Determine how to proceed based on what was provided in `<input_document>`.
+根据 `<input_document>` 中提供的内容决定如何继续。
 
-**Plan document** (input is a file path to an existing plan, specification, or todo file) → skip to Phase 1.
+**计划文档**（输入是现有计划、规范或待办文件的路径）→ 跳到第 1 阶段。
 
-**Bare prompt** (input is a description of work, not a file path):
+**裸提示词**（输入是工作描述，不是文件路径）：
 
-1. **Scan the work area**
+1. **扫描工作区域**
 
-   - Identify files likely to change based on the prompt
-   - Find existing test files for those areas (search for test/spec files that import, reference, or share names with the implementation files)
-   - Note local patterns and conventions in the affected areas
+   - 根据提示词识别可能变更的文件
+   - 查找这些区域的现有测试文件（搜索导入、引用或与实现文件共享名称的 test/spec 文件）
+   - 记录受影响区域中的本地模式和约定
 
-2. **Assess complexity and route**
+2. **评估复杂度并路由**
 
-   | Complexity | Signals | Action |
+   | 复杂度 | 信号 | 操作 |
    |-----------|---------|--------|
-   | **Trivial** | 1-2 files, no behavioral change (typo, config, rename) | Proceed to Phase 1 step 2 (environment setup), then implement directly — no task list, no execution loop. Apply Test Discovery if the change touches behavior-bearing code |
-   | **Small / Medium** | Clear scope, under ~10 files | Build a task list from discovery. Proceed to Phase 1 step 2 |
-   | **Large** | Cross-cutting, architectural decisions, 10+ files, touches auth/payments/migrations | Inform the user this would benefit from `/ce:brainstorm` or `/ce:plan` to surface edge cases and scope boundaries. Honor their choice. If proceeding, build a task list and continue to Phase 1 step 2 |
+   | **琐碎** | 1-2 个文件，无行为变更（拼写错误、配置、重命名） | 直接跳到第 1 阶段第 2 步（环境设置），然后直接实现 — 无需任务列表，无需执行循环。如果变更触及承载行为的代码，则应用测试发现 |
+   | **小型 / 中型** | 范围清晰，少于约 10 个文件 | 从发现中构建任务列表。继续到第 1 阶段第 2 步 |
+   | **大型** | 跨领域、架构决策、10+ 个文件、触及 auth/payments/migrations | 告知用户这适合使用 `/ce:brainstorm` 或 `/ce:plan` 来发现边界情况和范围边界。尊重用户的选择。如果继续，构建任务列表并继续到第 1 阶段第 2 步 |
 
 ---
 
-### Phase 1: Quick Start
+### 第 1 阶段：快速启动
 
-1. **Read Plan and Clarify** _(skip if arriving from Phase 0 with a bare prompt)_
+1. **阅读计划并澄清** _(如果从第 0 阶段以裸提示词到达，则跳过)_
 
-   - Read the work document completely
-   - Treat the plan as a decision artifact, not an execution script
-   - If the plan includes sections such as `Implementation Units`, `Work Breakdown`, `Requirements Trace`, `Files`, `Test Scenarios`, or `Verification`, use those as the primary source material for execution
-   - Check for `Execution note` on each implementation unit — these carry the plan's execution posture signal for that unit (for example, test-first or characterization-first). Note them when creating tasks.
-   - Check for a `Deferred to Implementation` or `Implementation-Time Unknowns` section — these are questions the planner intentionally left for you to resolve during execution. Note them before starting so they inform your approach rather than surprising you mid-task
-   - Check for a `Scope Boundaries` section — these are explicit non-goals. Refer back to them if implementation starts pulling you toward adjacent work
-   - Review any references or links provided in the plan
-   - If the user explicitly asks for TDD, test-first, or characterization-first execution in this session, honor that request even if the plan has no `Execution note`
-   - If anything is unclear or ambiguous, ask clarifying questions now
-   - Get user approval to proceed
-   - **Do not skip this** - better to ask questions now than build the wrong thing
+   - 完整阅读工作文档
+   - 将计划视为决策产物，而非执行脚本
+   - 如果计划包含 `Implementation Units`、`Work Breakdown`、`Requirements Trace`、`Files`、`Test Scenarios` 或 `Verification` 等部分，请将它们作为执行的主要来源材料
+   - 检查每个实现单元上的 `Execution note` —— 这些携带了计划对该单元的执行姿态信号（例如 test-first 或 characterization-first）。在创建任务时记录它们
+   - 检查 `Deferred to Implementation` 或 `Implementation-Time Unknowns` 部分 —— 这些是计划者故意留给你在执行过程中解决的问题。在开始之前记录它们，以便它们指导你的方法，而不是在任务中途让你惊讶
+   - 检查 `Scope Boundaries` 部分 —— 这些是明确的非目标。如果实现开始把你拉向相邻工作，请参考它们
+   - 查看计划中提供的任何引用或链接
+   - 如果用户在此会话中明确要求 TDD、test-first 或 characterization-first 执行，即使计划没有 `Execution note`，也请尊重该请求
+   - 如果有任何不清楚或模糊的地方，现在提出澄清问题
+   - 获得用户批准后再继续
+   - **不要跳过这一步** —— 现在问问题总比建错东西好
 
-2. **Setup Environment**
+2. **设置环境**
 
-   First, check the current branch:
+   首先，检查当前分支：
 
    ```bash
    current_branch=$(git branch --show-current)
    default_branch=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@')
 
-   # Fallback if remote HEAD isn't set
+   # 如果远程 HEAD 未设置，则回退
    if [ -z "$default_branch" ]; then
      default_branch=$(git rev-parse --verify origin/main >/dev/null 2>&1 && echo "main" || echo "master")
    fi
    ```
 
-   **If already on a feature branch** (not the default branch):
+   **如果已经在功能分支上**（不是默认分支）：
 
-   First, check whether the branch name is **meaningful** — a name like `feat/crowd-sniff` or `fix/email-validation` tells future readers what the work is about. Auto-generated worktree names (e.g., `worktree-jolly-beaming-raven`) or other opaque names do not.
+   首先，检查分支名称是否**有意义** —— 像 `feat/crowd-sniff` 或 `fix/email-validation` 这样的名称能告诉未来的读者这项工作是什么。自动生成的工作树名称（例如 `worktree-jolly-beaming-raven`）或其他不透明的名称则没有意义。
 
-   If the branch name is meaningless or auto-generated, suggest renaming it before continuing:
+   如果分支名称没有意义或是自动生成的，建议在继续之前重命名：
    ```bash
    git branch -m <meaningful-name>
    ```
-   Derive the new name from the plan title or work description (e.g., `feat/crowd-sniff`). Present the rename as a recommended option alongside continuing as-is.
+   从计划标题或工作描述中派生新名称（例如 `feat/crowd-sniff`）。将重命名作为推荐选项与继续按原样进行并列呈现。
 
-   Then ask: "Continue working on `[current_branch]`, or create a new branch?"
-   - If continuing (with or without rename), proceed to step 3
-   - If creating new, follow Option A or B below
+   然后问："继续在 `[current_branch]` 上工作，还是创建新分支？"
+   - 如果继续（无论是否重命名），进入第 3 步
+   - 如果要创建新分支，请遵循下面的选项 A 或 B
 
-   **If on the default branch**, choose how to proceed:
+   **如果在默认分支上**，请选择如何继续：
 
-   **Option A: Create a new branch**
+   **选项 A：创建新分支**
    ```bash
    git pull origin [default_branch]
    git checkout -b feature-branch-name
    ```
-   Use a meaningful name based on the work (e.g., `feat/user-authentication`, `fix/email-validation`).
+   根据工作使用有意义的名称（例如 `feat/user-authentication`、`fix/email-validation`）。
 
-   **Option B: Use a worktree (recommended for parallel development)**
+   **选项 B：使用 worktree（推荐用于并行开发）**
    ```bash
    skill: git-worktree
-   # The skill will create a new branch from the default branch in an isolated worktree
+   # 该 skill 将在隔离的 worktree 中从默认分支创建新分支
    ```
 
-   **Option C: Continue on the default branch**
-   - Requires explicit user confirmation
-   - Only proceed after user explicitly says "yes, commit to [default_branch]"
-   - Never commit directly to the default branch without explicit permission
+   **选项 C：继续在默认分支上**
+   - 需要用户明确确认
+   - 只有在用户明确说 "yes, commit to [default_branch]" 后才继续
+   - 未经明确许可，切勿直接提交到默认分支
 
-   **Recommendation**: Use worktree if:
-   - You want to work on multiple features simultaneously
-   - You want to keep the default branch clean while experimenting
-   - You plan to switch between branches frequently
+   **建议**：在以下情况使用 worktree：
+   - 你想同时处理多个功能
+   - 你想在实验时保持默认分支干净
+   - 你计划频繁在分支之间切换
 
-3. **Create Todo List** _(skip if Phase 0 already built one, or if Phase 0 routed as Trivial)_
-   - Use your available task tracking tool (e.g., TodoWrite, task lists) to break the plan into actionable tasks
-   - Derive tasks from the plan's implementation units, dependencies, files, test targets, and verification criteria
-   - Carry each unit's `Execution note` into the task when present
-   - For each unit, read the `Patterns to follow` field before implementing — these point to specific files or conventions to mirror
-   - Use each unit's `Verification` field as the primary "done" signal for that task
-   - Do not expect the plan to contain implementation code, micro-step TDD instructions, or exact shell commands
-   - Include dependencies between tasks
-   - Prioritize based on what needs to be done first
-   - Include testing and quality check tasks
-   - Keep tasks specific and completable
+3. **创建待办列表** _(如果第 0 阶段已经构建了一个，或者第 0 阶段路由为琐碎，则跳过)_
+   - 使用你可用的任务跟踪工具（例如 TodoWrite、任务列表）将计划分解为可操作的任务
+   - 从计划的实现单元、依赖项、文件、测试目标和验证标准中派生任务
+   - 当存在时，将每个单元的 `Execution note` 带入任务中
+   - 对于每个单元，在实现之前阅读 `Patterns to follow` 字段 —— 这些指向要镜像的特定文件或约定
+   - 将每个单元的 `Verification` 字段作为该任务的主要"完成"信号
+   - 不要期望计划包含实现代码、微步骤 TDD 指令或精确的 shell 命令
+   - 包含任务之间的依赖项
+   - 根据需要先做什么来排定优先级
+   - 包含测试和质量检查任务
+   - 保持任务具体且可完成
 
-4. **Choose Execution Strategy**
+4. **选择执行策略**
 
-   After creating the task list, decide how to execute based on the plan's size and dependency structure:
+   创建任务列表后，根据计划的大小和依赖结构决定如何执行：
 
-   | Strategy | When to use |
+   | 策略 | 何时使用 |
    |----------|-------------|
-   | **Inline** | 1-2 small tasks, or tasks needing user interaction mid-flight. **Default for bare-prompt work** — bare prompts rarely produce enough structured context to justify subagent dispatch |
-   | **Serial subagents** | 3+ tasks with dependencies between them. Each subagent gets a fresh context window focused on one unit — prevents context degradation across many tasks. Requires plan-unit metadata (Goal, Files, Approach, Test scenarios) |
-   | **Parallel subagents** | 3+ tasks where some units have no shared dependencies and touch non-overlapping files. Dispatch independent units simultaneously, run dependent units after their prerequisites complete. Requires plan-unit metadata |
+   | **行内** | 1-2 个小任务，或需要中途与用户交互的任务。**裸提示词工作的默认选项** —— 裸提示词很少产生足够的结构化上下文来证明子智能体分派的合理性 |
+   | **串行子智能体** | 3+ 个相互依赖的任务。每个子智能体获得一个专注于一个单元的新上下文窗口 —— 防止跨多个任务的上下文退化。需要计划单元元数据（Goal、Files、Approach、Test scenarios） |
+   | **并行子智能体** | 3+ 个任务，其中某些单元没有共享依赖且触及不重叠的文件。同时分派独立单元，在它们的前提条件完成后再运行依赖单元。需要计划单元元数据 |
 
-   **Subagent dispatch** uses your available subagent or task spawning mechanism. For each unit, give the subagent:
-   - The full plan file path (for overall context)
-   - The specific unit's Goal, Files, Approach, Execution note, Patterns, Test scenarios, and Verification
-   - Any resolved deferred questions relevant to that unit
-   - Instruction to check whether the unit's test scenarios cover all applicable categories (happy paths, edge cases, error paths, integration) and supplement gaps before writing tests
+   **子智能体分派**使用你可用的子智能体或任务生成机制。对于每个单元，给予子智能体：
+   - 完整的计划文件路径（用于整体上下文）
+   - 特定单元的 Goal、Files、Approach、Execution note、Patterns、Test scenarios 和 Verification
+   - 任何与该单元相关的已解决延期问题
+   - 检查单元的测试场景是否涵盖所有适用的类别（happy paths、edge cases、error paths、integration）并在编写测试前补充空缺的指令
 
-   **Permission mode:** Omit the `mode` parameter when dispatching subagents so the user's configured permission settings apply. Do not pass `mode: "auto"` — it overrides user-level settings like `bypassPermissions`.
+   **权限模式：** 分派子智能体时省略 `mode` 参数，以便应用用户配置的权限设置。不要传递 `mode: "auto"` —— 它会覆盖用户级设置（如 `bypassPermissions`）。
 
-   After each subagent completes, update the plan checkboxes and task list before dispatching the next dependent unit.
+   每个子智能体完成后，在分派下一个依赖单元之前更新计划复选框和任务列表。
 
-### Phase 2: Execute
+### 第 2 阶段：执行
 
-1. **Task Execution Loop**
+1. **任务执行循环**
 
-   For each task in priority order:
+   按优先级顺序处理每个任务：
 
    ```
-   while (tasks remain):
-     - Mark task as in-progress
-     - Read any referenced files from the plan or discovered during Phase 0
-     - Look for similar patterns in codebase
-     - Find existing test files for implementation files being changed (Test Discovery — see below)
-     - Implement following existing conventions
-     - Add, update, or remove tests to match implementation changes (see Test Discovery below)
-     - Run System-Wide Test Check (see below)
-     - Run tests after changes
-     - Assess testing coverage: did this task change behavior? If yes, were tests written or updated? If no tests were added, is the justification deliberate (e.g., pure config, no behavioral change)?
-     - Mark task as completed
-     - Evaluate for incremental commit (see below)
+   while (还有任务):
+     - 将任务标记为进行中
+     - 阅读计划中引用或在第 0 阶段发现的任何文件
+     - 在代码库中寻找类似模式
+     - 查找正在更改的实现文件的现有测试文件（测试发现 —— 见下文）
+     - 遵循现有约定实现
+     - 添加、更新或删除测试以匹配实现变更（见下文测试发现）
+     - 运行系统级测试检查（见下文）
+     - 在变更后运行测试
+     - 评估测试覆盖：此任务是否改变了行为？如果是，是否编写或更新了测试？如果没有添加测试，理由是否是经过深思熟虑的（例如纯配置、无行为变更）？
+     - 将任务标记为完成
+     - 评估是否进行增量提交（见下文）
    ```
 
-   When a unit carries an `Execution note`, honor it. For test-first units, write the failing test before implementation for that unit. For characterization-first units, capture existing behavior before changing it. For units without an `Execution note`, proceed pragmatically.
+   当单元带有 `Execution note` 时，请尊重它。对于 test-first 单元，在为该单元实现之前先编写失败的测试。对于 characterization-first 单元，在更改之前捕获现有行为。对于没有 `Execution note` 的单元，务实地继续。
 
-   Guardrails for execution posture:
-   - Do not write the test and implementation in the same step when working test-first
-   - Do not skip verifying that a new test fails before implementing the fix or feature
-   - Do not over-implement beyond the current behavior slice when working test-first
-   - Skip test-first discipline for trivial renames, pure configuration, and pure styling work
+   执行姿态的护栏：
+   - 在 test-first 工作时，不要在同一步骤中编写测试和实现
+   - 不要跳过验证新测试在实现修复或功能之前是否失败
+   - 在 test-first 工作时，不要超出当前行为切片过度实现
+   - 对于琐碎的重命名、纯配置和纯样式工作，跳过 test-first 纪律
 
-   **Test Discovery** — Before implementing changes to a file, find its existing test files (search for test/spec files that import, reference, or share naming patterns with the implementation file). When a plan specifies test scenarios or test files, start there, then check for additional test coverage the plan may not have enumerated. Changes to implementation files should be accompanied by corresponding test updates — new tests for new behavior, modified tests for changed behavior, removed or updated tests for deleted behavior.
+   **测试发现** —— 在对文件进行实现更改之前，找到它的现有测试文件（搜索导入、引用或与实现文件共享命名模式的 test/spec 文件）。当计划指定了测试场景或测试文件时，从那里开始，然后检查计划可能未枚举的额外测试覆盖。对实现文件的更改应伴随相应的测试更新 —— 新行为对应新测试，变更行为对应修改测试，删除行为对应移除或更新测试。
 
-   **Test Scenario Completeness** — Before writing tests for a feature-bearing unit, check whether the plan's `Test scenarios` cover all categories that apply to this unit. If a category is missing or scenarios are vague (e.g., "validates correctly" without naming inputs and expected outcomes), supplement from the unit's own context before writing tests:
+   **测试场景完整性** —— 在为承载功能的单元编写测试之前，检查计划的 `Test scenarios` 是否涵盖了适用于该单元的所有类别。如果某个类别缺失或场景模糊（例如 "validates correctly" 没有命名输入和预期结果），请在编写测试前从单元自身的上下文中补充：
 
-   | Category | When it applies | How to derive if missing |
+   | 类别 | 适用时 | 如果缺失如何推导 |
    |----------|----------------|------------------------|
-   | **Happy path** | Always for feature-bearing units | Read the unit's Goal and Approach for core input/output pairs |
-   | **Edge cases** | When the unit has meaningful boundaries (inputs, state, concurrency) | Identify boundary values, empty/nil inputs, and concurrent access patterns |
-   | **Error/failure paths** | When the unit has failure modes (validation, external calls, permissions) | Enumerate invalid inputs the unit should reject, permission/auth denials it should enforce, and downstream failures it should handle |
-   | **Integration** | When the unit crosses layers (callbacks, middleware, multi-service) | Identify the cross-layer chain and write a scenario that exercises it without mocks |
+   | **Happy path** | 始终适用于承载功能的单元 | 阅读单元的 Goal 和 Approach 以获取核心输入/输出对 |
+   | **Edge cases** | 当单元具有有意义的边界（输入、状态、并发）时 | 识别边界值、空/nil 输入和并发访问模式 |
+   | **Error/failure paths** | 当单元具有失败模式（验证、外部调用、权限）时 | 枚举单元应拒绝的无效输入、应强制执行的权限/认证拒绝以及应处理的下游失败 |
+   | **Integration** | 当单元跨层（回调、中间件、多服务）时 | 识别跨层链并编写一个在不使用 mock 的情况下演练它的场景 |
 
-   **System-Wide Test Check** — Before marking a task done, pause and ask:
+   **系统级测试检查** —— 在将任务标记为完成之前，停下来问：
 
-   | Question | What to do |
+   | 问题 | 做什么 |
    |----------|------------|
-   | **What fires when this runs?** Callbacks, middleware, observers, event handlers — trace two levels out from your change. | Read the actual code (not docs) for callbacks on models you touch, middleware in the request chain, `after_*` hooks. |
-   | **Do my tests exercise the real chain?** If every dependency is mocked, the test proves your logic works *in isolation* — it says nothing about the interaction. | Write at least one integration test that uses real objects through the full callback/middleware chain. No mocks for the layers that interact. |
-   | **Can failure leave orphaned state?** If your code persists state (DB row, cache, file) before calling an external service, what happens when the service fails? Does retry create duplicates? | Trace the failure path with real objects. If state is created before the risky call, test that failure cleans up or that retry is idempotent. |
-   | **What other interfaces expose this?** Mixins, DSLs, alternative entry points (Agent vs Chat vs ChatMethods). | Grep for the method/behavior in related classes. If parity is needed, add it now — not as a follow-up. |
-   | **Do error strategies align across layers?** Retry middleware + application fallback + framework error handling — do they conflict or create double execution? | List the specific error classes at each layer. Verify your rescue list matches what the lower layer actually raises. |
+   | **运行时会触发什么？** 回调、中间件、观察者、事件处理程序 —— 从你的变更向外追踪两层。 | 阅读实际代码（不是文档）以了解你触及的模型上的回调、请求链中的中间件、`after_*` 钩子。 |
+   | **我的测试是否演练了真正的链？** 如果每个依赖都被 mock 了，测试只证明你的逻辑*在隔离中*有效 —— 它对交互无话可说。 | 至少编写一个使用真实对象贯穿完整回调/中间件链的集成测试。对于交互的层不要使用 mock。 |
+   | **失败是否会留下孤立状态？** 如果你的代码在调用外部服务之前持久化状态（数据库行、缓存、文件），当服务失败时会发生什么？重试是否会创建重复项？ | 使用真实对象追踪失败路径。如果状态是在有风险调用之前创建的，测试失败时是否清理或重试是否是幂等的。 |
+   | **还有哪些接口暴露了这一点？** Mixins、DSLs、替代入口点（智能体 vs Chat vs ChatMethods）。 | Grep 相关类中的方法/行为。如果需要 parity，现在就添加 —— 不要作为后续工作。 |
+   | **各层的错误策略是否一致？** 重试中间件 + 应用回退 + 框架错误处理 —— 它们是否冲突或导致双重执行？ | 列出每层特定的错误类。验证你的 rescue 列表与下层实际抛出的内容匹配。 |
 
-   **When to skip:** Leaf-node changes with no callbacks, no state persistence, no parallel interfaces. If the change is purely additive (new helper method, new view partial), the check takes 10 seconds and the answer is "nothing fires, skip."
+   **何时跳过：** 没有回调、没有状态持久化、没有并行接口的叶节点变更。如果变更纯是增量的（新辅助方法、新视图 partial），检查只需 10 秒钟，答案是"不会触发任何内容，跳过"。
 
-   **When this matters most:** Any change that touches models with callbacks, error handling with fallback/retry, or functionality exposed through multiple interfaces.
+   **何时最重要：** 任何触及带回调的模型、带回退/重试的错误处理或通过多个接口暴露的功能的变更。
 
 
-2. **Incremental Commits**
+2. **增量提交**
 
-   After completing each task, evaluate whether to create an incremental commit:
+   完成每个任务后，评估是否创建增量提交：
 
-   | Commit when... | Don't commit when... |
+   | 提交时机... | 不要提交时机... |
    |----------------|---------------------|
-   | Logical unit complete (model, service, component) | Small part of a larger unit |
-   | Tests pass + meaningful progress | Tests failing |
-   | About to switch contexts (backend → frontend) | Purely scaffolding with no behavior |
-   | About to attempt risky/uncertain changes | Would need a "WIP" commit message |
+   | 逻辑单元完成（模型、服务、组件） | 更大单元的一小部分 |
+   | 测试通过 + 有意义的进展 | 测试失败 |
+   | 即将切换上下文（后端 → 前端） | 纯脚手架，没有行为 |
+   | 即将尝试有风险/不确定的变更 | 提交信息会是 "WIP" |
 
-   **Heuristic:** "Can I write a commit message that describes a complete, valuable change? If yes, commit. If the message would be 'WIP' or 'partial X', wait."
+   **启发式：** "我能写一个描述完整、有价值的变更的提交信息吗？如果可以，提交。如果信息会是 'WIP' 或 'partial X'，等待。"
 
-   If the plan has Implementation Units, use them as a starting guide for commit boundaries — but adapt based on what you find during implementation. A unit might need multiple commits if it's larger than expected, or small related units might land together. Use each unit's Goal to inform the commit message.
+   如果计划有 Implementation Units，请将它们作为提交边界的起始指南 —— 但根据实现过程中的发现进行调整。如果一个单元比预期大，可能需要多次提交；或者几个相关的小单元可以一起提交。使用每个单元的 Goal 来指导提交信息。
 
-   **Commit workflow:**
+   **提交工作流：**
    ```bash
-   # 1. Verify tests pass (use project's test command)
-   # Examples: bin/rails test, npm test, pytest, go test, etc.
+   # 1. 验证测试通过（使用项目的测试命令）
+   # 示例：bin/rails test, npm test, pytest, go test 等
 
-   # 2. Stage only files related to this logical unit (not `git add .`)
+   # 2. 仅暂存与此逻辑单元相关的文件（不是 `git add .`）
    git add <files related to this logical unit>
 
-   # 3. Commit with conventional message
+   # 3. 使用常规信息提交
    git commit -m "feat(scope): description of this unit"
    ```
 
-   **Handling merge conflicts:** If conflicts arise during rebasing or merging, resolve them immediately. Incremental commits make conflict resolution easier since each commit is small and focused.
+   **处理合并冲突：** 如果在变基或合并过程中出现冲突，立即解决它们。增量提交使冲突解决更容易，因为每次提交都小而专注。
 
-   **Note:** Incremental commits use clean conventional messages without attribution footers. The final Phase 4 commit/PR includes the full attribution.
+   **注意：** 增量提交使用干净的常规信息，不带署名页脚。最终第 4 阶段的提交/PR 包含完整的署名。
 
-3. **Follow Existing Patterns**
+3. **遵循现有模式**
 
-   - The plan should reference similar code - read those files first
-   - Match naming conventions exactly
-   - Reuse existing components where possible
-   - Follow project coding standards (see AGENTS.md; use CLAUDE.md only if the repo still keeps a compatibility shim)
-   - When in doubt, grep for similar implementations
+   - 计划应该引用类似的代码 —— 先阅读这些文件
+   - 精确匹配命名约定
+   - 尽可能重用现有组件
+   - 遵循项目编码标准（参见 AGENTS.md；仅在仓库仍保留兼容 shim 时使用 CLAUDE.md）
+   - 有疑问时，grep 类似的实现
 
-4. **Test Continuously**
+4. **持续测试**
 
-   - Run relevant tests after each significant change
-   - Don't wait until the end to test
-   - Fix failures immediately
-   - Add new tests for new behavior, update tests for changed behavior, remove tests for deleted behavior
-   - **Unit tests with mocks prove logic in isolation. Integration tests with real objects prove the layers work together.** If your change touches callbacks, middleware, or error handling — you need both.
+   - 每次重大变更后运行相关测试
+   - 不要等到最后再测试
+   - 立即修复失败
+   - 为新行为添加新测试，为变更行为更新测试，为删除行为移除测试
+   - **使用 mock 的单元测试证明逻辑在隔离中有效。使用真实对象的集成测试证明各层协同工作。** 如果你的变更触及回调、中间件或错误处理 —— 你需要两者。
 
-5. **Simplify as You Go**
+5. **边走边简化**
 
-   After completing a cluster of related implementation units (or every 2-3 units), review recently changed files for simplification opportunities — consolidate duplicated patterns, extract shared helpers, and improve code reuse and efficiency. This is especially valuable when using subagents, since each agent works with isolated context and can't see patterns emerging across units.
+   完成一簇相关的实现单元后（或每 2-3 个单元），审查最近更改的文件以寻找简化机会 —— 整合重复模式、提取共享辅助函数、改进代码重用和效率。这在使用子智能体时尤其有价值，因为每个智能体都在隔离的上下文中工作，无法看到跨单元出现的模式。
 
-   Don't simplify after every single unit — early patterns may look duplicated but diverge intentionally in later units. Wait for a natural phase boundary or when you notice accumulated complexity.
+   不要在每个单元之后都简化 —— 早期模式看起来可能重复，但会在后续单元中有意分化。等待自然的阶段边界或当你注意到累积的复杂性时。
 
-   If a `/simplify` skill or equivalent is available, use it. Otherwise, review the changed files yourself for reuse and consolidation opportunities.
+   如果可用 `/simplify` skill 或等效工具，请使用它。否则，自己审查更改的文件以寻找重用和整合机会。
 
-6. **Figma Design Sync** (if applicable)
+6. **Figma 设计同步**（如适用）
 
-   For UI work with Figma designs:
+   对于带有 Figma 设计的 UI 工作：
 
-   - Implement components following design specs
-   - Use figma-design-sync agent iteratively to compare
-   - Fix visual differences identified
-   - Repeat until implementation matches design
+   - 按照设计规范实现组件
+   - 迭代使用 figma-design-sync 智能体进行比较
+   - 修复发现的视觉差异
+   - 重复直到实现与设计匹配
 
-6. **Track Progress**
-   - Keep the task list updated as you complete tasks
-   - Note any blockers or unexpected discoveries
-   - Create new tasks if scope expands
-   - Keep user informed of major milestones
+6. **跟踪进度**
+   - 随着任务完成更新任务列表
+   - 记录任何阻塞或意外发现
+   - 如果范围扩大，创建新任务
+   - 让用户了解主要里程碑
 
-### Phase 3-4: Quality Check and Ship It
+### 第 3-4 阶段：质量检查与交付
 
-When all Phase 2 tasks are complete and execution transitions to quality check, read `references/shipping-workflow.md` for the full shipping workflow: quality checks, code review, final validation, PR creation, and notification.
+当所有第 2 阶段任务完成且执行过渡到质量检查时，阅读 `references/shipping-workflow.md` 以获取完整的交付工作流：质量检查、代码审查、最终验证、PR 创建和通知。
 
-## Key Principles
+## 关键原则
 
-### Start Fast, Execute Faster
+### 快速启动，更快执行
 
-- Get clarification once at the start, then execute
-- Don't wait for perfect understanding - ask questions and move
-- The goal is to **finish the feature**, not create perfect process
+- 在开始时一次性获得澄清，然后执行
+- 不要等待完美的理解 —— 提问并前进
+- 目标是**完成功能**，而不是创造完美的流程
 
-### The Plan is Your Guide
+### 计划是你的指南
 
-- Work documents should reference similar code and patterns
-- Load those references and follow them
-- Don't reinvent - match what exists
+- 工作文档应引用类似的代码和模式
+- 加载这些引用并遵循它们
+- 不要重新发明 —— 匹配已有的
 
-### Test As You Go
+### 边走边测
 
-- Run tests after each change, not at the end
-- Fix failures immediately
-- Continuous testing prevents big surprises
+- 每次变更后运行测试，而不是在最后
+- 立即修复失败
+- 持续测试可防止大惊喜
 
-### Quality is Built In
+### 质量是内置的
 
-- Follow existing patterns
-- Write tests for new code
-- Run linting before pushing
-- Review every change — inline for simple additive work, full review for everything else
+- 遵循现有模式
+- 为新代码编写测试
+- 推送前运行 lint
+- 审查每个变更 —— 简单的增量工作行内审查，其他全部完整审查
 
-### Ship Complete Features
+### 交付完整功能
 
-- Mark all tasks completed before moving on
-- Don't leave features 80% done
-- A finished feature that ships beats a perfect feature that doesn't
+- 在继续之前将所有任务标记为完成
+- 不要让功能停留在 80% 完成
+- 一个交付的完成功能胜过一个不交付的完美功能
 
-## Common Pitfalls to Avoid
+## 常见陷阱
 
-- **Analysis paralysis** - Don't overthink, read the plan and execute
-- **Skipping clarifying questions** - Ask now, not after building wrong thing
-- **Ignoring plan references** - The plan has links for a reason
-- **Testing at the end** - Test continuously or suffer later
-- **Forgetting to track progress** - Update task status as you go or lose track of what's done
-- **80% done syndrome** - Finish the feature, don't move on early
-- **Skipping review** - Every change gets reviewed; only the depth varies
+- **分析瘫痪** —— 不要过度思考，阅读计划并执行
+- **跳过澄清问题** —— 现在就问，而不是建错东西之后
+- **忽略计划引用** —— 计划中的链接是有原因的
+- **最后才测试** —— 持续测试，否则以后会受苦
+- **忘记跟踪进度** —— 边走边更新任务状态，否则不知道完成了什么
+- **80% 完成综合症** —— 完成功能，不要过早转移
+- **跳过审查** —— 每个变更都必须审查；只有深度不同

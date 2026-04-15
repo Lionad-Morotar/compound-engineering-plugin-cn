@@ -5,11 +5,11 @@ import os from "os"
 import { detectInstalledTools, getDetectedTargetNames } from "../src/utils/detect-tools"
 
 describe("detectInstalledTools", () => {
-  test("detects tools when config directories exist", async () => {
+  test("当配置目录存在时检测工具", async () => {
     const tempHome = await fs.mkdtemp(path.join(os.tmpdir(), "detect-tools-"))
     const tempCwd = await fs.mkdtemp(path.join(os.tmpdir(), "detect-tools-cwd-"))
 
-    // Create directories for some tools
+    // 为部分工具创建目录
     await fs.mkdir(path.join(tempHome, ".codex"), { recursive: true })
     await fs.mkdir(path.join(tempHome, ".codeium", "windsurf"), { recursive: true })
     await fs.mkdir(path.join(tempHome, ".gemini"), { recursive: true })
@@ -33,7 +33,7 @@ describe("detectInstalledTools", () => {
     expect(copilot?.detected).toBe(true)
     expect(copilot?.reason).toContain(".copilot")
 
-    // Tools without directories should not be detected
+    // 没有对应目录的工具不应被检测到
     const opencode = results.find((t) => t.name === "opencode")
     expect(opencode?.detected).toBe(false)
 
@@ -44,7 +44,7 @@ describe("detectInstalledTools", () => {
     expect(pi?.detected).toBe(false)
   })
 
-  test("returns all tools with detected=false when no directories exist", async () => {
+  test("当没有任何目录存在时返回所有 detected=false 的工具", async () => {
     const tempHome = await fs.mkdtemp(path.join(os.tmpdir(), "detect-empty-"))
     const tempCwd = await fs.mkdtemp(path.join(os.tmpdir(), "detect-empty-cwd-"))
 
@@ -53,11 +53,11 @@ describe("detectInstalledTools", () => {
     expect(results.length).toBe(10)
     for (const tool of results) {
       expect(tool.detected).toBe(false)
-      expect(tool.reason).toBe("not found")
+      expect(tool.reason).toBe("未找到")
     }
   })
 
-  test("detects home-based tools", async () => {
+  test("检测基于 home 目录的工具", async () => {
     const tempHome = await fs.mkdtemp(path.join(os.tmpdir(), "detect-home-"))
     const tempCwd = await fs.mkdtemp(path.join(os.tmpdir(), "detect-home-cwd-"))
 
@@ -74,7 +74,7 @@ describe("detectInstalledTools", () => {
     expect(results.find((t) => t.name === "openclaw")?.detected).toBe(true)
   })
 
-  test("detects copilot from project-specific skills without generic .github false positives", async () => {
+  test("从项目特定的 skill 检测 copilot，而不会在通用 .github 上产生误报", async () => {
     const tempHome = await fs.mkdtemp(path.join(os.tmpdir(), "detect-copilot-home-"))
     const tempCwd = await fs.mkdtemp(path.join(os.tmpdir(), "detect-copilot-cwd-"))
 
@@ -92,7 +92,7 @@ describe("detectInstalledTools", () => {
 })
 
 describe("getDetectedTargetNames", () => {
-  test("returns only names of detected tools", async () => {
+  test("仅返回已检测到的工具名称", async () => {
     const tempHome = await fs.mkdtemp(path.join(os.tmpdir(), "detect-names-"))
     const tempCwd = await fs.mkdtemp(path.join(os.tmpdir(), "detect-names-cwd-"))
 
@@ -109,7 +109,7 @@ describe("getDetectedTargetNames", () => {
     expect(names).not.toContain("cursor")
   })
 
-  test("returns empty array when nothing detected", async () => {
+  test("未检测到任何工具时返回空数组", async () => {
     const tempHome = await fs.mkdtemp(path.join(os.tmpdir(), "detect-none-"))
     const tempCwd = await fs.mkdtemp(path.join(os.tmpdir(), "detect-none-cwd-"))
 

@@ -1,5 +1,5 @@
 ---
-title: "ce:compound-refresh skill redesign for autonomous maintenance without live user context"
+title: "ce:compound-refresh skill 重新设计：在没有实时用户上下文的情况下自主维护"
 category: skill-design
 date: 2026-03-13
 module: plugins/compound-engineering/skills/ce-compound-refresh
@@ -12,7 +12,7 @@ tags:
   - subagent-architecture
   - platform-agnostic
 severity: medium
-description: "Redesign ce:compound-refresh to handle autonomous drift triage, in-skill replacement via subagents, and smart scoping without relying on live problem-solving context that ce:compound expects."
+description: "重新设计 ce:compound-refresh，使其能够处理自主漂移分类、通过子智能体在 skill 内直接替换，以及智能范围限定，而无需依赖 ce:compound 所需的实时问题解决上下文。"
 related:
   - docs/solutions/plugin-versioning-requirements.md
   - https://github.com/EveryInc/compound-engineering-plugin/pull/260
@@ -20,122 +20,122 @@ related:
   - https://github.com/EveryInc/compound-engineering-plugin/issues/221
 ---
 
-## Problem
+## 问题
 
-The initial `ce:compound-refresh` skill had several design issues discovered during real-world testing:
+初始的 `ce:compound-refresh` skill 在实际测试中发现了几个设计问题：
 
-1. Interactive questions never triggered the proper tool (AskUserQuestion) because the instruction used a weak "when available" qualifier
-2. Auto-archive criteria contradicted a "always ask before archiving" rule in a later phase
-3. Broad scope (9+ docs) asked the user to choose an area blindly without providing analysis
-4. The Replace flow tried to hand off to `ce:compound`, which expects fresh problem-solving context the user doesn't have months later
-5. Subagents used shell commands for file existence checks, triggering permission prompts
-6. No way to run the skill unattended (e.g., on a schedule) — every run required user interaction
+1. 交互式问题从未触发正确的工具（AskUserQuestion），因为指令中使用了软弱的“当可用时”限定词
+2. 自动归档标准与后续阶段中的“归档前始终询问”规则相矛盾
+3. 范围过宽（9+ 文档）要求用户在未提供分析的情况下盲目选择区域
+4. 替换流程试图交接给 `ce:compound`，而该 skill 期望用户几个月后已不再拥有的新鲜问题解决上下文
+5. 子智能体使用 shell 命令检查文件是否存在，触发了权限提示
+6. 无法无人值守运行（例如按计划）—— 每次运行都需要用户交互
 
-## Root Cause
+## 根本原因
 
-Five independent design issues, each with a distinct root cause:
+五个独立的设计问题，每个都有独特的根本原因：
 
-1. **Hardcoded tool name with escape hatch.** Saying "Use AskUserQuestion when available" gave the model permission to skip the tool and just output text. Also non-portable to Codex and other platforms.
-2. **Contradictory rules across phases.** Phase 2 defined auto-archive criteria. Phase 3 said "always ask before archiving" with no exception. The model followed Phase 3.
-3. **Question before evidence.** The skill prompted scope selection before gathering any information about which areas were most stale or interconnected.
-4. **Unsatisfied precondition in cross-skill handoff.** `ce:compound` expects a recently solved problem with fresh context. A maintenance refresh has investigation evidence instead — equivalent data, different shape.
-5. **No tool preference guidance for subagents.** Without explicit instruction, subagents defaulted to bash for file operations.
-6. **Interactive-only design.** Every phase assumed a user was present. No way to run autonomously for scheduled maintenance or hands-off sweeps.
+1. **硬编码工具名加逃生舱。** 说“当可用时使用 AskUserQuestion”给了大语言模型跳过该工具直接输出文本的许可。同时也不便于移植到 Codex 和其他平台。
+2. **跨阶段的矛盾规则。** 阶段 2 定义了自动归档标准。阶段 3 说“归档前始终询问”，没有例外。大语言模型遵循了阶段 3。
+3. **证据之前的提问。** skill 在收集任何关于哪些区域最陈旧或相互关联的信息之前，就提示选择范围。
+4. **跨 skill 交接的前提条件未满足。** `ce:compound` 期望一个最近解决的问题和新鲜的上下文。维护性刷新有的是调查证据 —— 等价的数据，但形状不同。
+5. **子智能体没有工具偏好指导。** 没有明确指令时，子智能体默认使用 bash 进行文件操作。
+6. **仅交互式设计。** 每个阶段都假设有用户在场。没有方式可以无人值守运行，用于计划维护或免提扫描。
 
-## Solution
+## 解决方案
 
-### 1. Platform-agnostic interactive questions
+### 1. 平台无关的交互式问题
 
-Reference "the platform's interactive question tool" as the concept, with concrete examples:
-
-```markdown
-Ask questions **one at a time** — use the platform's interactive question tool
-(e.g. `AskUserQuestion` in Claude Code, `request_user_input` in Codex) and
-**stop to wait for the answer** before continuing.
-```
-
-The "stop to wait" language removes the escape hatch. The examples help each platform's model select the right tool.
-
-### 2. Auto-archive exemption for unambiguous cases
-
-Phase 3 now defers to Phase 2's auto-archive criteria:
+将概念引用为“平台的交互式问题工具”，并给出具体示例：
 
 ```markdown
-You are about to Archive a document **and** the evidence is not unambiguous
-(see auto-archive criteria in Phase 2). When auto-archive criteria are met,
-proceed without asking.
+一次只问一个问题 —— 使用平台的交互式问题工具
+（例如 Claude Code 中的 `AskUserQuestion`，Codex 中的 `request_user_input`），
+并在继续前**停下来等待答案**。
 ```
 
-### 3. Smart triage for broad scope
+“停下来等待”的措辞去掉了逃生舱。示例帮助每个平台的大语言模型选择正确的工具。
 
-When 9+ candidate docs are found, triage before asking:
+### 2. 明确情况下的自动归档豁免
 
-1. **Inventory** — read frontmatter, group by module/component/category
-2. **Impact clustering** — dense clusters of interconnected learnings + pattern docs are higher-impact than isolated docs
-3. **Spot-check drift** — check whether primary referenced files still exist
-4. **Recommend** — present the highest-impact cluster with rationale
-
-Key insight: "code changed recently" is NOT a reliable staleness signal. Missing references in a high-impact cluster is the strongest signal.
-
-### 4. Replacement subagents instead of ce:compound handoff
-
-By the time a Replace is identified, Phase 1 investigation has already gathered the evidence that `ce:compound` would research:
-- The old learning's claims
-- What the current code actually does
-- Where and why the drift occurred
-
-A replacement subagent writes the successor directly using `ce:compound`'s document format (frontmatter, problem, root cause, solution, prevention). Run sequentially — one at a time — because each may read significant code.
-
-When evidence is insufficient (e.g., entire subsystem replaced, new architecture too complex to understand from investigation alone), mark as stale and recommend `ce:compound` after the user's next encounter with that area.
-
-### 5. Dedicated file tools over shell commands
-
-Added to subagent strategy:
+阶段 3 现在服从阶段 2 的自动归档标准：
 
 ```markdown
-Subagents should use dedicated file search and read tools for investigation —
-not shell commands. This avoids unnecessary permission prompts and is more
-reliable across platforms.
+你即将归档一份文档**而且**证据并非明确无误
+（参见阶段 2 中的自动归档标准）。当自动归档标准满足时，
+无需询问直接继续。
 ```
 
-### 6. Autonomous mode for scheduled/unattended runs
+### 3. 宽范围时的智能分类
 
-Added `mode:autonomous` argument support so the skill can run without user interaction (e.g., on a schedule, in CI, or when the user just wants a hands-off sweep).
+当发现 9+ 候选文档时，先分类再提问：
 
-Key design decisions:
-- **Explicit opt-in only.** `mode:autonomous` must be in the arguments. Auto-detection based on tool availability was rejected because a user in an interactive agent without a question tool (e.g., Cursor, Windsurf) is still interactive — they just use plain-text replies.
-- **Conservative confidence.** Borderline cases that would get a user question in interactive mode get marked stale in autonomous mode. Err toward stale-marking over incorrect action.
-- **Detailed report as deliverable.** Since no user was present, the output report includes full rationale for each action so a human can review after the fact.
-- **Process everything.** No scope narrowing questions — if no scope hint provided, process all docs. For broad scope, process clusters in impact order without asking.
+1. **盘点** —— 读取 frontmatter，按 module/component/category 分组
+2. **影响聚类** —— 相互关联的学习 + 模式文档的密集聚类比孤立文档影响更大
+3. **抽查漂移** —— 检查主要引用的文件是否仍然存在
+4. **推荐** —— 呈现最高影响的聚类及理由
 
-## Prevention
+关键洞察：“代码最近有变更”不是可靠的陈旧信号。高影响聚类中缺失的引用是最强的信号。
 
-### Skill review checklist additions
+### 4. 用替换子智能体代替 ce:compound 交接
 
-These five patterns should be checked during any skill review:
+当识别出替换需求时，阶段 1 的调查已经收集了 `ce:compound` 本会研究的证据：
+- 旧学习的主张
+- 当前代码实际做了什么
+- 漂移发生的位置和原因
 
-1. **No hardcoded tool names** — All tool references use capability-first language with platform examples and a plain-text fallback
-2. **No contradictory rules across phases** — Trace each action type through all phases; verify absolute language ("always," "never") is not contradicted elsewhere
-3. **No blind user questions** — Every question presented to the user is informed by evidence the agent gathered first
-4. **No unsatisfied cross-skill preconditions** — Every skill handoff verifies the target skill's preconditions are met by the calling context
-5. **No shell commands for file operations in subagents** — Subagent instructions explicitly prefer dedicated tools over shell commands
-6. **Autonomous mode for long-running skills** — Any skill that could run unattended should support an explicit opt-in mode with conservative confidence and detailed reporting
+替换子智能体直接使用 `ce:compound` 的文档格式（frontmatter、problem、root cause、solution、prevention）编写后继文档。按顺序运行 —— 一次一个 —— 因为每个都可能读取大量代码。
 
-### Key anti-patterns
+当证据不足时（例如整个子系统被替换，新架构过于复杂，无法仅从调查中理解），标记为陈旧并建议用户在下次遇到该区域后使用 `ce:compound`。
 
-| Anti-pattern | Better pattern |
+### 5. 子智能体优先使用专用文件工具而非 shell 命令
+
+添加到子智能体策略中：
+
+```markdown
+子智能体在调查时应使用专用的文件搜索和读取工具 ——
+而不是 shell 命令。这可以避免不必要的权限提示，并且在
+跨平台时更可靠。
+```
+
+### 6. 用于计划/无人值守运行的自主模式
+
+添加 `mode:autonomous` 参数支持，使 skill 可以在无需用户交互的情况下运行（例如在计划中、在 CI 中，或当用户只想进行一次免提扫描时）。
+
+关键设计决策：
+- **仅限显式选择加入。** `mode:autonomous` 必须出现在参数中。基于工具可用性的自动检测被否决了，因为在一个没有问题工具的交互式智能体中（例如 Cursor、Windsurf），用户仍然是交互式的 —— 他们只是使用纯文本回复。
+- **保守的信心。** 在交互模式下会向用户提问的边界情况，在自主模式下会被标记为陈旧。宁可错误标记陈旧，也不要执行错误操作。
+- **详细的报告作为交付物。** 由于没有用户在场，输出报告包含每项操作的完整理由，以便人类事后审查。
+- **处理所有内容。** 没有范围缩小问题 —— 如果没有提供范围提示，则处理所有文档。对于宽范围，按影响顺序处理聚类，无需询问。
+
+## 预防措施
+
+### Skill 审查检查清单补充
+
+以下五种模式应在任何 skill 审查中检查：
+
+1. **没有硬编码工具名** —— 所有工具引用都使用能力优先的语言，附带平台示例和纯文本回退
+2. **跨阶段没有矛盾规则** —— 追踪每个操作类型在所有阶段中的处理；验证绝对语言（“始终”、“绝不”）在其他地方没有被矛盾
+3. **没有盲目的用户问题** —— 呈现给用户的每个问题都应由智能体先收集证据
+4. **没有未满足的跨 skill 前提条件** —— 每次 skill 交接都要验证目标 skill 的前提条件是否被调用上下文满足
+5. **子智能体中不使用 shell 命令进行文件操作** —— 子智能体指令明确优先使用专用工具而非 shell 命令
+6. **长时间运行的 skill 支持自主模式** —— 任何可能无人值守运行的 skill 都应支持显式选择加入模式，具备保守信心和详细报告
+
+### 关键反模式
+
+| 反模式 | 更好的模式 |
 |---|---|
-| "Use the AskUserQuestion tool when available" | "Use the platform's interactive question tool (e.g. AskUserQuestion in Claude Code, request_user_input in Codex)" |
-| Defining auto-archive conditions, then "always ask before archiving" | Single-source-of-truth: define the rule once, reference it elsewhere |
-| "Which area should we review?" before any investigation | Triage first, recommend with evidence, let user confirm or redirect |
-| "Create a successor learning through ce:compound" during a refresh | Replacement subagent writes directly using gathered evidence |
-| No tool guidance for subagents | "Use dedicated file search and read tools, not shell commands" |
-| Auto-detecting "no question tool = headless" | Explicit `mode:autonomous` argument — interactive agents without question tools are still interactive |
+| "当可用时使用 AskUserQuestion 工具" | "使用平台的交互式问题工具（例如 Claude Code 中的 AskUserQuestion，Codex 中的 request_user_input）" |
+| 定义自动归档条件，然后又说“归档前始终询问” | 单一事实来源：定义一次规则，在其他地方引用它 |
+| 在没有任何调查之前就询问“我们应该审查哪个区域？” | 先分类，用证据推荐，让用户确认或重定向 |
+| 在刷新期间“通过 ce:compound 创建后继学习" | 替换子智能体直接使用收集到的证据编写 |
+| 子智能体没有工具指导 | "使用专用的文件搜索和读取工具，而不是 shell 命令" |
+| 自动检测“没有问题工具 = 无头” | 显式 `mode:autonomous` 参数 —— 没有问题工具的交互式智能体仍然是交互式的 |
 
-## Cross-References
+## 交叉引用
 
-- **PR #260**: The PR containing all these improvements
-- **Issue #204**: Platform-agnostic tool references (AskUserQuestion dependency)
-- **Issue #221**: Motivating issue for maintenance at scale
-- **PR #242**: ce:audit (detection counterpart, closed)
-- **PR #150**: Established subagent context-isolation pattern
+- **PR #260**：包含所有这些改进的 PR
+- **Issue #204**：平台无关的工具引用（AskUserQuestion 依赖）
+- **Issue #221**：大规模维护的驱动 issue
+- **PR #242**：ce:audit（检测对应项，已关闭）
+- **PR #150**：建立了子智能体上下文隔离模式

@@ -1,59 +1,59 @@
 ---
 name: ce-setup
-description: "Diagnose and configure compound-engineering environment. Checks CLI dependencies, plugin version, and repo-local config. Offers guided installation for missing tools. Use when troubleshooting missing tools, verifying setup, or before onboarding."
+description: "诊断并配置 compound-engineering 环境。检查 CLI 依赖、插件版本和仓库本地配置。为缺失的工具提供引导式安装。在排查缺失工具、验证设置或 onboarding 前使用。"
 disable-model-invocation: true
 ---
 
-# Compound Engineering Setup
+# Compound Engineering 设置
 
-## Interaction Method
+## 交互方式
 
-Ask the user each question below using the platform's blocking question tool (e.g., `AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini). If no structured question tool is available, present each question as a numbered list and wait for a reply before proceeding. For multiSelect questions, accept comma-separated numbers (e.g. `1, 3`). Never skip or auto-configure.
+使用平台的阻塞式提问工具逐个向用户提问（例如 Claude Code 中的 `AskUserQuestion`、Codex 中的 `request_user_input`、Gemini 中的 `ask_user`）。如果没有结构化提问工具可用，则将每个问题以编号列表形式呈现，并在继续前等待回复。对于多选问题，接受逗号分隔的数字（例如 `1, 3`）。绝不要跳过或自动配置。
 
-Interactive setup for compound-engineering — diagnoses environment health, cleans obsolete repo-local CE config, and helps configure required tools. Review agent selection is handled automatically by `ce:review`; project-specific review guidance belongs in `CLAUDE.md` or `AGENTS.md`.
+compound-engineering 的交互式设置 — 诊断环境健康状况、清理过时的仓库本地 CE 配置，并帮助配置所需工具。审查智能体选择由 `ce:review` 自动处理；项目特定的审查指南应放在 `CLAUDE.md` 或 `AGENTS.md` 中。
 
-## Phase 1: Diagnose
+## 阶段 1：诊断
 
-### Step 1: Determine Plugin Version
+### 步骤 1：确定插件版本
 
-Detect the installed compound-engineering plugin version by reading the plugin metadata or manifest. This is platform-specific -- use whatever mechanism is available (e.g., reading `plugin.json` from the plugin root or cache directory). If the version cannot be determined, skip this step.
+通过读取插件元数据或清单来检测已安装的 compound-engineering 插件版本。这是平台特定的 — 使用任何可用的机制（例如从插件根目录或缓存目录读取 `plugin.json`）。如果无法确定版本，跳过此步骤。
 
-If a version is found, pass it to the check script via `--version`. Otherwise omit the flag.
+如果找到了版本，通过 `--version` 传递给检查脚本。否则省略该参数。
 
-### Step 2: Run the Health Check Script
+### 步骤 2：运行健康检查脚本
 
-Before running the script, display: "Compound Engineering -- checking your environment..."
+在运行脚本前，显示："Compound Engineering -- checking your environment..."
 
-Run the bundled check script. Do not perform manual dependency checks -- the script handles all CLI tools, repo-local CE file checks, and `.gitignore` guidance in one pass.
+运行捆绑的检查脚本。不要手动检查依赖 — 脚本会一次性处理所有 CLI 工具、仓库本地 CE 文件检查和 `.gitignore` 指导。
 
 ```bash
 bash scripts/check-health --version VERSION
 ```
 
-Or without version if Step 1 could not determine it:
+如果步骤 1 无法确定版本，则不带版本参数运行：
 
 ```bash
 bash scripts/check-health
 ```
 
-Script reference: `scripts/check-health`
+脚本参考：`scripts/check-health`
 
-Display the script's output to the user.
+将脚本输出展示给用户。
 
-### Step 3: Evaluate Results
+### 步骤 3：评估结果
 
-**Platform detection (pre-resolved):** !`[ -n "${CLAUDE_PLUGIN_ROOT}" ] && echo "CLAUDE_CODE" || echo "OTHER"`
+**平台检测（预解析）：** !`[ -n "${CLAUDE_PLUGIN_ROOT}" ] && echo "CLAUDE_CODE" || echo "OTHER"`
 
-If the line above resolved to `CLAUDE_CODE`, this is a Claude Code session and `/ce-update` is available. Otherwise, omit any `/ce-update` references from output.
+如果上面一行解析为 `CLAUDE_CODE`，说明这是 Claude Code 会话，`/ce-update` 可用。否则，从输出中省略任何 `/ce-update` 引用。
 
-After the diagnostic report, check whether:
+在诊断报告之后，检查以下情况：
 
-- any dependencies are missing (reported as yellow in the script output)
-- `compound-engineering.local.md` is present and needs cleanup
-- `.compound-engineering/config.local.yaml` does not exist or is not safely gitignored
-- `.compound-engineering/config.local.example.yaml` is missing or outdated
+- 是否有依赖缺失（脚本输出中标记为黄色）
+- `compound-engineering.local.md` 是否存在且需要清理
+- `.compound-engineering/config.local.yaml` 不存在或未安全加入 gitignore
+- `.compound-engineering/config.local.example.yaml` 缺失或已过时
 
-If everything is installed, no repo-local cleanup is needed, and `.compound-engineering/config.local.yaml` already exists and is gitignored, display the tool list and completion message. Parse the tool names from the script output and list each with a green circle:
+如果所有工具都已安装、无需清理仓库本地文件、且 `.compound-engineering/config.local.yaml` 已存在并加入了 gitignore，则显示工具列表和完成消息。从脚本输出中解析工具名称，并用绿色圆圈列出每个工具：
 
 ```
  ✅ Compound Engineering setup complete
@@ -64,25 +64,25 @@ If everything is installed, no repo-local cleanup is needed, and `.compound-engi
     Run /ce-setup anytime to re-check.
 ```
 
-If this is a Claude Code session, append to the message: "Run /ce-update to grab the latest plugin version."
+如果这是 Claude Code 会话，在消息末尾追加："Run /ce-update to grab the latest plugin version."
 
-Stop here.
+在此处停止。
 
-Otherwise proceed to Phase 2 to resolve any issues. Handle repo-local cleanup (Step 4) first, then config bootstrapping (Step 5), then missing dependencies (Step 6).
+否则进入阶段 2 解决任何问题。先处理仓库本地清理（步骤 4），然后是配置引导（步骤 5），最后是缺失依赖（步骤 6）。
 
-## Phase 2: Fix
+## 阶段 2：修复
 
-### Step 4: Resolve Repo-Local CE Issues
+### 步骤 4：解决仓库本地 CE 问题
 
-Resolve the repository root (`git rev-parse --show-toplevel`). If `compound-engineering.local.md` exists at the repo root, explain that it is obsolete because review-agent selection is automatic and CE now uses `.compound-engineering/config.local.yaml` for any surviving machine-local state. Ask whether to delete it now. Use the repo-root path when deleting.
+解析仓库根目录（`git rev-parse --show-toplevel`）。如果 `compound-engineering.local.md` 存在于仓库根目录，说明它已过时，因为审查智能体选择是自动的，且 CE 现在使用 `.compound-engineering/config.local.yaml` 来保存任何剩余的机器本地状态。询问是否立即删除它。删除时使用仓库根目录路径。
 
-### Step 5: Bootstrap Project Config
+### 步骤 5：引导项目配置
 
-Resolve the repository root (`git rev-parse --show-toplevel`). All paths below are relative to the repo root, not the current working directory.
+解析仓库根目录（`git rev-parse --show-toplevel`）。以下所有路径均相对于仓库根目录，而非当前工作目录。
 
-**Example file (always refresh):** Copy `references/config-template.yaml` to `<repo-root>/.compound-engineering/config.local.example.yaml`, creating the directory if needed. This file is committed to the repo and always overwritten with the latest template so teammates can see available settings.
+**示例文件（始终刷新）：** 将 `references/config-template.yaml` 复制到 `<repo-root>/.compound-engineering/config.local.example.yaml`，必要时创建目录。此文件会提交到仓库，并始终用最新模板覆盖，以便团队成员可以看到可用设置。
 
-**Local config (create once):** If `.compound-engineering/config.local.yaml` does not exist, ask whether to create it:
+**本地配置（仅创建一次）：** 如果 `.compound-engineering/config.local.yaml` 不存在，询问是否创建：
 
 ```
 Set up a local config file for this project?
@@ -93,17 +93,17 @@ Everything starts commented out -- you only enable what you need.
 2. No thanks
 ```
 
-If the user approves, copy `references/config-template.yaml` to `<repo-root>/.compound-engineering/config.local.yaml`. If `.compound-engineering/config.local.yaml` is not already covered by `.gitignore`, offer to add the entry:
+如果用户同意，将 `references/config-template.yaml` 复制到 `<repo-root>/.compound-engineering/config.local.yaml`。如果 `.compound-engineering/config.local.yaml` 尚未被 `.gitignore` 覆盖，主动添加以下条目：
 
 ```text
 .compound-engineering/*.local.yaml
 ```
 
-If the local config already exists, check whether it is safely gitignored. If not, offer to add the `.gitignore` entry as above.
+如果本地配置已存在，检查它是否已安全加入 gitignore。如果没有，主动添加上述 `.gitignore` 条目。
 
-### Step 6: Offer Installation
+### 步骤 6：提供安装选项
 
-Present the missing dependencies using a multiSelect question with all items pre-selected. Use the install commands and URLs from the script's diagnostic output.
+使用多选问题展示缺失的依赖，所有项目默认预选。使用脚本诊断输出中的安装命令和 URL。
 
 ```
 The following tools are missing. Select which to install:
@@ -118,13 +118,13 @@ Recommended:
   [x] ffmpeg - Video processing for feature demos
 ```
 
-Only show dependencies that are actually missing. Omit installed ones.
+仅显示实际缺失的依赖。已安装的项目省略。
 
-### Step 7: Install Selected Dependencies
+### 步骤 7：安装选中的依赖
 
-For each selected dependency, in order:
+按顺序处理每个选中的依赖：
 
-1. **Show the install command** (from the diagnostic output) and ask for approval:
+1. **显示安装命令**（来自诊断输出）并请求批准：
 
    ```
    Install agent-browser?
@@ -134,15 +134,15 @@ For each selected dependency, in order:
    2. Skip - I'll install it manually
    ```
 
-2. **If approved:** Run the install command using a shell execution tool. After the command completes, verify installation by running the dependency's check command (e.g., `command -v agent-browser`).
+2. **如果批准：** 使用 shell 执行工具运行安装命令。命令完成后，通过运行依赖的检查命令（例如 `command -v agent-browser`）验证安装。
 
-3. **If verification succeeds:** Report success.
+3. **如果验证成功：** 报告成功。
 
-4. **If verification fails or install errors:** Display the project URL as fallback and continue to the next dependency.
+4. **如果验证失败或安装出错：** 显示项目 URL 作为回退，并继续处理下一个依赖。
 
-### Step 8: Summary
+### 步骤 8：总结
 
-Display a brief summary:
+显示简要总结：
 
 ```
  ✅ Compound Engineering setup complete
@@ -153,4 +153,4 @@ Display a brief summary:
     Run /ce-setup anytime to re-check.
 ```
 
-If this is a Claude Code session (per platform detection in Step 3), append: "Run /ce-update to grab the latest plugin version."
+如果这是 Claude Code 会话（根据步骤 3 中的平台检测），追加："Run /ce-update to grab the latest plugin version."

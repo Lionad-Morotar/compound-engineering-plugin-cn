@@ -1,110 +1,110 @@
-# Universal Planning Workflow
+# 通用规划工作流
 
-This file is loaded when ce:plan detects a non-software task (Phase 0.1b). It replaces the software-specific phases (0.2 through 5.1) with a domain-agnostic planning workflow.
+当 ce:plan 检测到非软件任务时（阶段 0.1b），会加载此文件。它将软件特定的阶段（0.2 至 5.1）替换为与领域无关的规划工作流。
 
-## Before starting: verify classification
+## 开始之前：验证分类
 
-The detection stub in SKILL.md routes here for anything that isn't clearly software. Verify the classification is correct before proceeding:
+SKILL.md 中的检测桩会将所有非软件任务路由到这里。在继续之前，请验证分类是否正确：
 
-- **Is this actually a software task?** The key distinction is task-type, not topic-domain. A study guide about Rust is non-software (producing educational content). A Rust library refactor is software (modifying code). If this is actually software, return to Phase 0.2 in the main SKILL.md.
-- **Is this a quick-help request, not a planning task?** Error messages, factual questions, and single-step tasks don't need a plan. Respond directly and exit. Examples: "zsh: command not found: brew", "what's the capital of France."
-- **Pipeline mode?** If invoked from LFG, SLFG, or any `disable-model-invocation` context: output "This is a non-software task. The LFG/SLFG pipeline requires ce:work, which only supports software tasks. Use `/ce:plan` directly for non-software planning." and stop.
+- **这实际上是一个软件任务吗？** 关键区别在于任务类型，而非主题领域。一份关于 Rust 的学习指南是非软件任务（产出教育内容）。一次 Rust 库重构是软件任务（修改代码）。如果实际上是软件任务，请返回主 SKILL.md 的阶段 0.2。
+- **这是一个快速帮助请求，而非规划任务吗？** 错误信息、事实性问题和单步任务不需要计划。直接回复并退出。例如："zsh: command not found: brew"、"法国的首都是哪里"。
+- **流水线模式？** 如果从 LFG、SLFG 或任何 `disable-model-invocation` 上下文中调用：输出 "这是一个非软件任务。LFG/SLFG 流水线需要 ce:work，而它仅支持软件任务。请直接对非软件规划使用 `/ce:plan`。" 然后停止。
 
 ---
 
-## Step 1: Assess Ambiguity and Research Need
+## 步骤 1：评估模糊性和研究需求
 
-Evaluate two things before planning:
+在规划之前评估两件事：
 
-**Would 1-3 quick questions meaningfully improve this plan?**
+**提出 1-3 个快速问题是否会显著改善这个计划？**
 
-- **Default: ask 1-3 questions** via Step 1b when the answers would change the plan's structure or content. Always include a final option like "Skip — just make the plan with reasonable assumptions" so the user can opt out instantly.
-- **Skip questions entirely** only when the request already specifies all major variables or the task is simple enough that reasonable assumptions cover it well.
+- **默认：在答案会改变计划结构或内容时，通过步骤 1b 提出 1-3 个问题。** 始终包含一个类似 "跳过 — 直接基于合理假设制定计划" 的最终选项，以便用户可以立即退出。
+- **仅在请求已明确所有主要变量，或任务足够简单、合理假设即可很好覆盖时，完全跳过提问。**
 
-**Research need — does this plan depend on facts that change faster than training data?**
+**研究需求 — 这个计划是否依赖于比训练数据变化更快的事实？**
 
-| Research need | Signals | Action |
+| 研究需求 | 信号 | 行动 |
 |--------------|---------|--------|
-| **None** | Generic, timeless, or conceptual plan (study curriculum methodology, project management approach, personal goal breakdown) | Skip research. Model knowledge is sufficient. After structuring the plan, offer: "I based this on general knowledge. Want me to search for [specific thing research would improve]?" — e.g., sourced recipes, current product recommendations, expert frameworks. Only if the user accepts. |
-| **Recommended** | Plan references specific locations, venues, dates, prices, schedules, seasonal availability, or current events — anything where stale information would break the plan (closed restaurants, changed prices, cancelled events, wrong seasonal dates). | Research before planning. Decompose into 2-5 focused research questions and dispatch parallel web searches. In Claude Code, use the Agent tool with `model: "haiku"` for each search to reduce cost. Collate findings before structuring the plan. |
+| **无** | 通用、永恒或概念性计划（学习方法论、项目管理方法、个人目标分解） | 跳过研究。模型知识已足够。在构建计划结构后，主动提出："我基于通用知识制定了此计划。需要我搜索 [研究能够改善的具体事项] 吗？" — 例如，有来源的食谱、当前产品推荐、专家框架。仅在用户同意时进行。 |
+| **建议** | 计划涉及特定地点、场所、日期、价格、时间表、季节性可用性或时事 — 任何过时信息会破坏计划的内容（餐厅关闭、价格变动、活动取消、错误的季节日期）。 | 在规划前进行研究。分解为 2-5 个聚焦的研究问题，并分派并行网络搜索。在 Claude Code 中，使用 `Agent` 工具配合 `model: "haiku"` 进行每次搜索以降低成本。在构建计划前先整理研究结果。 |
 
-When research is recommended, do it — don't just offer. Stale recommendations (closed restaurants, rethemed attractions, outdated prices) are worse than no recommendations. The user invoked `/ce:plan` because they want a good plan, not a disclaimer about training data.
+当建议进行研究时，务必执行 — 不要只是主动提出。过时的推荐（已关闭的餐厅、已变更的主题景点、过期的价格）比没有推荐更糟糕。用户调用 `/ce:plan` 是因为他们想要一个好计划，而不是一个关于训练数据的免责声明。
 
-**Research decomposition pattern:**
-1. Identify 2-5 independent research questions based on the task. Good questions target facts the model is least confident about: current prices, hours, availability, recent changes, seasonal specifics.
-2. Dispatch parallel web searches (one per question). Keep queries broad at first, then narrow based on findings.
-3. Collate findings into a brief research summary before proceeding to planning.
+**研究分解模式：**
+1. 根据任务确定 2-5 个独立的研究问题。好的问题应针对模型最不确定的事实：当前价格、营业时间、可用性、近期变化、季节 specifics。
+2. 分派并行网络搜索（每个问题一次）。查询开始时保持宽泛，然后根据发现逐步缩小范围。
+3. 在继续规划之前，将发现整理成一份简要的研究摘要。
 
-Example for "plan a date night in Seattle this Saturday":
+以 "规划本周六在西雅图的约会之夜" 为例：
 - "Best restaurants open late Saturday in Capitol Hill Seattle 2026"
 - "Events happening in Seattle [specific date]"
 - "Seattle waterfront current status and hours"
 
-## Step 1b: Focused Q&A
+## 步骤 1b：聚焦问答
 
-Ask up to 3 questions targeting the unknowns that would most change the plan. Use the platform's question tool when available (`AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini). Otherwise, present numbered options in chat and wait for the user's reply.
+提出最多 3 个问题，针对最可能改变计划的未知因素。在可用时使用平台的提问工具（Claude Code 中的 `AskUserQuestion`、Codex 中的 `request_user_input`、Gemini 中的 `ask_user`）。否则，在聊天中列出编号选项并等待用户回复。
 
-**How to ask well:**
-- Offer informed options, not open-ended blanks. Instead of "When are you going?", try "Mid-week visits have 30-40% shorter lines — are you flexible on timing?" The question should give the user a frame of reference, not just extract information.
-- Use multi-select when several independent choices can be captured in one question. This is compact and respects the user's time.
-- Always include a final option like **"Skip — just make the plan with reasonable assumptions"** so the user can opt out at any point.
+**如何提出好问题：**
+- 提供有根据的选项，而非开放式的空白。与其问 "你什么时候去？"，不如尝试 "工作日参观排队时间可缩短 30-40% — 你的时间灵活吗？" 问题应该给用户一个参考框架，而不仅仅是提取信息。
+- 当可以在一个问题中捕获多个独立选择时，使用多选。这样更简洁，也尊重用户的时间。
+- 始终包含一个类似 **"跳过 — 直接基于合理假设制定计划"** 的最终选项，以便用户可以随时退出。
 
-Focus on the unknowns specific to this task that would change what the plan recommends or how it's structured. Do not ask more than 3 — after that, proceed with assumptions for anything remaining.
+聚焦于此任务特有的、会改变计划推荐内容或结构的未知因素。不要提出超过 3 个问题 — 之后对任何剩余事项基于假设继续。
 
-## Step 2: Structure the Plan
+## 步骤 2：构建计划结构
 
-Create a structured plan guided by these quality principles. Do NOT use the software plan template (implementation units, test scenarios, file paths, etc.).
+按照以下质量原则创建结构化计划。不要使用软件计划模板（实现单元、测试场景、文件路径等）。
 
-### Format: when to prescribe vs. present options
+### 格式：何时规定单一方案 vs. 呈现选项
 
-Not every plan should be a single linear path. Match the format to the task:
+并非每个计划都应该是单一的线性路径。将格式与任务相匹配：
 
-| Task type | Best format | Why |
+| 任务类型 | 最佳格式 | 原因 |
 |-----------|------------|-----|
-| **High personal preference** (food, entertainment, activities, gifts) | Curated options per category — present 2-3 choices and let the user compose | Preferences vary; a single pick may miss. Options respect the user's taste. |
-| **Logical sequence** (study plan, project timeline, multi-day trip logistics) | Single prescriptive path with clear ordering | Sequencing matters; options at each step create decision paralysis. |
-| **Hybrid** (event with fixed structure but variable details) | Fixed structure with choice points marked | The skeleton is set but specific vendors/venues/activities are options. |
+| **高度个人偏好**（食物、娱乐、活动、礼物） | 每个类别的精选选项 — 呈现 2-3 个选择，让用户自行组合 | 偏好因人而异；单一选择可能失准。选项尊重用户的品味。 |
+| **逻辑序列**（学习计划、项目时间线、多日行程物流） | 单一规定性路径，顺序清晰 | 顺序很重要；每一步都提供选项会造成决策瘫痪。 |
+| **混合**（结构固定但细节可变的事件） | 固定结构，标注选择点 | 骨架已定，但具体的供应商/场所/活动是选项。 |
 
-Example: A date night plan should present 2-3 restaurant options, 2-3 activity options, and a suggested flow — not pick one restaurant and build the whole evening around it. A study plan should prescribe a single weekly progression — not present 3 different curricula to choose from.
+例如：约会之夜计划应该呈现 2-3 个餐厅选项、2-3 个活动选项和一个建议流程 — 而不是选定一家餐厅并围绕它构建整个夜晚。学习计划应该规定单一的每周进度 — 而不是呈现 3 种不同的课程供选择。
 
-### Formatting: bullets over prose
+### 格式：项目符号优于散文
 
-- Prefer bullets and tables for actionable content (steps, options, logistics, budgets)
-- Use prose only for context, rationale, or explanations that connect the dots
-- Plans are for scanning and executing, not reading cover-to-cover
+- 对于可操作的内容（步骤、选项、物流、预算），优先使用项目符号和表格
+- 仅将散文用于上下文、理由或连接各点的解释
+- 计划是为了扫描和执行，而不是从头到尾阅读
 
-### Quality principles
+### 质量原则
 
-- **Actionable steps**: Each step is specific enough to execute without further research
-- **Sequenced by dependency**: Steps are in the right order, with dependencies noted
-- **Time-aware**: When relevant, include timing, durations, deadlines, or phases
-- **Resource-identified**: Specify what's needed — tools, materials, people, budget, locations
-- **Contingency-aware**: For important decisions, note alternatives or what to do if plans change
-- **Appropriately detailed**: Match detail to task complexity. A weekend trip needs less structure than a 3-month curriculum. A dinner plan should be concise, not a 200-line document.
-- **Domain-appropriate format**: Choose a structure that fits the domain:
-  - Itinerary for travel (day-by-day, with times and locations)
-  - Syllabus or curriculum for study plans (topics, resources, milestones)
-  - Runbook for events (timeline, responsibilities, logistics)
-  - Project plan for business or operational tasks (phases, owners, deliverables)
-  - Research plan for investigations (questions, methods, sources)
-  - Options menu for preference-driven tasks (curated picks per category)
+- **可执行的步骤**：每个步骤都足够具体，无需进一步研究即可执行
+- **按依赖关系排序**：步骤顺序正确，并注明依赖关系
+- **时间意识**：在相关时，包含时间、持续时间、截止日期或阶段
+- **资源明确**：指明需要什么 — 工具、材料、人员、预算、地点
+- **应急意识**：对于重要决策，注明备选方案或计划变更时的应对措施
+- **细节适度**：根据任务复杂度匹配细节程度。周末旅行需要的结构少于 3 个月课程。晚餐计划应简洁，而非 200 行的文档。
+- **领域适当的格式**：选择适合该领域的结构：
+  - 旅行用行程（按天列出，包含时间和地点）
+  - 学习计划用教学大纲或课程（主题、资源、里程碑）
+  - 活动用操作手册（时间线、职责、物流）
+  - 商业或运营任务用项目计划（阶段、负责人、交付物）
+  - 调查研究用研究计划（问题、方法、来源）
+  - 偏好驱动任务用选项菜单（每个类别的精选推荐）
 
-## Step 3: Save or Share
+## 步骤 3：保存或分享
 
-After structuring the plan, ask the user how they want to receive it using the platform's question tool (`AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini). Otherwise, present numbered options in chat.
+在构建计划结构后，询问用户希望如何接收计划。在可用时使用平台的提问工具（Claude Code 中的 `AskUserQuestion`、Codex 中的 `request_user_input`、Gemini 中的 `ask_user`）。否则，在聊天中列出编号选项。
 
-**Options:**
+**选项：**
 
-1. **Save to disk** — Write the plan as a markdown file. Ask where:
-   - `docs/plans/` (only show if this directory exists)
-   - Current working directory
+1. **保存到磁盘** — 将计划写为 markdown 文件。询问保存位置：
+   - `docs/plans/`（仅当此目录存在时显示）
+   - 当前工作目录
    - `/tmp`
-   - A custom path
-   - Use filename convention: `YYYY-MM-DD-<descriptive-name>-plan.md`
-   - Start the document with a `# Title` heading, followed by `Created: YYYY-MM-DD` on the next line. No YAML frontmatter.
+   - 自定义路径
+   - 使用文件名约定：`YYYY-MM-DD-<descriptive-name>-plan.md`
+   - 文档以 `# Title` 标题开头，下一行写 `Created: YYYY-MM-DD`。不要有 YAML frontmatter。
 
-2. **Share to Proof** — View the plan on the web and get a shareable link. Load the `proof` skill to create and share the document. Useful for sharing with others who aren't in the terminal.
+2. **分享到 Proof** — 在网页上查看计划并获取可分享链接。加载 `proof` skill 来创建和分享文档。适用于与不在终端中的其他人分享。
 
-3. **Both** — Save to disk and share to Proof.
+3. **两者都做** — 保存到磁盘并分享到 Proof。
 
-Do not offer `/ce:work` (software-only) or issue creation (not applicable to non-software plans).
+不要提供 `/ce:work`（仅支持软件）或创建 issue（不适用于非软件计划）。

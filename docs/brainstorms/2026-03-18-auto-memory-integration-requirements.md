@@ -3,48 +3,48 @@ date: 2026-03-18
 topic: auto-memory-integration
 ---
 
-# Auto Memory Integration for ce:compound and ce:compound-refresh
+# ce:compound 与 ce:compound-refresh 的自动记忆集成
 
-## Problem Frame
+## 问题框架
 
-Claude Code's Auto Memory feature passively captures debugging insights, fix patterns, and preferences across sessions in `~/.claude/projects/<project>/memory/`. The ce:compound and ce:compound-refresh skills currently don't leverage this data source, even though it contains exactly the kind of raw material these workflows need: notes about problems solved, approaches tried, and patterns discovered.
+Claude Code 的自动记忆功能会在会话间被动捕获调试洞察、修复模式和偏好，存储在 `~/.claude/projects/<project>/memory/` 中。ce:compound 和 ce:compound-refresh 这两个 skill 目前没有利用这一数据源，尽管它恰好包含了这些工作流所需的原始素材：关于已解决问题的记录、尝试过的方法以及发现的模式。
 
-After long sessions or compaction, auto memory may preserve insights that conversation context has lost. For ce:compound-refresh, auto memory may contain newer observations that signal drift in existing docs/solutions/ learnings without anyone explicitly flagging it.
+在长时间会话或上下文压缩之后，自动记忆可能保留了对话上下文已经丢失的洞察。对于 ce:compound-refresh，自动记忆可能包含更新的观察结果，暗示现有 docs/solutions/ 中的学习记录已经漂移，而无需任何人明确标记。
 
-## Requirements
+## 需求
 
-- R1. **ce:compound uses auto memory as supplementary evidence.** The orchestrator reads MEMORY.md before launching Phase 1 subagents, scans for entries related to the problem being documented, and passes relevant memory content as additional context to the Context Analyzer and Solution Extractor subagents. Those subagents treat memory notes as supplementary evidence alongside conversation history.
-- R2. **ce:compound-refresh investigation subagents check auto memory.** When investigating a candidate learning's staleness, investigation subagents also check auto memory for notes in the same problem domain. A memory note describing a different approach than what the learning recommends is treated as a drift signal.
-- R3. **Graceful absence handling.** If auto memory doesn't exist for the project (no memory directory or empty MEMORY.md), all skills proceed exactly as they do today with no errors or warnings.
+- R1. **ce:compound 将自动记忆作为补充证据。** 编排器在启动第一阶段子智能体之前读取 MEMORY.md，扫描与当前待记录问题相关的条目，并将相关的记忆内容作为额外上下文传递给上下文分析器和解决方案提取器子智能体。这些子智能体将记忆记录与对话历史一并视为补充证据。
+- R2. **ce:compound-refresh 的调查子智能体检查自动记忆。** 在调查候选学习记录的时效性时，调查子智能体也会在同一问题域的自动记忆中查找记录。描述与现有学习推荐不同方法的记忆记录被视为漂移信号。
+- R3. **优雅地处理缺失情况。** 如果项目没有自动记忆（没有记忆目录或 MEMORY.md 为空），所有 skill 都完全按照当前方式继续执行，不报错也不发出警告。
 
-## Success Criteria
+## 成功标准
 
-- ce:compound produces richer documentation when auto memory contains relevant notes about the fix, especially after sessions involving compaction
-- ce:compound-refresh surfaces staleness signals that would otherwise require manual discovery
-- No regression when auto memory is absent or empty
+- 当自动记忆包含与修复相关的记录时，ce:compound 能够生成更丰富的文档，尤其是在涉及上下文压缩的会话之后
+- ce:compound-refresh 能够发现原本需要手动才能察觉的时效性信号
+- 自动记忆缺失或为空时无回归
 
-## Scope Boundaries
+## 范围边界
 
-- **Not changing auto memory's output location or format** -- these skills consume it as-is
-- **Read-only** -- neither skill writes to auto memory; ce:compound writes to docs/solutions/ (team-shared, structured), which serves a different purpose than machine-local auto memory
-- **Not adding a new subagent** -- existing subagents are augmented with memory-checking instructions
-- **Not changing the structure of docs/solutions/ output** -- the final artifacts are the same
+- **不改变自动记忆的输出位置或格式** — 这些 skill 按原样消费它
+- **只读** — 两个 skill 都不写入自动记忆；ce:compound 写入 docs/solutions/（团队共享、结构化），其目的与机器本地的自动记忆不同
+- **不添加新的子智能体** — 现有子智能体通过增加记忆检查指令来增强
+- **不改变 docs/solutions/ 输出结构** — 最终产物保持不变
 
-## Dependencies / Assumptions
+## 依赖 / 假设
 
-- Claude knows its auto memory directory path from the system prompt context in every session -- no path discovery logic needed in the skills
+- Claude 在每次会话的系统提示上下文中都知道自动记忆目录路径 — skill 中无需路径发现逻辑
 
-## Key Decisions
+## 关键决策
 
-- **Augment existing subagents, not a new one**: ce:compound-refresh investigation subagents need memory context during their own investigation (not as a separate report), so a dedicated Memory Scanner subagent would be awkward. For ce:compound, the orchestrator pre-reads MEMORY.md once and passes relevant excerpts to subagents, avoiding redundant reads while keeping the same subagent count.
+- **增强现有子智能体，而非新增一个**：ce:compound-refresh 的调查子智能体需要在自己的调查过程中获得记忆上下文（而不是作为单独的报表），因此设置一个专门的记忆扫描子智能体会很别扭。对于 ce:compound，编排器预先读取一次 MEMORY.md 并将相关摘录传递给子智能体，避免重复读取，同时保持子智能体数量不变。
 
-## Outstanding Questions
+## 待解决问题
 
-### Deferred to Planning
+### 推迟到规划阶段
 
-- [Affects R1][Technical] How should the orchestrator determine which MEMORY.md entries are "related" to the current problem? Keyword matching against the problem description, or broader heuristic?
-- [Affects R2][Technical] Should ce:compound-refresh investigation subagents read the full MEMORY.md or only topic files matching the learning's domain? The 200-line MEMORY.md is small enough to read in full, but topic files may be more targeted.
+- [影响 R1][技术] 编排器应如何确定哪些 MEMORY.md 条目与当前问题“相关”？基于问题描述的关键词匹配，还是更广泛的启发式方法？
+- [影响 R2][技术] ce:compound-refresh 的调查子智能体应读取完整的 MEMORY.md，还是仅读取与学习领域匹配的专题文件？200 行的 MEMORY.md 小到足以完整读取，但专题文件可能更具针对性。
 
-## Next Steps
+## 下一步
 
--> `/ce:plan` for structured implementation planning
+-> `/ce:plan` 进行结构化实施规划

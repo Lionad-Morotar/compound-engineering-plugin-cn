@@ -16,7 +16,7 @@ async function exists(filePath: string): Promise<boolean> {
 }
 
 describe("writeOpenCodeBundle", () => {
-  test("writes config, agents, plugins, and skills", async () => {
+  test("写入配置、智能体、插件和 skills", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "opencode-test-"))
     const bundle: OpenCodeBundle = {
       config: { $schema: "https://opencode.ai/config.json" },
@@ -39,7 +39,7 @@ describe("writeOpenCodeBundle", () => {
     expect(await exists(path.join(tempRoot, ".opencode", "skills", "skill-one", "SKILL.md"))).toBe(true)
   })
 
-  test("writes directly into a .opencode output root", async () => {
+  test("直接写入 .opencode 输出根目录", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "opencode-root-"))
     const outputRoot = path.join(tempRoot, ".opencode")
     const bundle: OpenCodeBundle = {
@@ -63,8 +63,8 @@ describe("writeOpenCodeBundle", () => {
     expect(await exists(path.join(outputRoot, ".opencode"))).toBe(false)
   })
 
-  test("writes directly into ~/.config/opencode style output root", async () => {
-    // Simulates the global install path: ~/.config/opencode
+  test("直接写入 ~/.config/opencode 风格的输出根目录", async () => {
+    // 模拟全局安装路径：~/.config/opencode
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "config-opencode-"))
     const outputRoot = path.join(tempRoot, ".config", "opencode")
     const bundle: OpenCodeBundle = {
@@ -82,28 +82,28 @@ describe("writeOpenCodeBundle", () => {
 
     await writeOpenCodeBundle(outputRoot, bundle)
 
-    // Should write directly, not nested under .opencode
+    // 应该直接写入，而不是嵌套在 .opencode 下
     expect(await exists(path.join(outputRoot, "opencode.json"))).toBe(true)
     expect(await exists(path.join(outputRoot, "agents", "agent-one.md"))).toBe(true)
     expect(await exists(path.join(outputRoot, "skills", "skill-one", "SKILL.md"))).toBe(true)
     expect(await exists(path.join(outputRoot, ".opencode"))).toBe(false)
   })
 
-  test("merges plugin config into existing opencode.json without destroying user keys", async () => {
+  test("将插件配置合并到现有 opencode.json 中，不破坏用户键", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "opencode-backup-"))
     const outputRoot = path.join(tempRoot, ".opencode")
     const configPath = path.join(outputRoot, "opencode.json")
 
-    // Create existing config with user keys
+    // 创建包含用户键的现有配置
     await fs.mkdir(outputRoot, { recursive: true })
     const originalConfig = { $schema: "https://opencode.ai/config.json", custom: "value" }
     await fs.writeFile(configPath, JSON.stringify(originalConfig, null, 2))
 
-    // Bundle adds mcp server but keeps user's custom key
+    // Bundle 添加 mcp 服务器但保留用户的 custom 键
     const bundle: OpenCodeBundle = {
-      config: { 
-        $schema: "https://opencode.ai/config.json", 
-        mcp: { "plugin-server": { type: "local", command: "uvx", args: ["plugin-srv"] } } 
+      config: {
+        $schema: "https://opencode.ai/config.json",
+        mcp: { "plugin-server": { type: "local", command: "uvx", args: ["plugin-srv"] } }
       },
       agents: [],
       plugins: [],
@@ -113,13 +113,13 @@ describe("writeOpenCodeBundle", () => {
 
     await writeOpenCodeBundle(outputRoot, bundle)
 
-    // Merged config should have both user key and plugin key
+    // 合并后的配置应同时包含用户键和插件键
     const newConfig = JSON.parse(await fs.readFile(configPath, "utf8"))
-    expect(newConfig.custom).toBe("value")  // user key preserved
+    expect(newConfig.custom).toBe("value")  // 用户键被保留
     expect(newConfig.mcp).toBeDefined()
     expect(newConfig.mcp["plugin-server"]).toBeDefined()
 
-    // Backup should exist with original content
+    // 备份应存在且包含原始内容
     const files = await fs.readdir(outputRoot)
     const backupFileName = files.find((f) => f.startsWith("opencode.json.bak."))
     expect(backupFileName).toBeDefined()
@@ -128,26 +128,26 @@ describe("writeOpenCodeBundle", () => {
     expect(backupContent.custom).toBe("value")
   })
 
-  test("merges mcp servers without overwriting user entry", async () => {
+  test("合并 mcp 服务器时不覆盖用户条目", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "opencode-merge-mcp-"))
     const outputRoot = path.join(tempRoot, ".opencode")
     const configPath = path.join(outputRoot, "opencode.json")
 
-    // Create existing config with user's mcp server
+    // 创建包含用户 mcp 服务器的现有配置
     await fs.mkdir(outputRoot, { recursive: true })
-    const existingConfig = { 
-      mcp: { "user-server": { type: "local", command: "uvx", args: ["user-srv"] } } 
+    const existingConfig = {
+      mcp: { "user-server": { type: "local", command: "uvx", args: ["user-srv"] } }
     }
     await fs.writeFile(configPath, JSON.stringify(existingConfig, null, 2))
 
-    // Bundle adds plugin server AND has conflicting user-server with different args
+    // Bundle 添加插件服务器，同时包含与用户服务器冲突的不同参数
     const bundle: OpenCodeBundle = {
-      config: { 
+      config: {
         $schema: "https://opencode.ai/config.json",
-        mcp: { 
+        mcp: {
           "plugin-server": { type: "local", command: "uvx", args: ["plugin-srv"] },
-          "user-server": { type: "local", command: "uvx", args: ["plugin-override"] }  // conflict
-        } 
+          "user-server": { type: "local", command: "uvx", args: ["plugin-override"] }  // 冲突
+        }
       },
       agents: [],
       plugins: [],
@@ -157,32 +157,32 @@ describe("writeOpenCodeBundle", () => {
 
     await writeOpenCodeBundle(outputRoot, bundle)
 
-    // Merged config should have both servers, with user-server keeping user's original args
+    // 合并后的配置应同时包含两个服务器，用户服务器保留用户原始参数
     const mergedConfig = JSON.parse(await fs.readFile(configPath, "utf8"))
     expect(mergedConfig.mcp).toBeDefined()
     expect(mergedConfig.mcp["plugin-server"]).toBeDefined()
     expect(mergedConfig.mcp["user-server"]).toBeDefined()
-    expect(mergedConfig.mcp["user-server"].args[0]).toBe("user-srv")  // user wins on conflict
-    expect(mergedConfig.mcp["plugin-server"].args[0]).toBe("plugin-srv")  // plugin entry present
+    expect(mergedConfig.mcp["user-server"].args[0]).toBe("user-srv")  // 冲突时用户优先
+    expect(mergedConfig.mcp["plugin-server"].args[0]).toBe("plugin-srv")  // 插件条目存在
   })
 
-  test("preserves unrelated user keys when merging opencode.json", async () => {
+  test("合并 opencode.json 时保留不相关的用户键", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "opencode-preserve-"))
     const outputRoot = path.join(tempRoot, ".opencode")
     const configPath = path.join(outputRoot, "opencode.json")
 
-    // Create existing config with multiple user keys
+    // 创建包含多个用户键的现有配置
     await fs.mkdir(outputRoot, { recursive: true })
-    const existingConfig = { 
+    const existingConfig = {
       model: "my-model",
       theme: "dark",
       mcp: {}
     }
     await fs.writeFile(configPath, JSON.stringify(existingConfig, null, 2))
 
-    // Bundle adds plugin-specific keys
+    // Bundle 添加插件专属键
     const bundle: OpenCodeBundle = {
-      config: { 
+      config: {
         $schema: "https://opencode.ai/config.json",
         mcp: { "plugin-server": { type: "local", command: "uvx", args: ["plugin-srv"] } },
         permission: { "bash": "allow" }
@@ -195,7 +195,7 @@ describe("writeOpenCodeBundle", () => {
 
     await writeOpenCodeBundle(outputRoot, bundle)
 
-    // All user keys preserved
+    // 所有用户键都被保留
     const mergedConfig = JSON.parse(await fs.readFile(configPath, "utf8"))
     expect(mergedConfig.model).toBe("my-model")
     expect(mergedConfig.theme).toBe("dark")
@@ -203,7 +203,7 @@ describe("writeOpenCodeBundle", () => {
     expect(mergedConfig.permission["bash"]).toBe("allow")
   })
 
-  test("writes command files as .md in commands/ directory", async () => {
+  test("将命令文件以 .md 格式写入 commands/ 目录", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "opencode-cmd-"))
     const outputRoot = path.join(tempRoot, ".config", "opencode")
     const bundle: OpenCodeBundle = {
@@ -223,7 +223,7 @@ describe("writeOpenCodeBundle", () => {
     expect(content).toBe("---\ndescription: Test\n---\n\nDo something.\n")
   })
 
-  test("rewrites FQ agent names in copied skill markdown (#477)", async () => {
+  test("在复制的 skill markdown 中重写完全限定智能体名 (#477)", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "opencode-skill-transform-"))
     const skillSrcDir = path.join(tempRoot, "src-skill")
     const refsDir = path.join(skillSrcDir, "references")
@@ -263,7 +263,7 @@ describe("writeOpenCodeBundle", () => {
     expect(refContent).not.toContain("compound-engineering:research:repo-research-analyst")
   })
 
-  test("does not transform non-markdown files in skill directories", async () => {
+  test("不转换 skill 目录中的非 markdown 文件", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "opencode-skill-nonmd-"))
     const skillSrcDir = path.join(tempRoot, "src-skill")
     const scriptsDir = path.join(skillSrcDir, "scripts")
@@ -290,11 +290,11 @@ describe("writeOpenCodeBundle", () => {
       path.join(outputRoot, "skills", "test-skill", "scripts", "run.sh"),
       "utf8"
     )
-    // Non-markdown files should be copied verbatim — no FQ rewriting
+    // 非 markdown 文件应逐字复制 —— 不进行完全限定名重写
     expect(copiedScript).toBe(scriptContent)
   })
 
-  test("backs up existing command .md file before overwriting", async () => {
+  test("覆盖前备份现有命令 .md 文件", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "opencode-cmd-backup-"))
     const outputRoot = path.join(tempRoot, ".opencode")
     const commandsDir = path.join(outputRoot, "commands")
@@ -313,11 +313,11 @@ describe("writeOpenCodeBundle", () => {
 
     await writeOpenCodeBundle(outputRoot, bundle)
 
-    // New content should be written
+    // 新内容应被写入
     const content = await fs.readFile(cmdPath, "utf8")
     expect(content).toBe("---\ndescription: New\n---\n\nNew content.\n")
 
-    // Backup should exist
+    // 备份应存在
     const files = await fs.readdir(commandsDir)
     const backupFileName = files.find((f) => f.startsWith("my-cmd.md.bak."))
     expect(backupFileName).toBeDefined()
@@ -328,11 +328,11 @@ describe("writeOpenCodeBundle", () => {
 })
 
 describe("mergeJsonConfigAtKey", () => {
-  test("incoming plugin entries overwrite same-named servers", async () => {
+  test("传入的插件条目覆盖同名服务器", async () => {
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "json-merge-"))
     const configPath = path.join(tempDir, "opencode.json")
 
-    // User has an existing MCP server config
+    // 用户有现有的 MCP 服务器配置
     const existingConfig = {
       model: "my-model",
       mcp: {
@@ -341,7 +341,7 @@ describe("mergeJsonConfigAtKey", () => {
     }
     await fs.writeFile(configPath, JSON.stringify(existingConfig, null, 2))
 
-    // Plugin syncs its servers, overwriting same-named entries
+    // 插件同步其服务器，覆盖同名条目
     await mergeJsonConfigAtKey({
       configPath,
       key: "mcp",
@@ -353,11 +353,11 @@ describe("mergeJsonConfigAtKey", () => {
 
     const merged = JSON.parse(await fs.readFile(configPath, "utf8"))
 
-    // User's top-level keys preserved
+    // 用户的顶层键被保留
     expect(merged.model).toBe("my-model")
-    // Plugin server added
+    // 插件服务器被添加
     expect(merged.mcp["plugin-server"]).toBeDefined()
-    // Plugin server overwrites same-named existing entry
+    // 插件服务器覆盖同名现有条目
     expect(merged.mcp["user-server"].command[1]).toBe("plugin-override")
   })
 })

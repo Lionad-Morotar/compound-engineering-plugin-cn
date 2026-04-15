@@ -1,34 +1,34 @@
 ---
-title: Simplify Plugin Settings with .local.md Pattern
+title: 使用 .local.md 模式简化插件设置
 type: feat
 date: 2026-02-08
 ---
 
-# Simplify Plugin Settings
+# 简化插件设置
 
-## Overview
+## 概述
 
-Replace the 486-line `/compound-engineering-setup` wizard and JSON config with the `.local.md` plugin-settings pattern. Make agent configuration dead simple: a YAML frontmatter file users edit directly, with a lightweight setup command that generates the template.
+将 486 行的 `/compound-engineering-setup` 向导和 JSON 配置替换为 `.local.md` 插件设置模式。让智能体配置变得极其简单：用户直接编辑的 YAML frontmatter 文件，加上一个生成模板的轻量级设置命令。
 
-## Problem Statement
+## 问题陈述
 
-The current branch (`feat/compound-engineering-setup`) has:
-- A 486-line setup command with Quick/Advanced/Minimal modes, add/remove loops, custom agent discovery
-- JSON config file (`.claude/compound-engineering.json`) — not the plugin-settings convention
-- Config-loading boilerplate that would be duplicated across 4 workflow commands
-- Over-engineered for "which agents should review my code?"
+当前分支（`feat/compound-engineering-setup`）包含：
+- 一个 486 行的设置命令，带有快速/高级/最小模式、添加/移除循环、自定义智能体发现
+- JSON 配置文件（`.claude/compound-engineering.json`）—— 不是插件设置约定
+- 需要在 4 个工作流命令中重复的配置加载样板代码
+- 对于 "哪些智能体应该评审我的代码？" 这个问题过度设计
 
-Meanwhile, the workflow commands on main have hardcoded agent lists that can't be customized per-project.
+与此同时，main 上的工作流命令有硬编码的智能体列表，无法按项目自定义。
 
-## Proposed Solution
+## 建议方案
 
-Use `.claude/compound-engineering.local.md` with YAML frontmatter. Three simple changes:
+使用 `.claude/compound-engineering.local.md` 配合 YAML frontmatter。三个简单改动：
 
-1. **Rewrite `setup.md`** (486 → ~60 lines) — detect project type, create template file
-2. **Add config reading to workflow commands** (~5 lines each) — read file, fall back to defaults
-3. **Config is optional** — everything works without it via auto-detection
+1. **重写 `setup.md`**（486 → ~60 行）—— 检测项目类型，创建模板文件
+2. **为工作流命令添加配置读取**（每个约 5 行）—— 读取文件，回退到默认值
+3. **配置是可选的** —— 通过自动检测，没有配置也能正常工作
 
-### Settings File Format
+### 设置文件格式
 
 ```markdown
 ---
@@ -36,160 +36,160 @@ review_agents: [kieran-rails-reviewer, code-simplicity-reviewer, security-sentin
 plan_review_agents: [kieran-rails-reviewer, code-simplicity-reviewer]
 ---
 
-# Review Context
+# 评审上下文
 
-Any extra instructions for review agents go here.
-Focus on N+1 queries — we've had issues in the brief system.
-Skip agent-native checks for internal admin pages.
+任何额外的评审智能体说明放在这里。
+重点关注 N+1 查询 —— 我们在 brief 系统中出过问题。
+跳过内部管理页面的智能体原生检查。
 ```
 
-That's it. No `conditionalAgents`, no `options`, no `customAgents` mapping. Conditional agents (migration, frontend, architecture, data) stay hardcoded in the review command — they trigger based on file patterns, not config.
+就是这样。没有 `conditionalAgents`，没有 `options`，没有 `customAgents` 映射。条件智能体（migration、frontend、architecture、data）保留在 review 命令中硬编码 —— 它们基于文件模式触发，而不是配置。
 
-## Implementation Plan
+## 实施计划
 
-### Phase 1: Rewrite setup.md
+### 第一阶段：重写 setup.md
 
-**File:** `plugins/compound-engineering/commands/setup.md`
-**From:** 486 lines → **To:** ~60 lines
+**文件：** `plugins/compound-engineering/commands/setup.md`
+**从：** 486 行 → **到：** ~60 行
 
-The setup command should:
+设置命令应该：
 
-- [x] Detect project type (Gemfile+Rails, tsconfig, pyproject.toml, etc.)
-- [x] Check if `.claude/compound-engineering.local.md` already exists
-- [x] If exists: show current config, ask if user wants to regenerate
-- [x] If not: create `.claude/compound-engineering.local.md` with smart defaults for detected type
-- [x] Display the file path and tell user they can edit it directly
-- [x] No wizard, no multi-step AskUserQuestion flows, no modify loops
+- [x] 检测项目类型（Gemfile+Rails、tsconfig、pyproject.toml 等）
+- [x] 检查 `.claude/compound-engineering.local.md` 是否已存在
+- [x] 如果存在：显示当前配置，询问用户是否重新生成
+- [x] 如果不存在：为检测到的类型创建带有智能默认值的 `.claude/compound-engineering.local.md`
+- [x] 显示文件路径并告诉用户可以直接编辑
+- [x] 没有向导，没有多步 AskUserQuestion 流程，没有修改循环
 
-**Default agents by project type:**
+**按项目类型的默认智能体：**
 
-| Type | review_agents | plan_review_agents |
+| 类型 | review_agents | plan_review_agents |
 |------|--------------|-------------------|
 | Rails | kieran-rails-reviewer, dhh-rails-reviewer, code-simplicity-reviewer, security-sentinel, performance-oracle | kieran-rails-reviewer, code-simplicity-reviewer |
 | Python | kieran-python-reviewer, code-simplicity-reviewer, security-sentinel, performance-oracle | kieran-python-reviewer, code-simplicity-reviewer |
 | TypeScript | kieran-typescript-reviewer, code-simplicity-reviewer, security-sentinel, performance-oracle | kieran-typescript-reviewer, code-simplicity-reviewer |
 | General | code-simplicity-reviewer, security-sentinel, performance-oracle | code-simplicity-reviewer, architecture-strategist |
 
-### Phase 2: Update review.md
+### 第二阶段：更新 review.md
 
-**File:** `plugins/compound-engineering/commands/workflows/review.md`
-**Change:** Replace hardcoded agent list (lines 64-81) with config-aware section
+**文件：** `plugins/compound-engineering/commands/workflows/review.md`
+**改动：** 将硬编码的智能体列表（第 64-81 行）替换为配置感知部分
 
-Add before the parallel agents section (~5 lines):
+在并行智能体部分之前添加（约 5 行）：
 
 ```markdown
-#### Load Review Agents
+#### 加载评审智能体
 
-Read `.claude/compound-engineering.local.md` (project) or `~/.claude/compound-engineering.local.md` (global).
-If found, use `review_agents` from YAML frontmatter. If not found, auto-detect project type and use defaults:
+读取 `.claude/compound-engineering.local.md`（项目级）或 `~/.claude/compound-engineering.local.md`（全局级）。
+如果找到，使用 YAML frontmatter 中的 `review_agents`。如果未找到，自动检测项目类型并使用默认值：
 - Rails: kieran-rails-reviewer, dhh-rails-reviewer, code-simplicity-reviewer, security-sentinel, performance-oracle
 - Python: kieran-python-reviewer, code-simplicity-reviewer, security-sentinel, performance-oracle
 - TypeScript: kieran-typescript-reviewer, code-simplicity-reviewer, security-sentinel, performance-oracle
 - General: code-simplicity-reviewer, security-sentinel, performance-oracle
 
-Run all review agents in parallel using Task tool.
+使用 Task 工具并行运行所有评审智能体。
 ```
 
-**Keep conditional agents hardcoded** — they trigger on file patterns (db/migrate, *.ts, etc.), not user preference. This is correct behavior.
+**保留条件智能体硬编码** —— 它们基于文件模式触发（db/migrate、*.ts 等），而不是用户偏好。这是正确的行为。
 
-**Add `schema-drift-detector` as a conditional agent** — currently exists as an agent but isn't wired into any command. Add it to the migrations conditional block:
+**添加 `schema-drift-detector` 作为条件智能体** —— 目前作为智能体存在但没有接入任何命令。将其添加到 migrations 条件块：
 
 ```markdown
-**MIGRATIONS: If PR contains database migrations or schema.rb changes:**
+**MIGRATIONS: 如果 PR 包含数据库迁移或 schema.rb 变更：**
 
-- Task schema-drift-detector(PR content) - Detects unrelated schema.rb changes (run FIRST)
-- Task data-migration-expert(PR content) - Validates ID mappings, rollback safety
-- Task deployment-verification-agent(PR content) - Go/No-Go deployment checklist
+- Task schema-drift-detector(PR content) - 检测无关的 schema.rb 变更（优先运行）
+- Task data-migration-expert(PR content) - 验证 ID 映射、回滚安全
+- Task deployment-verification-agent(PR content) - 部署 Go/No-Go 检查清单
 
-**When to run:** PR includes `db/migrate/*.rb` OR `db/schema.rb`
+**运行时机：** PR 包含 `db/migrate/*.rb` 或 `db/schema.rb`
 ```
 
-`schema-drift-detector` should run first per its own docs — catches drift before other DB reviewers waste time on unrelated changes.
+`schema-drift-detector` 应该优先运行，按照它自己的文档 —— 在其他数据库评审智能体在无关变更上浪费时间之前捕获漂移。
 
-### Phase 3: Update work.md
+### 第三阶段：更新 work.md
 
-**File:** `plugins/compound-engineering/commands/workflows/work.md`
-**Change:** Replace hardcoded agent list in "Consider Reviewer Agents" section (lines 180-193)
+**文件：** `plugins/compound-engineering/commands/workflows/work.md`
+**改动：** 替换 "Consider Reviewer Agents" 部分中的硬编码智能体列表（第 180-193 行）
 
-Replace with:
+替换为：
 
 ```markdown
-If review agents are needed, read from `.claude/compound-engineering.local.md` frontmatter (`review_agents`).
-If no config, use project-appropriate defaults. Run in parallel with Task tool.
+如果需要评审智能体，从 `.claude/compound-engineering.local.md` frontmatter 中读取（`review_agents`）。
+如果没有配置，使用适合项目的默认值。使用 Task 工具并行运行。
 ```
 
-### Phase 4: Update compound.md
+### 第四阶段：更新 compound.md
 
-**File:** `plugins/compound-engineering/commands/workflows/compound.md`
-**Change:** Update Phase 3 "Optional Enhancement" (lines 92-98) and "Applicable Specialized Agents" section (lines 214-234)
+**文件：** `plugins/compound-engineering/commands/workflows/compound.md`
+**改动：** 更新第三阶段 "Optional Enhancement"（第 92-98 行）和 "Applicable Specialized Agents" 部分（第 214-234 行）
 
-The specialized agents in compound.md are problem-type-based (performance → performance-oracle, security → security-sentinel). These should stay hardcoded — they're not "review agents", they're domain experts triggered by problem category. No config needed.
+compound.md 中的专业智能体是基于问题类型的（performance → performance-oracle、security → security-sentinel）。这些应该保持硬编码 —— 它们不是 "评审智能体"，而是由问题类别触发的领域专家。不需要配置。
 
-**Only change:** Add a note that users can customize review agents via `/compound-engineering-setup`, but don't add config-reading logic here.
+**唯一改动：** 添加一条说明，告知用户可以通过 `/compound-engineering-setup` 自定义评审智能体，但不要在这里添加配置读取逻辑。
 
-## Acceptance Criteria
+## 验收标准
 
-- [ ] `setup.md` is under 80 lines
-- [ ] Running `/compound-engineering-setup` creates `.claude/compound-engineering.local.md` with correct defaults
-- [ ] Running `/compound-engineering-setup` when config exists shows current config and asks before overwriting
-- [ ] `/workflows:review` reads agents from `.local.md` when present
-- [ ] `/workflows:review` falls back to auto-detected defaults when no config
-- [ ] `/workflows:work` reads agents from `.local.md` when present
-- [ ] `compound.md` unchanged except for a reference to the setup command
-- [ ] No JSON config files — only `.local.md`
-- [ ] Config file is optional — everything works without it
-- [ ] Conditional agents (migrations, frontend, architecture, data) remain hardcoded in review.md
+- [ ] `setup.md` 少于 80 行
+- [ ] 运行 `/compound-engineering-setup` 会创建带有正确默认值的 `.claude/compound-engineering.local.md`
+- [ ] 当配置已存在时运行 `/compound-engineering-setup` 会显示当前配置并在覆盖前询问
+- [ ] `/workflows:review` 在存在时从 `.local.md` 读取智能体
+- [ ] `/workflows:review` 在没有配置时回退到自动检测的默认值
+- [ ] `/workflows:work` 在存在时从 `.local.md` 读取智能体
+- [ ] `compound.md` 除了引用设置命令外保持不变
+- [ ] 没有 JSON 配置文件 —— 只有 `.local.md`
+- [ ] 配置文件是可选的 —— 没有它一切也能正常工作
+- [ ] 条件智能体（migrations、frontend、architecture、data）保留在 review.md 中硬编码
 
-### Phase 5: Structural Cleanup
+### 第五阶段：结构性清理
 
-**5a. Delete `technical_review.md`**
+**5a. 删除 `technical_review.md`**
 
-`commands/technical_review.md` is a one-line command (`Have @agent-dhh-rails-reviewer @agent-kieran-rails-reviewer @agent-code-simplicity-reviewer review...`) with `disable-model-invocation: true`. It duplicates the `/plan_review` skill. Delete it.
+`commands/technical_review.md` 是一个单行命令（`Have @agent-dhh-rails-reviewer @agent-kieran-rails-reviewer @agent-code-simplicity-reviewer review...`），带有 `disable-model-invocation: true`。它重复了 `/plan_review` skill。删除它。
 
-- [x] Delete `plugins/compound-engineering/commands/technical_review.md`
+- [x] 删除 `plugins/compound-engineering/commands/technical_review.md`
 
-**5b. Add `disable-model-invocation: true` to `setup.md`**
+**5b. 为 `setup.md` 添加 `disable-model-invocation: true`**
 
-The setup command is deliberate — users run it explicitly. It should not be auto-invoked.
+设置命令是刻意的 —— 用户显式运行它。它不应该被自动调用。
 
-- [x] Add `disable-model-invocation: true` to `setup.md` frontmatter
+- [x] 在 `setup.md` frontmatter 中添加 `disable-model-invocation: true`
 
-**5c. Update component counts**
+**5c. 更新组件数量**
 
-After changes: 29 agents, 24 commands (25 - 1 deleted technical_review), 18 skills, 1 MCP.
+改动后：29 个智能体、24 个命令（25 - 1 删除 technical_review）、18 个 skill、1 个 MCP。
 
-Wait — with setup.md added and technical_review.md deleted: 25 - 1 = 24. Same as main. Verify actual count after changes.
+等等 —— 添加 setup.md 并删除 technical_review.md 后：25 - 1 = 24。与 main 相同。改动后验证实际数量。
 
-- [x] Update `plugin.json` description with correct counts
-- [x] Update `marketplace.json` description with correct counts
-- [x] Update `README.md` component counts table
+- [x] 使用正确数量更新 `plugin.json` 描述
+- [x] 使用正确数量更新 `marketplace.json` 描述
+- [x] 更新 `README.md` 组件数量表
 
-**5d. Update CHANGELOG.md**
+**5d. 更新 CHANGELOG.md**
 
-- [x] Add entry for v2.32.0 documenting: settings support, schema-drift-detector wired in, technical_review removed
+- [x] 为 v2.32.0 添加条目，记录：设置支持、schema-drift-detector 接入、technical_review 移除
 
-## Acceptance Criteria
+## 验收标准
 
-- [ ] `setup.md` is under 80 lines
-- [ ] `setup.md` has `disable-model-invocation: true`
-- [ ] Running `/compound-engineering-setup` creates `.claude/compound-engineering.local.md` with correct defaults
-- [ ] Running `/compound-engineering-setup` when config exists shows current config and asks before overwriting
-- [ ] `/workflows:review` reads agents from `.local.md` when present
-- [ ] `/workflows:review` falls back to auto-detected defaults when no config
-- [ ] `/workflows:review` runs `schema-drift-detector` for PRs with migrations or schema.rb
-- [ ] `/workflows:work` reads agents from `.local.md` when present
-- [ ] `compound.md` unchanged except for a reference to the setup command
-- [ ] `technical_review.md` deleted
-- [ ] No JSON config files — only `.local.md`
-- [ ] Config file is optional — everything works without it
-- [ ] Conditional agents (migrations, frontend, architecture, data) remain hardcoded in review.md
-- [ ] Component counts match across plugin.json, marketplace.json, and README.md
+- [ ] `setup.md` 少于 80 行
+- [ ] `setup.md` 有 `disable-model-invocation: true`
+- [ ] 运行 `/compound-engineering-setup` 会创建带有正确默认值的 `.claude/compound-engineering.local.md`
+- [ ] 当配置已存在时运行 `/compound-engineering-setup` 会显示当前配置并在覆盖前询问
+- [ ] `/workflows:review` 在存在时从 `.local.md` 读取智能体
+- [ ] `/workflows:review` 在没有配置时回退到自动检测的默认值
+- [ ] `/workflows:review` 对包含 migrations 或 schema.rb 的 PR 运行 `schema-drift-detector`
+- [ ] `/workflows:work` 在存在时从 `.local.md` 读取智能体
+- [ ] `compound.md` 除了引用设置命令外保持不变
+- [ ] `technical_review.md` 已删除
+- [ ] 没有 JSON 配置文件 —— 只有 `.local.md`
+- [ ] 配置文件是可选的 —— 没有它一切也能正常工作
+- [ ] 条件智能体（migrations、frontend、architecture、data）保留在 review.md 中硬编码
+- [ ] 组件数量在 plugin.json、marketplace.json 和 README.md 中一致
 
-## What We're NOT Doing
+## 我们不做什么
 
-- No multi-step wizard (users edit the file directly)
-- No custom agent discovery (users add agent names to the YAML list)
-- No `conditionalAgents` config (stays hardcoded by file pattern)
-- No `options` object (agentNative, parallelReviews — not needed)
-- No global vs project distinction in the command (just check both paths)
-- No config-loading boilerplate duplicated across commands
+- 没有多步向导（用户直接编辑文件）
+- 没有自定义智能体发现（用户将智能体名称添加到 YAML 列表）
+- 没有 `conditionalAgents` 配置（保留按文件模式硬编码）
+- 没有 `options` 对象（agentNative、parallelReviews —— 不需要）
+- 没有命令中的全局与项目区分（只检查两个路径）
+- 没有跨命令重复的配置加载样板代码

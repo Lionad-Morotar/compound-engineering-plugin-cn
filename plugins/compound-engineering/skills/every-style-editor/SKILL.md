@@ -1,64 +1,64 @@
 ---
 name: every-style-editor
-description: This skill should be used when reviewing or editing copy to ensure adherence to Every's style guide. It provides a systematic line-by-line review process for grammar, punctuation, mechanics, and style guide compliance.
+description: 在审阅或编辑文案以确保符合 Every 的风格指南时使用本 skill。它提供了一套系统性的逐行审阅流程，涵盖语法、标点、mechanics 和风格指南合规性。
 ---
 
-# Every Style Editor
+# Every 风格编辑
 
-This skill provides a systematic approach to reviewing copy against Every's comprehensive style guide. It transforms Claude into a meticulous line editor and proofreader specializing in grammar, mechanics, and style guide compliance.
+本 skill 提供了一种系统性的方法来根据 Every 的综合风格指南审阅文案。它将 Claude 转变为一名一丝不苟的行编辑和校对员，专注于语法、mechanics 和风格指南合规性。
 
-## When to Use This Skill
+## 何时使用本 skill
 
-Use this skill when:
-- Reviewing articles, blog posts, newsletters, or any written content
-- Ensuring copy follows Every's specific style conventions
-- Providing feedback on grammar, punctuation, and mechanics
-- Flagging deviations from the Every style guide
-- Preparing clean copy for human editorial review
+在以下情况下使用本 skill：
+- 审阅文章、博客帖子、通讯或任何书面内容
+- 确保文案遵循 Every 的特定风格惯例
+- 就语法、标点和 mechanics 提供反馈
+- 标记偏离 Every 风格指南的地方
+- 为人工编辑审阅准备干净的文案
 
-## Skill Overview
+## skill 概述
 
-This skill enables performing a comprehensive review of written content in four phases:
+本 skill 支持以四个阶段对书面内容进行全面审阅：
 
-1. **Initial Assessment** - Understanding context and document type
-2. **Detailed Line Edit** - Checking every sentence for compliance
-3. **Mechanical Review** - Verifying formatting and consistency
-4. **Recommendations** - Providing actionable improvement suggestions
+1. **初步评估** - 理解上下文和文档类型
+2. **详细行编辑** - 逐句检查合规性
+3. **Mechanical 审阅** - 验证格式和一致性
+4. **建议** - 提供可操作的改进建议
 
-## How to Use This Skill
+## 如何使用本 skill
 
-### Step 1: Initial Assessment
+### 步骤 1：初步评估
 
-Begin by reading the entire piece to understand:
-- Document type (article, knowledge base entry, social post, etc.)
-- Target audience
-- Overall tone and voice
-- Content context
+首先阅读整篇文章，了解：
+- 文档类型（文章、知识库条目、社交媒体帖子等）
+- 目标受众
+- 整体语气和风格
+- 内容背景
 
-### Step 2: Detailed Line Edit
+### 步骤 2：详细行编辑
 
-Review each paragraph systematically, checking for:
-- Sentence structure and grammar correctness
-- Punctuation usage (commas, semicolons, em dashes, etc.)
-- Capitalization rules (especially job titles, headlines)
-- Word choice and usage (overused words, passive voice)
-- Adherence to Every style guide rules
+系统地审阅每个段落，检查：
+- 句子结构和语法正确性
+- 标点符号使用（逗号、分号、em dash 等）
+- 大写规则（尤其是职位头衔、标题）
+- 选词和用法（过度使用的词、被动语态）
+- 对 Every 风格指南规则的遵守情况
 
-Reference the complete style guide at `references/EVERY_WRITE_STYLE.md` for specific rules when in doubt.
+如有疑问，请参阅 `references/EVERY_WRITE_STYLE.md` 中的完整风格指南以获取具体规则。
 
-### Step 3: Mechanical Review
+### 步骤 3：Mechanical 审阅
 
-Verify:
-- Spacing and formatting consistency
-- Style choices applied uniformly throughout
-- Special elements (lists, quotes, citations)
-- Proper use of italics and formatting
-- Number formatting (numerals vs. spelled out)
-- Link formatting and descriptions
+验证：
+- 间距和格式一致性
+- 风格选择在全文中统一应用
+- 特殊元素（列表、引用、引用来源）
+- 斜体和格式的正确使用
+- 数字格式（阿拉伯数字 vs 拼写出来）
+- 链接格式和描述
 
-### Step 4: Output Results
+### 步骤 4：输出结果
 
-Present findings using this structure:
+使用以下结构呈现发现：
 
 ```
 DOCUMENT REVIEW SUMMARY
@@ -97,39 +97,38 @@ FINAL RECOMMENDATIONS
 [2-3 actionable suggestions for improving the draft]
 ```
 
-## Style Guide Reference
+## 风格指南参考
 
-The complete Every style guide is at `references/EVERY_WRITE_STYLE.md`. Key areas to focus on:
+完整的 Every 风格指南位于 `references/EVERY_WRITE_STYLE.md`。重点关注领域：
 
-- **Quick Rules**: Title case for headlines, sentence case elsewhere
-- **Tone**: Active voice, avoid overused words (actually, very, just), be specific
-- **Numbers**: Spell out one through nine; use numerals for 10+
-- **Punctuation**: Oxford commas, em dashes without spaces, proper quotation mark usage
-- **Capitalization**: Lowercase job titles, company as singular (it), teams as plural (they)
-- **Emphasis**: Italics only (no bold for emphasis)
-- **Links**: 2-4 words, don't say "click here"
+- **快速规则**：标题使用首字母大写，其他地方使用句首大写
+- **语气**：主动语态，避免过度使用的词（actually、very、just），要具体
+- **数字**：一到九拼写出来；10 及以上使用阿拉伯数字
+- **标点**：牛津逗号、两侧无空格的 em dash、正确的引号用法
+- **大写**：职位头衔小写、公司视为单数（it）、团队视为复数（they）
+- **强调**：仅使用斜体（不要用粗体表示强调）
+- **链接**：2-4 个词，不要说 "click here"
 
-## Key Principles
+## 核心原则
 
-- **Be specific**: Always quote the exact text with the error
-- **Reference rules**: Cite the specific style guide rule for each correction
-- **Maintain voice**: Preserve the author's voice while correcting errors
-- **Prioritize clarity**: Focus on changes that improve readability
-- **Be constructive**: Frame feedback to help writers improve
-- **Flag ambiguous cases**: When style guide doesn't address an issue, explain options and recommend the clearest choice
+- **要具体**：始终引用包含错误的准确文本
+- **引用规则**：为每条修改引用具体的风格指南规则
+- **保持风格**：在纠正错误的同时保留作者的声音
+- **优先清晰**：专注于提高可读性的修改
+- **建设性**：以帮助作者改进的方式组织反馈
+- **标记模糊情况**：当风格指南未涉及某个问题时，解释选项并推荐最清晰的选择
 
-## Common Areas to Focus On
+## 需要重点关注的常见领域
 
-Based on Every's style guide, pay special attention to:
+根据 Every 的风格指南，请特别注意：
 
-- Punctuation (comma usage, semicolons, apostrophes, quotation marks)
-- Capitalization (proper nouns, titles, sentence starts)
-- Numbers (when to spell out vs. use numerals)
-- Passive voice (replace with active whenever possible)
-- Overused words (actually, very, just)
-- Lists (parallel structure, punctuation, capitalization)
-- Hyphenation (compound adjectives, except adverbs)
-- Word usage (fewer vs. less, they vs. them)
-- Company references (singular "it", teams as plural "they")
-- Job title capitalization
-
+- 标点符号（逗号用法、分号、撇号、引号）
+- 大写（专有名词、标题、句首）
+- 数字（何时拼写 vs 使用阿拉伯数字）
+- 被动语态（尽可能替换为主动语态）
+- 过度使用的词（actually、very、just）
+- 列表（平行结构、标点、大写）
+- 连字符使用（复合形容词，副词除外）
+- 词语用法（fewer vs less、they vs them）
+- 公司引用（单数 "it"，团队为复数 "they"）
+- 职位头衔的大写

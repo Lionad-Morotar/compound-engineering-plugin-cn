@@ -5,14 +5,14 @@ import { load } from "js-yaml"
 import { formatFrontmatter, parseFrontmatter } from "../src/utils/frontmatter"
 
 describe("frontmatter", () => {
-  test("parseFrontmatter returns body when no frontmatter", () => {
+  test("parseFrontmatter 在没有 frontmatter 时返回 body", () => {
     const raw = "Hello\nWorld"
     const result = parseFrontmatter(raw)
     expect(result.data).toEqual({})
     expect(result.body).toBe(raw)
   })
 
-  test("formatFrontmatter round trips", () => {
+  test("formatFrontmatter 可往返解析", () => {
     const body = "Body text"
     const formatted = formatFrontmatter({ name: "agent", description: "Test" }, body)
     const parsed = parseFrontmatter(formatted)
@@ -24,8 +24,8 @@ describe("frontmatter", () => {
 })
 
 /**
- * Collect all markdown files with YAML frontmatter from a plugin directory.
- * Returns [relativePath, yamlText] pairs for each file with a frontmatter block.
+ * 从插件目录中收集所有带有 YAML frontmatter 的 Markdown 文件。
+ * 为每个带有 frontmatter 块的文件返回 [相对路径, yaml文本] 对。
  */
 function collectFrontmatterFiles(pluginRoot: string): [string, string][] {
   const results: [string, string][] = []
@@ -57,7 +57,7 @@ function collectFrontmatterFiles(pluginRoot: string): [string, string][] {
   return results
 }
 
-describe("frontmatter YAML validity", () => {
+describe("frontmatter YAML 有效性", () => {
   const pluginRoots = [
     "plugins/compound-engineering",
     "plugins/coding-tutor",
@@ -69,7 +69,7 @@ describe("frontmatter YAML validity", () => {
     const files = collectFrontmatterFiles(root)
 
     for (const [rel, yaml] of files) {
-      test(`${pluginRoot}/${rel} has valid strict YAML frontmatter`, () => {
+      test(`${pluginRoot}/${rel} 具有有效的严格 YAML frontmatter`, () => {
         expect(() => load(yaml)).not.toThrow()
       })
     }

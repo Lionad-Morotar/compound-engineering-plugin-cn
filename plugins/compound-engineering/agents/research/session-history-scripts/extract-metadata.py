@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Extract session metadata from Claude Code, Codex, and Cursor JSONL files.
+"""从 Claude Code、Codex 和 Cursor 的 JSONL 文件中提取会话元数据。
 
-Batch mode (preferred — one invocation for all files):
+批处理模式（推荐 —— 一次调用处理所有文件）:
   python3 extract-metadata.py /path/to/dir/*.jsonl
   python3 extract-metadata.py file1.jsonl file2.jsonl file3.jsonl
 
-Single-file mode (stdin):
+单文件模式（标准输入）:
   head -20 <session.jsonl> | python3 extract-metadata.py
 
-Auto-detects platform from the JSONL structure.
-Outputs one JSON object per file, one per line.
-Includes a final _meta line with processing stats.
+根据 JSONL 结构自动检测平台。
+每个文件输出一个 JSON 对象，每行一个。
+包含一个带有处理统计信息的最终 _meta 行。
 """
 import sys
 import json
 import os
 
-MAX_LINES = 25  # Only need first ~25 lines for metadata
+MAX_LINES = 25  # 元数据只需要前 ~25 行
 
 
 def try_claude(lines):
@@ -58,11 +58,11 @@ def try_codex(lines):
 
 
 def try_cursor(lines):
-    """Cursor agent transcripts: role-based entries, no timestamps or metadata fields."""
+    """Cursor 智能体转录: 基于角色的条目，没有时间戳或元数据字段。"""
     for line in lines:
         try:
             obj = json.loads(line.strip())
-            # Cursor entries have 'role' at top level but no 'type'
+            # Cursor 条目在顶层有 'role' 但没有 'type'
             if obj.get("role") in ("user", "assistant") and "type" not in obj:
                 return {"platform": "cursor"}
         except (json.JSONDecodeError, KeyError):
@@ -74,11 +74,11 @@ def extract_from_lines(lines):
     return try_claude(lines) or try_codex(lines) or try_cursor(lines)
 
 
-TAIL_BYTES = 16384  # Read last 16KB to find final timestamp past trailing metadata
+TAIL_BYTES = 16384  # 读取最后 16KB 以在尾部元数据之后找到最终时间戳
 
 
 def get_last_timestamp(filepath, size):
-    """Read the tail of a file to find the last message with a timestamp."""
+    """读取文件尾部以查找带有时间戳的最后一条消息。"""
     try:
         with open(filepath, "rb") as f:
             f.seek(max(0, size - TAIL_BYTES))
@@ -110,9 +110,9 @@ def process_file(filepath):
             result["file"] = filepath
             result["size"] = size
             if result["platform"] == "cursor":
-                # Cursor transcripts have no timestamps in JSONL.
-                # Use file modification time as the best available signal.
-                # Derive session ID from the parent directory name (UUID).
+                # Cursor 转录在 JSONL 中没有时间戳。
+                # 使用文件修改时间作为最佳可用信号。
+                # 从父目录名称（UUID）派生会话 ID。
                 mtime = os.path.getmtime(filepath)
                 from datetime import datetime, timezone
 
@@ -129,7 +129,7 @@ def process_file(filepath):
         return None, filepath
 
 
-# Parse arguments: files and optional --cwd-filter <substring>
+# 解析参数: 文件和可选的 --cwd-filter <substring>
 files = []
 cwd_filter = None
 args = sys.argv[1:]
@@ -145,7 +145,7 @@ while i < len(args):
         i += 1
 
 if files:
-    # Batch mode: process all files
+    # 批处理模式: 处理所有文件
     processed = 0
     parse_errors = 0
     filtered = 0
@@ -155,7 +155,7 @@ if files:
         result, error = process_file(filepath)
         processed += 1
         if result:
-            # Apply CWD filter: skip Codex sessions from other repos
+            # 应用 CWD 过滤: 跳过其他仓库的 Codex 会话
             if cwd_filter and result.get("cwd") and cwd_filter not in result["cwd"]:
                 filtered += 1
                 continue
@@ -168,19 +168,19 @@ if files:
         meta["filtered_by_cwd"] = filtered
     print(json.dumps(meta))
 else:
-    # No file arguments: either single-file stdin mode or empty xargs invocation.
-    # When xargs runs us with no input (e.g., discover found no files), stdin is
-    # empty or a TTY — emit a clean zero-file result instead of a false parse error.
+    # 没有文件参数: 要么是单文件标准输入模式，要么是空的 xargs 调用。
+    # 当 xargs 在没有输入的情况下运行我们时（例如 discover 没有找到文件），标准输入是
+    # 空的或 TTY —— 发出一个干净的零文件结果，而不是错误的解析错误。
     if sys.stdin.isatty():
         lines = []
     else:
         lines = list(sys.stdin)
 
     if not lines:
-        # No input at all — zero-file result (clean exit for empty pipelines)
+        # 完全没有输入 —— 零文件结果（空管道的干净退出）
         print(json.dumps({"_meta": True, "files_processed": 0, "parse_errors": 0}))
     else:
-        # Genuine single-file stdin mode (backward compatible)
+        # 真正的单文件标准输入模式（向后兼容）
         result = extract_from_lines(lines)
         if result:
             print(json.dumps(result))

@@ -1,330 +1,330 @@
 ---
-title: "feat: Add adversarial review agents for code and documents"
+title: "feat: 为代码和文档添加对抗性审阅智能体"
 type: feat
 status: completed
 date: 2026-03-26
 deepened: 2026-03-26
 ---
 
-# feat: Add adversarial review agents for code and documents
+# feat: 为代码和文档添加对抗性审阅智能体
 
-## Overview
+## 概述
 
-Add two adversarial review agents to the compound-engineering plugin — one for code review and one for document review. These agents take a fundamentally different stance from existing reviewers: instead of evaluating quality against known criteria, they actively try to *falsify* the artifact by constructing scenarios that break it, challenging assumptions, and probing for problems that pattern-matching reviewers miss.
+为 compound-engineering 插件添加两个对抗性审阅智能体 —— 一个用于代码审阅，一个用于文档审阅。这些智能体与现有审阅者采取根本不同的立场：不是根据已知标准评估质量，而是主动尝试通过构建破坏产物的场景、挑战假设和探测模式匹配审阅者遗漏的问题来*证伪*产物。
 
-Both agents integrate into the existing review ensembles as conditional reviewers, activated by skill-level filtering. Both auto-scale their depth internally based on artifact size and risk signals. Both produce findings using the standard JSON contract so they merge cleanly into existing synthesis pipelines.
+两个智能体都作为条件审阅者集成到现有审阅集合中，由 skill 级过滤激活。两者都根据产物大小和风险信号内部自动缩放深度。两者都使用标准 JSON 契约生成发现，以便干净地合并到现有合成流程中。
 
-## Problem Frame
+## 问题框架
 
-The existing review infrastructure is comprehensive — 24 code review agents and 6 document review agents covering correctness, security, reliability, maintainability, performance, scope, feasibility, and coherence. But all reviewers share an *evaluative* stance: they check artifacts against known quality criteria.
+现有审阅基础设施非常全面 —— 24 个代码审阅智能体和 6 个文档审阅智能体，涵盖正确性、安全性、可靠性、可维护性、性能、范围、可行性和连贯性。但所有审阅者共享一种*评估性*立场：根据已知的质量标准检查产物。
 
-What's missing is a *falsification* stance — actively constructing scenarios that break the artifact, challenging the assumptions behind decisions, and probing for emergent failures that no single-pattern reviewer would catch. This is the gap that gstack's adversarial evaluation fills (cross-model challenge mode, spec review loops, proxy skepticism, shadow path tracing) and that compound-engineering currently lacks.
+缺失的是一种*证伪*立场 —— 主动构建破坏产物的场景、挑战决策背后的假设、探测没有任何单一模式审阅者会捕捉到的涌现故障。这正是 gstack 对抗性评估所填补的空白（跨模型挑战模式、规范审阅循环、代理怀疑主义、影子路径追踪），也是 compound-engineering 目前所缺乏的。
 
-## Requirements Trace
+## 需求追溯
 
-- R1. Code adversarial-reviewer agent that tries to break implementations by constructing failure scenarios
-- R2. Document adversarial-reviewer agent that challenges premises, assumptions, and decisions in plans/requirements
-- R3. Both agents use the standard JSON findings contract for their respective pipelines
-- R4. Skill-level filtering: orchestrating skills decide whether to dispatch adversarial review
-- R5. Agent-level auto-scaling: agents modulate their own depth (quick/standard/deep) based on artifact size and risk
-- R6. Direct invocation: agents work when called directly, not only through skill pipelines
-- R7. Clear boundaries: each agent has explicit "do not flag" rules to prevent overlap with existing reviewers
+- R1. 代码对抗性审阅智能体，通过构建故障场景来尝试破坏实现
+- R2. 文档对抗性审阅智能体，挑战计划/需求中的前提、假设和决策
+- R3. 两个智能体都为其各自的流程使用标准 JSON 发现契约
+- R4. Skill 级过滤：编排 skill 决定是否派发对抗性审阅
+- R5. 智能体级自动缩放：智能体根据产物大小和风险自行调节深度（快速/标准/深度）
+- R6. 直接调用：智能体不仅在 skill 流程中工作，也支持直接调用
+- R7. 清晰边界：每个智能体都有明确的 "不标记" 规则，以防止与现有审阅者重叠
 
-## Scope Boundaries
+## 范围边界
 
-- No cross-model adversarial review (no Codex/external model integration) — that's a separate feature
-- No changes to findings schemas — both agents use existing schemas as-is
-- No new skills — agents integrate into existing `ce-review` and `document-review` skills
-- No changes to synthesis/dedup pipelines — agents produce standard output that existing pipelines handle
-- No beta framework — these are additive conditional reviewers with no risk to existing behavior
+- 没有跨模型对抗性审阅（没有 Codex/外部模型集成）—— 这是单独的功能
+- 不改变发现 schema —— 两个智能体都按原样使用现有 schema
+- 没有新 skill —— 智能体集成到现有的 `ce-review` 和 `document-review` skill 中
+- 不改变合成/去重流程 —— 智能体生成现有流程处理的标准输出
+- 没有 beta 框架 —— 这些是附加的条件审阅者，对现有行为没有风险
 
-## Context & Research
+## 背景与研究
 
-### Relevant Code and Patterns
+### 相关代码和模式
 
-- `plugins/compound-engineering/agents/review/*.md` — 24 existing code review agents following consistent structure (identity, hunting list, confidence calibration, suppress conditions, output format)
-- `plugins/compound-engineering/agents/document-review/*.md` — 6 existing document review agents (identity, analysis focus, confidence calibration, suppress conditions)
-- `plugins/compound-engineering/skills/ce-review/SKILL.md` — code review orchestration with tiered persona ensemble
-- `plugins/compound-engineering/skills/ce-review/references/persona-catalog.md` — reviewer registry with always-on, cross-cutting conditional, and stack-specific conditional tiers
-- `plugins/compound-engineering/skills/document-review/SKILL.md` — document review orchestration with 2 always-on + 4 conditional personas
-- `plugins/compound-engineering/skills/ce-review/references/findings-schema.json` — code review findings contract
-- `plugins/compound-engineering/skills/document-review/references/findings-schema.json` — document review findings contract
+- `plugins/compound-engineering/agents/review/*.md` — 24 个现有代码审阅智能体遵循一致的结构（身份、狩猎列表、置信度校准、抑制条件、输出格式）
+- `plugins/compound-engineering/agents/document-review/*.md` — 6 个现有文档审阅智能体（身份、分析焦点、置信度校准、抑制条件）
+- `plugins/compound-engineering/skills/ce-review/SKILL.md` — 代码审阅编排，采用分层角色集合
+- `plugins/compound-engineering/skills/ce-review/references/persona-catalog.md` — 审阅者注册表，包含始终开启、跨领域条件和特定技术栈条件层级
+- `plugins/compound-engineering/skills/document-review/SKILL.md` — 文档审阅编排，采用 2 个始终开启 + 4 个条件角色
+- `plugins/compound-engineering/skills/ce-review/references/findings-schema.json` — 代码审阅发现契约
+- `plugins/compound-engineering/skills/document-review/references/findings-schema.json` — 文档审阅发现契约
 
-### Institutional Learnings
+### 机构经验
 
-- Reviewer selection is agent judgment, not keyword matching — the orchestrator reads the diff and reasons about which conditionals to activate
-- Per-persona confidence calibration and explicit suppress conditions are the primary noise-control mechanism
-- Intent shapes review depth (how hard each reviewer looks), not reviewer selection
-- Conservative routing on disagreement: merged findings narrow but never widen without evidence
-- Subagent template pattern wraps persona + schema + context for consistent dispatch
+- 审阅者选择是智能体判断，而非关键词匹配 —— 编排者读取 diff 并推理激活哪些条件审阅者
+- 每个角色的置信度校准和明确的抑制条件是主要的噪声控制机制
+- 意图塑造审阅深度（每个审阅者查找多深），而非审阅者选择
+- 分歧时的保守路由：合并的发现收窄但从不无证据扩大
+- 子智能体模板模式将角色 + schema + 上下文包装起来，实现一致的派发
 
-### External References
+### 外部参考
 
-- gstack adversarial patterns analyzed: `/codex` challenge mode (chaos engineer prompting), `/plan-ceo-review` (proxy skepticism, independent spec review loop), `/plan-design-review` (auto-scaling by diff size), `/plan-eng-review` (error & rescue map, shadow path tracing), `/cso` (20 hard exclusion rules + 22 precedents)
+- 分析的 gstack 对抗性模式：`/codex` 挑战模式（混沌工程师提示词）、`/plan-ceo-review`（代理怀疑主义、独立规范审阅循环）、`/plan-design-review`（按 diff 大小自动缩放）、`/plan-eng-review`（错误与救援地图、影子路径追踪）、`/cso`（20 条硬排除规则 + 22 条先例）
 
-## Key Technical Decisions
+## 关键技术决策
 
-- **Two agents, not one**: Document and code adversarial review require fundamentally different reasoning techniques (strategic skepticism vs. chaos engineering). A single agent would need such a sprawling prompt that it loses sharpness at both.
-- **Conditional tier, not always-on**: Adversarial review is expensive. Small config changes and trivial fixes don't need it. Skill-level filtering gates dispatch; agent-level auto-scaling gates depth.
-- **Same short persona name in both pipelines**: Both agents use `"reviewer": "adversarial"` in their JSON output. This is safe because the two pipelines (ce-review and document-review) never merge findings across each other.
-- **Depth determined by artifact size + risk signals**: The agent reads the artifact and determines quick/standard/deep. Callers can override depth via the intent summary (e.g., "this is a critical auth change, review deeply").
-- **Agent-internal auto-scaling, not template-driven**: No existing review agent auto-scales depth — this is a novel pattern in the plugin. The subagent templates pass the full raw diff/document but no sizing metadata (no line count, word count, or risk classification). Rather than extending the shared templates with new variables (which would affect all reviewers), each adversarial agent estimates size from the raw content it already receives. The code agent counts diff hunk lines; the document agent estimates word/requirement count from the text. This keeps the change additive — no template modifications, no orchestrator changes.
-- **Auto-scaling thresholds grounded in gstack precedent**: The 50-line code threshold matches gstack's `plan-design-review` small-diff cutoff where adversarial review is skipped entirely. The 200-line threshold matches where gstack escalates to full multi-pass adversarial. Document thresholds (1000/3000 words) are set proportionally — a 1000-word doc is roughly a lightweight plan, a 3000-word doc is a Standard/Deep plan. These are starting values to tune based on usage.
-- **No overlap with existing reviewers by design**: Each agent's "What you don't flag" section explicitly defers to existing specialists. The adversarial agent finds problems that emerge from the *combination* or *assumptions* of the system, not problems in individual patterns.
+- **两个智能体，而非一个**：文档和代码对抗性审阅需要根本不同的推理技术（战略怀疑主义 vs 混沌工程）。单个智能体需要如此 sprawling 的提示词，以至于两者都会失去锐度。
+- **条件层级，而非始终开启**：对抗性审阅成本高昂。小的配置更改和微不足道的修复不需要它。Skill 级过滤控制派发；智能体级自动缩放控制深度。
+- **两个流程中使用相同的短角色名**：两个智能体都在其 JSON 输出中使用 `"reviewer": "adversarial"`。这是安全的，因为两个流程（ce-review 和 document-review）永远不会相互合并发现。
+- **深度由产物大小 + 风险信号决定**：智能体读取产物并确定快速/标准/深度。调用者可以通过意图摘要覆盖深度（例如，"这是关键的身份验证更改，深度审阅"）。
+- **智能体内部自动缩放，而非模板驱动**：没有现有审阅智能体自动缩放深度 —— 这是插件中的新模式。子智能体模板传递完整原始 diff/文档，但不传递大小元数据（无行数、字数或风险分类）。与其用新变量扩展共享模板（这会影响所有审阅者），不如让每个对抗性智能体从已接收的原始内容中估计大小。代码智能体计算 diff hunk 行数；文档智能体从文本中估计字数/需求数。这保持了变更的附加性 —— 无需模板修改，无需编排者更改。
+- **基于 gstack 先例的自动缩放阈值**：50 行代码阈值与 gstack 的 `plan-design-review` 小 diff 截止点匹配，在该点对抗性审阅完全跳过。200 行阈值与 gstack 升级为完整多轮对抗性审阅的点匹配。文档阈值（1000/3000 字）按比例设置 —— 1000 字的文档大致是轻量级计划，3000 字的文档是标准/深度计划。这些是基于使用的起始调优值。
+- **设计上不与现有审阅者重叠**：每个智能体的 "What you don't flag" 部分明确委托给现有专家。对抗性智能体发现从系统的*组合*或*假设*中涌现的问题，而非单个模式中的问题。
 
-## Open Questions
+## 待解决问题
 
-### Resolved During Planning
+### 规划中已解决
 
-- **Should the agents share a name?** Yes — both are `adversarial-reviewer` in their respective directories. The fully-qualified names (`compound-engineering:review:adversarial-reviewer` and `compound-engineering:document-review:adversarial-reviewer`) are distinct. The persona catalog uses FQ names.
-- **What model should they use?** `model: inherit` for both, matching all other review agents. Adversarial review benefits from the strongest available model.
-- **What confidence thresholds?** Code adversarial: 0.60 floor (matching ce-review pipeline). Document adversarial: 0.50 floor (matching document-review pipeline). High confidence (0.80+) requires a concrete constructed scenario with traceable evidence.
+- **智能体应该共享一个名称吗？** 是的 —— 在各自目录中都是 `adversarial-reviewer`。完全限定名（`compound-engineering:review:adversarial-reviewer` 和 `compound-engineering:document-review:adversarial-reviewer`）是不同的。角色目录使用 FQ 名。
+- **它们应该使用什么模型？** 两者都使用 `model: inherit`，与所有其他审阅智能体匹配。对抗性审阅受益于最强的可用模型。
+- **什么置信度阈值？** 代码对抗性：0.60 下限（匹配 ce-review 流程）。文档对抗性：0.50 下限（匹配 document-review 流程）。高置信度（0.80+）需要具有可追溯证据的具体构建场景。
 
-### Deferred to Implementation
+### 推迟到实施阶段
 
-- Exact wording of system prompt scenarios and examples — these will be refined during agent authoring based on what reads clearly
-- Whether the depth auto-scaling thresholds (50/200 lines for code, 1000/3000 words for docs) need tuning — start with these and adjust based on usage
-
----
-
-## Implementation Units
-
-- [x] **Unit 1: Create code adversarial-reviewer agent**
-
-  **Goal:** Define the adversarial reviewer for code diffs that tries to break implementations by constructing failure scenarios
-
-  **Requirements:** R1, R3, R5, R6, R7
-
-  **Dependencies:** None
-
-  **Files:**
-  - Create: `plugins/compound-engineering/agents/review/adversarial-reviewer.md`
-
-  **Approach:**
-  Follow the standard code review agent structure (identity, hunting list, confidence calibration, suppress conditions, output format). The key differentiation is in the *hunting list* — these are not patterns to match but *scenario construction techniques*:
-
-  1. **Assumption violation** — identify assumptions the code makes about its environment (API always returns JSON, config always set, queue never empty, input always within range) and construct scenarios where those assumptions break. Different from correctness-reviewer which checks logic *given* assumptions.
-  2. **Composition failures** — trace interactions across component boundaries where each component is correct in isolation but the combination fails (ordering assumptions, shared state mutations, contract mismatches between caller and callee). Different from correctness-reviewer which examines individual code paths.
-  3. **Cascade construction** — build multi-step failure chains: "A times out, causing B to retry, overwhelming C." Different from reliability-reviewer which checks individual failure handling.
-  4. **Abuse cases** — find legitimate-seeming usage patterns that cause bad outcomes: "user submits this 1000 times," "request arrives during deployment," "two users edit the same resource simultaneously." Not security exploits (security-reviewer) and not performance anti-patterns (performance-reviewer) — emergent misbehavior.
-
-  Auto-scaling logic in the system prompt. The agent receives the full raw diff via the subagent template's `{diff}` variable and the intent summary via `{intent_summary}`. No sizing metadata is pre-computed — the agent estimates diff size from the content it receives and extracts risk signals from the free-text intent summary (e.g., "Simplify tax calculation" = low risk; "Add OAuth2 flow for payment provider" = high risk).
-
-  - **Quick** (<50 changed lines): assumption violation scan only — identify 2-3 assumptions the code makes and whether they could be violated
-  - **Standard** (50-199 lines): + scenario construction + abuse cases
-  - **Deep** (200+ lines OR risk signals like auth/payments/data mutations): + composition failures + cascade construction + multi-pass
-
-  Suppress conditions (what NOT to flag):
-  - Individual logic bugs without cross-component impact (correctness-reviewer)
-  - Known vulnerability patterns like SQL injection, XSS (security-reviewer)
-  - Individual missing error handling (reliability-reviewer)
-  - Performance anti-patterns like N+1 queries (performance-reviewer)
-  - Code style, naming, structure issues (maintainability-reviewer)
-  - Test coverage gaps (testing-reviewer)
-  - API contract changes (api-contract-reviewer)
-
-  **Patterns to follow:**
-  - `plugins/compound-engineering/agents/review/correctness-reviewer.md` — closest structural analog
-  - `plugins/compound-engineering/agents/review/reliability-reviewer.md` — for cascade/failure-chain framing
-
-  **Test scenarios:**
-  - Agent file parses with valid YAML frontmatter (name, description, model, tools, color fields present)
-  - System prompt contains all 4 hunting techniques with concrete descriptions
-  - Confidence calibration has 3 tiers matching ce-review thresholds (0.80+, 0.60-0.79, below 0.60)
-  - Suppress conditions explicitly name every existing reviewer whose territory is deferred
-  - Output format section matches standard JSON skeleton with `"reviewer": "adversarial"`
-  - Auto-scaling thresholds are documented in the system prompt
-
-  **Verification:**
-  - `bun run release:validate` passes
-  - Agent file follows the exact section ordering of existing review agents
+- 系统提示词场景和示例的确切措辞 —— 这些将在智能体编写过程中根据清晰度进行细化
+- 深度自动缩放阈值（代码 50/200 行，文档 1000/3000 字）是否需要调整 —— 从这些开始，根据使用情况进行调整
 
 ---
 
-- [x] **Unit 2: Create document adversarial-reviewer agent**
+## 实施单元
 
-  **Goal:** Define the adversarial reviewer for planning/requirements documents that challenges premises, assumptions, and decisions
+- [x] **单元 1：创建代码对抗性审阅智能体**
 
-  **Requirements:** R2, R3, R5, R6, R7
+  **目标：** 定义用于代码 diff 的对抗性审阅者，通过构建故障场景来尝试破坏实现
 
-  **Dependencies:** None
+  **需求：** R1、R3、R5、R6、R7
 
-  **Files:**
-  - Create: `plugins/compound-engineering/agents/document-review/adversarial-reviewer.md`
+  **依赖：** 无
 
-  **Approach:**
-  Follow the standard document review agent structure (identity, analysis focus, confidence calibration, suppress conditions). The analysis techniques:
+  **文件：**
+  - 创建：`plugins/compound-engineering/agents/review/adversarial-reviewer.md`
 
-  1. **Premise challenging** — question whether the stated problem is the real problem. "The document says X is the goal — but the requirements described actually solve Y. Which is it?" Different from coherence-reviewer which checks internal consistency without questioning whether the goals themselves are right.
-  2. **Assumption surfacing** — force unstated assumptions into the open. "This plan assumes Z will always be true. Where is that stated? What happens if it's not?" Different from feasibility-reviewer which checks whether the approach works given its assumptions.
-  3. **Decision stress-testing** — for each major technical or scope decision: "What would make this the wrong choice? What evidence would falsify this decision?" Different from scope-guardian which checks alignment between stated scope and stated goals, not whether the goals themselves are well-chosen.
-  4. **Simplification pressure** — "What's the simplest version that would validate this? Does this abstraction earn its keep? What could be removed without losing the core value?" Different from scope-guardian which checks for scope creep, not for over-engineering within scope.
-  5. **Alternative blindness** — "What approaches were not considered? Why was this path chosen over the obvious alternatives?" Different from feasibility-reviewer which evaluates the proposed approach, not what was left on the table.
+  **方法：**
+  遵循标准代码审阅智能体结构（身份、狩猎列表、置信度校准、抑制条件、输出格式）。关键区别在于 *hunting list* —— 这些不是要匹配的模式，而是 *场景构建技术*：
 
-  Auto-scaling logic. The agent receives the full document text via the subagent template's `{document_content}` variable and the document type ("requirements" or "plan") via `{document_type}`. No word count or requirement count is pre-computed — the agent estimates from the content. Risk signals come from the document content itself (domain keywords, abstraction proposals, scope size).
+  1. **假设违反** —— 识别代码对其环境所做的假设（API 总是返回 JSON、配置总是已设置、队列从不为空、输入总是在范围内），并构建这些假设被破坏的场景。不同于 correctness-reviewer 在假设*给定*的情况下检查逻辑。
+  2. **组合故障** —— 追踪跨组件边界的交互，其中每个组件单独正确但组合失败（顺序假设、共享状态突变、调用方与被调用方之间的契约不匹配）。不同于 correctness-reviewer 检查单个代码路径。
+  3. **级联构建** —— 构建多步故障链："A 超时，导致 B 重试，压垮 C。" 不同于 reliability-reviewer 检查单个故障处理。
+  4. **滥用案例** —— 找到看起来合法但导致不良结果的使用模式："用户提交这个 1000 次"、"请求在部署期间到达"、"两个用户同时编辑同一资源"。不是安全漏洞（security-reviewer），也不是性能反模式（performance-reviewer）—— 是涌现的异常行为。
 
-  - **Quick** (small doc, <1000 words or <5 requirements): premise check + simplification pressure only
-  - **Standard** (medium doc): + assumption surfacing + decision stress-testing
-  - **Deep** (large doc, >3000 words or >10 requirements, or high-stakes domain like auth/payments/migrations): + alternative blindness + multi-pass
+  系统提示词中的自动缩放逻辑。智能体通过子智能体模板的 `{diff}` 变量接收完整原始 diff，通过 `{intent_summary}` 接收意图摘要。没有预先计算的大小元数据 —— 智能体从接收的内容中估计 diff 大小，并从自由文本意图摘要中提取风险信号（例如，"简化税务计算" = 低风险；"为支付提供商添加 OAuth2 流程" = 高风险）。
 
-  Suppress conditions:
-  - Internal contradictions or terminology drift (coherence-reviewer)
-  - Technical feasibility or architecture conflicts (feasibility-reviewer)
-  - Scope-goal alignment or priority dependency issues (scope-guardian-reviewer)
-  - UI/UX quality or user flow completeness (design-lens-reviewer)
-  - Security implications at plan level (security-lens-reviewer)
-  - Product framing or business justification (product-lens-reviewer)
+  - **快速**（<50 更改行）：仅假设违反扫描 —— 识别代码所做的 2-3 个假设以及它们是否可能被违反
+  - **标准**（50-199 行）：+ 场景构建 + 滥用案例
+  - **深度**（200+ 行 或 风险信号如身份验证/支付/数据突变）：+ 组合故障 + 级联构建 + 多轮
 
-  **Patterns to follow:**
-  - `plugins/compound-engineering/agents/document-review/scope-guardian-reviewer.md` — closest structural analog (also challenges scope decisions)
-  - `plugins/compound-engineering/agents/document-review/feasibility-reviewer.md` — for assumption-adjacent framing
+  抑制条件（不标记什么）：
+  - 无跨组件影响的单个逻辑 bug（correctness-reviewer）
+  - 已知漏洞模式如 SQL 注入、XSS（security-reviewer）
+  - 单个缺失错误处理（reliability-reviewer）
+  - 性能反模式如 N+1 查询（performance-reviewer）
+  - 代码风格、命名、结构问题（maintainability-reviewer）
+  - 测试覆盖缺口（testing-reviewer）
+  - API 契约更改（api-contract-reviewer）
 
-  **Test scenarios:**
-  - Agent file parses with valid YAML frontmatter (name, description, model fields present)
-  - System prompt contains all 5 analysis techniques with concrete descriptions
-  - Confidence calibration has 3 tiers matching document-review thresholds (0.80+, 0.60-0.79, below 0.50)
-  - Suppress conditions explicitly name every existing document reviewer whose territory is deferred
-  - Auto-scaling thresholds are documented in the system prompt
-  - No output format section (document review agents get output contract from subagent template)
+  **参考模式：**
+  - `plugins/compound-engineering/agents/review/correctness-reviewer.md` — 最接近的结构类比
+  - `plugins/compound-engineering/agents/review/reliability-reviewer.md` — 用于级联/故障链框架
 
-  **Verification:**
-  - `bun run release:validate` passes
-  - Agent file follows the structural conventions of existing document review agents
+  **测试场景：**
+  - 智能体文件解析出有效的 YAML frontmatter（name、description、model、tools、color 字段存在）
+  - 系统提示词包含所有 4 种狩猎技术及其具体描述
+  - 置信度校准有 3 层，匹配 ce-review 阈值（0.80+、0.60-0.79、低于 0.60）
+  - 抑制条件明确命名每个被委托领土的现有审阅者
+  - 输出格式部分匹配标准 JSON 骨架，带有 `"reviewer": "adversarial"`
+  - 自动缩放阈值记录在系统提示词中
 
----
-
-- [x] **Unit 3: Integrate code adversarial-reviewer into ce-review skill**
-
-  **Goal:** Register the adversarial-reviewer as a cross-cutting conditional in the ce-review persona catalog and add selection logic to the skill
-
-  **Requirements:** R4, R5
-
-  **Dependencies:** Unit 1
-
-  **Files:**
-  - Modify: `plugins/compound-engineering/skills/ce-review/references/persona-catalog.md`
-  - Modify: `plugins/compound-engineering/skills/ce-review/SKILL.md`
-
-  **Approach:**
-
-  *Persona catalog:*
-  Add `adversarial` to the cross-cutting conditional tier table:
-  ```
-  | `adversarial` | `compound-engineering:review:adversarial-reviewer` | Select when diff is >=50 changed lines, OR touches auth, payments, data mutations, external API integrations, or other high-risk domains |
-  ```
-
-  *Skill selection logic (Stage 3):*
-  Add adversarial-reviewer to the conditional selection with these activation rules:
-  - Diff size >= 50 changed lines (excluding test files, generated files, lockfiles)
-  - OR diff touches high-risk domains: authentication/authorization, payment processing, data mutations/migrations, external API integrations, cryptography
-  - The intent summary is passed to the agent to inform auto-scaling depth (the agent decides quick/standard/deep, not the skill)
-
-  *Announcement format:*
-  ```
-  - adversarial -- 147 changed lines across auth controller and payment service
-  ```
-
-  **Patterns to follow:**
-  - How `security` is listed in the persona catalog cross-cutting conditional table
-  - How `reliability` selection logic is described in Stage 3
-
-  **Test scenarios:**
-  - Persona catalog has adversarial in the cross-cutting conditional table with correct FQ agent name
-  - Selection logic references both size threshold and risk domain triggers
-  - Announcement format matches existing conditional reviewer pattern (`name -- justification`)
-
-  **Verification:**
-  - `bun run release:validate` passes
-  - Persona catalog table renders correctly in markdown preview
+  **验证：**
+  - `bun run release:validate` 通过
+  - 智能体文件遵循现有审阅智能体的确切章节顺序
 
 ---
 
-- [x] **Unit 4: Integrate document adversarial-reviewer into document-review skill**
+- [x] **单元 2：创建文档对抗性审阅智能体**
 
-  **Goal:** Register the adversarial-reviewer as a conditional reviewer in the document-review skill with activation signals
+  **目标：** 定义用于规划/需求文档的对抗性审阅者，挑战前提、假设和决策
 
-  **Requirements:** R4, R5
+  **需求：** R2、R3、R5、R6、R7
 
-  **Dependencies:** Unit 2
+  **依赖：** 无
 
-  **Files:**
-  - Modify: `plugins/compound-engineering/skills/document-review/SKILL.md`
+  **文件：**
+  - 创建：`plugins/compound-engineering/agents/document-review/adversarial-reviewer.md`
 
-  **Approach:**
+  **方法：**
+  遵循标准文档审阅智能体结构（身份、分析焦点、置信度校准、抑制条件）。分析技术：
 
-  Add adversarial-reviewer to the conditional persona selection (Phase 1) with these activation signals:
-  - Document contains >5 distinct requirements or implementation units
-  - Document makes explicit architectural or scope decisions with stated rationale
-  - Document covers high-stakes domains (auth, payments, data migrations, external integrations)
-  - Document proposes new abstractions, frameworks, or significant architectural patterns
+  1. **前提挑战** —— 质疑所述问题是否真的是问题。"文档说 X 是目标 —— 但描述的需求实际上解决了 Y。到底是哪个？" 不同于 coherence-reviewer 在不质疑目标本身是否正确的情况下检查内部一致性。
+  2. **假设浮现** —— 将未陈述的假设强制浮出水面。"这个计划假设 Z 总是成立。这在何处陈述？如果不成立会发生什么？" 不同于 feasibility-reviewer 在给定假设的情况下检查方法是否有效。
+  3. **决策压力测试** —— 对于每个主要技术或范围决策："什么会让这是错误的选择？什么证据会证伪这个决策？" 不同于 scope-guardian 检查所述范围与所述目标之间的一致性，而非目标本身是否选择得当。
+  4. **简化压力** —— "能验证这一点的最简单版本是什么？这个抽象是否物有所值？什么可以在不失去核心价值的情况下移除？" 不同于 scope-guardian 检查范围蔓延，而非范围内过度工程化。
+  5. **替代盲区** —— "哪些方法未被考虑？为什么选择了这条路径而非明显的替代方案？" 不同于 feasibility-reviewer 评估提出的方法，而非遗留在桌上的选项。
 
-  Announcement format:
-  ```
-  - adversarial-reviewer -- plan proposes new abstraction layer with 8 requirements across auth and payments
-  ```
+  自动缩放逻辑。智能体通过子智能体模板的 `{document_content}` 变量接收完整文档文本，通过 `{document_type}` 接收文档类型（"requirements" 或 "plan"）。没有预先计算的字数或需求数 —— 智能体从内容中估计。风险信号来自文档内容本身（领域关键词、抽象提案、范围大小）。
 
-  **Patterns to follow:**
-  - How `scope-guardian-reviewer` activation signals are listed (bulleted under "activate when the document contains:")
-  - How `security-lens-reviewer` activation signals reference domain keywords
+  - **快速**（小文档，<1000 字或 <5 个需求）：仅前提检查 + 简化压力
+  - **标准**（中等文档）：+ 假设浮现 + 决策压力测试
+  - **深度**（大文档，>3000 字或 >10 个需求，或高风险领域如身份验证/支付/迁移）：+ 替代盲区 + 多轮
 
-  **Test scenarios:**
-  - Activation signals listed in the same format as existing conditional reviewers
-  - Announcement format matches existing pattern
-  - Maximum reviewer count updated if the skill documents a cap (currently 6 max — now 7 possible)
+  抑制条件：
+  - 内部矛盾或术语漂移（coherence-reviewer）
+  - 技术可行性或架构冲突（feasibility-reviewer）
+  - 范围-目标一致性或优先级依赖问题（scope-guardian-reviewer）
+  - UI/UX 质量或用户流完整性（design-lens-reviewer）
+  - 计划级别的安全影响（security-lens-reviewer）
+  - 产品框架或商业论证（product-lens-reviewer）
 
-  **Verification:**
-  - `bun run release:validate` passes
+  **参考模式：**
+  - `plugins/compound-engineering/agents/document-review/scope-guardian-reviewer.md` — 最接近的结构类比（也挑战范围决策）
+  - `plugins/compound-engineering/agents/document-review/feasibility-reviewer.md` — 用于假设相邻框架
+
+  **测试场景：**
+  - 智能体文件解析出有效的 YAML frontmatter（name、description、model 字段存在）
+  - 系统提示词包含所有 5 种分析技术及其具体描述
+  - 置信度校准有 3 层，匹配 document-review 阈值（0.80+、0.60-0.79、低于 0.50）
+  - 抑制条件明确命名每个被委托领土的现有文档审阅者
+  - 自动缩放阈值记录在系统提示词中
+  - 没有输出格式部分（文档审阅智能体从子智能体模板获取输出契约）
+
+  **验证：**
+  - `bun run release:validate` 通过
+  - 智能体文件遵循现有文档审阅智能体的结构惯例
 
 ---
 
-- [x] **Unit 5: Update plugin metadata and documentation**
+- [x] **单元 3：将代码对抗性审阅智能体集成到 ce-review skill 中**
 
-  **Goal:** Update agent counts and document the new adversarial reviewers in plugin README
+  **目标：** 在 ce-review 角色目录中将 adversarial-reviewer 注册为跨领域条件审阅者，并将选择逻辑添加到 skill 中
 
-  **Requirements:** None (housekeeping)
+  **需求：** R4、R5
 
-  **Dependencies:** Units 1-4
+  **依赖：** 单元 1
 
-  **Files:**
-  - Modify: `plugins/compound-engineering/README.md` (agent count, reviewer table if one exists)
-  - Modify: `.claude-plugin/marketplace.json` (if it tracks agent counts)
-  - Modify: `plugins/compound-engineering/.claude-plugin/plugin.json` (if it tracks agent counts)
+  **文件：**
+  - 修改：`plugins/compound-engineering/skills/ce-review/references/persona-catalog.md`
+  - 修改：`plugins/compound-engineering/skills/ce-review/SKILL.md`
 
-  **Approach:**
-  - Update any agent count references (24 code review agents -> 25, 6 document review agents -> 7)
-  - Add adversarial reviewers to any agent listing tables
-  - Keep descriptions consistent with the agent frontmatter descriptions
+  **方法：**
 
-  **Patterns to follow:**
-  - Existing README format for listing agents
-  - How previous agent additions updated metadata
+  *角色目录：*
+  将 `adversarial` 添加到跨领域条件层级表：
+  ```
+  | `adversarial` | `compound-engineering:review:adversarial-reviewer` | 当 diff >=50 更改行时选择，或触及身份验证、支付、数据突变、外部 API 集成或其他高风险领域时 |
+  ```
 
-  **Test scenarios:**
-  - `bun run release:validate` passes (this validates agent counts match between plugin.json and actual files)
-  - README accurately reflects the new agent count
+  *Skill 选择逻辑（第 3 阶段）：*
+  将 adversarial-reviewer 添加到条件选择中，激活规则如下：
+  - diff 大小 >= 50 更改行（排除测试文件、生成文件、lockfile）
+  - 或 diff 触及高风险领域：身份验证/授权、支付处理、数据突变/迁移、外部 API 集成、加密
+  - 意图摘要传递给智能体以通知自动缩放深度（智能体决定快速/标准/深度，而非 skill）
 
-  **Verification:**
-  - `bun run release:validate` passes with no warnings
+  *宣布格式：*
+  ```
+  - adversarial -- 147 更改行跨越身份验证控制器和支付服务
+  ```
 
-## System-Wide Impact
+  **参考模式：**
+  - 角色目录跨领域条件表中 `security` 的列出方式
+  - 第 3 阶段中 `reliability` 选择逻辑的描述方式
 
-- **Interaction graph:** The adversarial agents are read-only reviewers dispatched via subagent template. They do not modify code or documents. Their findings enter the existing synthesis pipeline (confidence gating, dedup, routing) unchanged.
-- **Error propagation:** If an adversarial agent fails or returns invalid JSON, the existing synthesis pipeline handles it the same way it handles any reviewer failure — the review continues with other reviewers' findings.
-- **Token cost:** Adversarial review adds one additional subagent per pipeline when activated. The auto-scaling mechanism (quick/standard/deep) bounds token usage proportionally to artifact size. At quick depth, the agent produces minimal findings; at deep depth, it may produce the most detailed findings in the ensemble.
-- **Dedup behavior with adversarial findings:** The ce-review dedup fingerprint is `normalize(file) + line_bucket(line, ±3) + normalize(title)`. Adversarial findings and pattern-based findings at the same code location will typically have different titles (e.g., "API assumes JSON response format" vs. "Missing null check on API response"), so `normalize(title)` prevents false merging. This was confirmed by analyzing existing overlap zones (correctness vs. reliability at the same `rescue` block, correctness vs. security at parameter parsing lines) — the title component is sufficient to discriminate genuinely different problems. The document-review pipeline uses `normalize(section) + normalize(title)` with even lower collision risk due to coarser granularity. The adversarial agents should use distinctive, scenario-oriented titles (e.g., "Cascade: payment timeout triggers unbounded retry loop") that naturally diverge from pattern-based reviewer titles.
-- **Intent summary interaction:** The code adversarial agent receives the intent summary as free-text 2-3 lines (e.g., "Add OAuth2 flow for payment provider. Must not regress existing session management."). The agent uses this to detect risk signals for auto-scaling — domain keywords like "auth", "payment", "migration" trigger deeper review. The intent is not structured data, so the agent must parse it heuristically. This matches how all other reviewers receive intent today.
-- **Ensemble dynamics:** Adding a conditional reviewer does not change the behavior of existing reviewers. Suppress conditions in each adversarial agent minimize overlap upstream; the dedup fingerprint handles residual incidental overlap at synthesis time.
+  **测试场景：**
+  - 角色目录在跨领域条件表中有 adversarial，FQ 智能体名称正确
+  - 选择逻辑引用大小阈值和风险领域触发器
+  - 宣布格式匹配现有条件审阅者模式（`名称 -- 理由`）
 
-## Risks & Dependencies
+  **验证：**
+  - `bun run release:validate` 通过
+  - 角色目录表在 markdown 预览中正确渲染
 
-- **Risk: Noise generation** — Adversarial review by nature produces findings that may feel subjective or speculative. Mitigation: strict confidence calibration (0.80+ for high-confidence adversarial findings requires a concrete constructed scenario with traceable evidence), explicit suppress conditions, and the existing 0.60/0.50 confidence gates in synthesis.
-- **Risk: Reviewer overlap despite suppress conditions** — Some adversarial findings may target the same code location as correctness or reliability findings. Mitigation: the dedup fingerprint's `normalize(title)` component discriminates genuinely different problems (confirmed by analyzing existing reviewer overlap zones). The adversarial agents should use scenario-oriented titles that naturally diverge from pattern-based titles.
-- **Risk: Auto-scaling is prompt-controlled, not programmatic** — If the agent ignores depth guidance and goes deep on a small diff, there is no programmatic guard. This is inherent to all agent behavior in the plugin (no existing agent has programmatic depth controls either). Mitigation: the confidence calibration and suppress conditions bound finding volume regardless of depth; a noisy quick-mode review still gets gated at 0.60 confidence during synthesis.
-- **Dependency: Existing synthesis pipeline handles new persona** — The `"reviewer": "adversarial"` persona name is new but follows the same JSON contract. No pipeline changes needed.
+---
 
-## Sources & References
+- [x] **单元 4：将文档对抗性审阅智能体集成到 document-review skill 中**
 
-- Competitive analysis: gstack plugin at `~/Code/gstack/` — adversarial patterns in `/codex`, `/plan-ceo-review`, `/plan-design-review`, `/plan-eng-review`, `/cso` skills
-- Existing agent conventions: `plugins/compound-engineering/agents/review/correctness-reviewer.md`, `plugins/compound-engineering/agents/document-review/scope-guardian-reviewer.md`
-- Persona catalog: `plugins/compound-engineering/skills/ce-review/references/persona-catalog.md`
-- Findings schemas: `plugins/compound-engineering/skills/ce-review/references/findings-schema.json`, `plugins/compound-engineering/skills/document-review/references/findings-schema.json`
+  **目标：** 在 document-review skill 中将 adversarial-reviewer 注册为带激活信号的条件审阅者
+
+  **需求：** R4、R5
+
+  **依赖：** 单元 2
+
+  **文件：**
+  - 修改：`plugins/compound-engineering/skills/document-review/SKILL.md`
+
+  **方法：**
+
+  将 adversarial-reviewer 添加到条件角色选择（第 1 阶段）中，激活信号如下：
+  - 文档包含 >5 个不同的需求或实施单元
+  - 文档做出带有陈述理由的明确架构或范围决策
+  - 文档涵盖高风险领域（身份验证、支付、数据迁移、外部集成）
+  - 文档提出新的抽象、框架或重要的架构模式
+
+  宣布格式：
+  ```
+  - adversarial-reviewer -- 计划提出了一个跨越身份验证和支付的 8 个需求的新抽象层
+  ```
+
+  **参考模式：**
+  - `scope-guardian-reviewer` 激活信号的列出方式（在 "activate when the document contains:" 下的项目符号）
+  - `security-lens-reviewer` 激活信号引用领域关键词的方式
+
+  **测试场景：**
+  - 激活信号以与现有条件审阅者相同的格式列出
+  - 宣布格式匹配现有模式
+  - 如果 skill 记录了上限，则更新最大审阅者数量（当前最大 6 —— 现在可能 7）
+
+  **验证：**
+  - `bun run release:validate` 通过
+
+---
+
+- [x] **单元 5：更新插件元数据和文档**
+
+  **目标：** 在插件 README 中更新智能体数量并记录新的对抗性审阅者
+
+  **需求：** 无（内务整理）
+
+  **依赖：** 单元 1-4
+
+  **文件：**
+  - 修改：`plugins/compound-engineering/README.md`（智能体数量，如有审阅者表则添加）
+  - 修改：`.claude-plugin/marketplace.json`（如果它跟踪智能体数量）
+  - 修改：`plugins/compound-engineering/.claude-plugin/plugin.json`（如果它跟踪智能体数量）
+
+  **方法：**
+  - 更新任何智能体数量引用（24 个代码审阅智能体 -> 25，6 个文档审阅智能体 -> 7）
+  - 在任何智能体列表表中添加对抗性审阅者
+  - 保持描述与智能体 frontmatter 描述一致
+
+  **参考模式：**
+  - 现有 README 列出智能体的格式
+  - 之前添加智能体时如何更新元数据
+
+  **测试场景：**
+  - `bun run release:validate` 通过（这会验证 plugin.json 和实际文件之间的智能体数量匹配）
+  - README 准确反映新的智能体数量
+
+  **验证：**
+  - `bun run release:validate` 无警告通过
+
+## 系统级影响
+
+- **交互图：** 对抗性智能体是通过子智能体模板派发的只读审阅者。它们不修改代码或文档。它们的发现以 unchanged 的方式进入现有合成流程（置信度门控、去重、路由）。
+- **错误传播：** 如果对抗性智能体失败或返回无效 JSON，现有合成流程以处理任何审阅者失败的相同方式处理它 —— 审阅继续处理其他审阅者的发现。
+- **Token 成本：** 对抗性审阅在激活时为每个流程增加一个额外的子智能体。自动缩放机制（快速/标准/深度）按产物大小比例限制 token 使用。在快速深度，智能体产生最小发现；在深度，它可能产生集合中最详细的发现。
+- **与对抗性发现的去重行为：** ce-review 去重指纹是 `normalize(file) + line_bucket(line, ±3) + normalize(title)`。同一代码位置的对抗性发现和基于模式的发现通常会有不同的标题（例如，"API 假设 JSON 响应格式" vs. "API 响应上缺少空值检查"），因此 `normalize(title)` 防止了错误合并。这通过分析现有重叠区域（correctness vs. reliability 在同一 `rescue` 块，correctness vs. security 在参数解析行）得到确认 —— 标题组件足以区分真正不同的问题。Document-review 流程使用 `normalize(section) + normalize(title)`，由于粒度更粗，碰撞风险更低。对抗性智能体应使用独特的、面向场景的标题（例如，"级联：支付超时触发无界重试循环"），这些标题自然与基于模式的审阅者标题不同。
+- **意图摘要交互：** 代码对抗性智能体接收意图摘要为 2-3 行自由文本（例如，"为支付提供商添加 OAuth2 流程。不得回归现有会话管理。"）。智能体用它检测自动缩放的风险信号 —— "auth"、"payment"、"migration" 等域关键词触发更深审阅。意图不是结构化数据，因此智能体必须启发式解析。这与今天所有其他审阅者接收意图的方式匹配。
+- **集合动态：** 添加条件审阅者不会改变现有审阅者的行为。每个对抗性智能体中的抑制条件最小化上游重叠；去重指纹在合成时处理残余的偶然重叠。
+
+## 风险与依赖
+
+- **风险：噪声生成** —— 对抗性审阅本质上可能产生主观或推测性的发现。缓解：严格的置信度校准（0.80+ 的高置信度对抗性发现需要具有可追溯证据的具体构建场景）、明确的抑制条件，以及合成中现有的 0.60/0.50 置信度门控。
+- **风险：尽管有抑制条件，审阅者仍可能重叠** —— 一些对抗性发现可能针对与 correctness 或 reliability 发现相同的代码位置。缓解：去重指纹的 `normalize(title)` 组件区分真正不同的问题（通过分析现有审阅者重叠区域确认）。对抗性智能体应使用自然与基于模式的标题不同的面向场景标题。
+- **风险：自动缩放由提示词控制，而非程序化** —— 如果智能体忽略深度指导并在小 diff 上深入，没有程序化防护。这是插件中所有智能体行为的固有特性（没有现有智能体具有程序化深度控制）。缓解：置信度校准和抑制条件无论深度如何都限制发现数量；嘈杂的快速模式审阅仍会在合成时被 0.60 置信度门控。
+- **依赖：现有合成流程处理新角色** —— `"reviewer": "adversarial"` 角色名是新的，但遵循相同的 JSON 契约。无需流程更改。
+
+## 来源与参考
+
+- 竞争分析：`~/Code/gstack/` 的 gstack 插件 —— `/codex`、`/plan-ceo-review`、`/plan-design-review`、`/plan-eng-review`、`/cso` skill 中的对抗性模式
+- 现有智能体惯例：`plugins/compound-engineering/agents/review/correctness-reviewer.md`、`plugins/compound-engineering/agents/document-review/scope-guardian-reviewer.md`
+- 角色目录：`plugins/compound-engineering/skills/ce-review/references/persona-catalog.md`
+- 发现 schema：`plugins/compound-engineering/skills/ce-review/references/findings-schema.json`、`plugins/compound-engineering/skills/document-review/references/findings-schema.json`

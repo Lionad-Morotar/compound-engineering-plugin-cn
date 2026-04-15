@@ -1,98 +1,98 @@
 ---
-title: Windsurf Global Scope Support
+title: Windsurf 全局作用域支持
 type: feat
 status: completed
 date: 2026-02-25
 deepened: 2026-02-25
-prior: docs/plans/2026-02-23-feat-add-windsurf-target-provider-plan.md (removed — superseded)
+prior: docs/plans/2026-02-23-feat-add-windsurf-target-provider-plan.md (已移除 — 被取代)
 ---
 
-# Windsurf Global Scope Support
+# Windsurf 全局作用域支持
 
-## Post-Implementation Revisions (2026-02-26)
+## 实现后修订 (2026-02-26)
 
-After auditing the implementation against `docs/specs/windsurf.md`, two significant changes were made:
+在根据 `docs/specs/windsurf.md` 审计实现后，做出了两项重大更改：
 
-1. **Agents → Skills (not Workflows)**: Claude agents map to Windsurf Skills (`skills/{name}/SKILL.md`), not Workflows. Skills are "complex multi-step tasks with supporting resources" — a better conceptual match for specialized expertise/personas. Workflows are "reusable step-by-step procedures" — a better match for Claude Commands (slash commands).
+1. **智能体 -> skill（而非 Workflow）**：Claude 智能体映射为 Windsurf skill (`skills/{name}/SKILL.md`)，而不是 Workflow。skill 是"复杂的多步骤任务，附带支持资源" —— 与专业知识/角色更匹配的概念。Workflow 是"可复用的分步程序" —— 与 Claude 命令（斜杠命令）更匹配。
 
-2. **Workflows are flat files**: Command workflows are written to `global_workflows/{name}.md` (global scope) or `workflows/{name}.md` (workspace scope). No subdirectories — the spec requires flat files.
+2. **Workflow 是扁平文件**：命令 workflow 写入 `global_workflows/{name}.md`（全局作用域）或 `workflows/{name}.md`（工作区作用域）。没有子目录 —— 规范要求扁平文件。
 
-3. **Content transforms updated**: `@agent-name` references are kept as-is (Windsurf skill invocation syntax). `/command` references produce `/{name}` (not `/commands/{name}`). `Task agent(args)` produces `Use the @agent-name skill: args`.
+3. **内容转换已更新**：`@agent-name` 引用保持原样（Windsurf skill 调用语法）。`/command` 引用生成 `/{name}`（不是 `/commands/{name}`）。`Task agent(args)` 生成 `Use the @agent-name skill: args`。
 
-### Final Component Mapping (per spec)
+### 最终组件映射（按规范）
 
-| Claude Code | Windsurf | Output Path | Invocation |
+| Claude Code | Windsurf | 输出路径 | 调用方式 |
 |---|---|---|---|
-| Agents (`.md`) | Skills | `skills/{name}/SKILL.md` | `@skill-name` or automatic |
-| Commands (`.md`) | Workflows (flat) | `global_workflows/{name}.md` (global) / `workflows/{name}.md` (workspace) | `/{workflow-name}` |
-| Skills (`SKILL.md`) | Skills (pass-through) | `skills/{name}/SKILL.md` | `@skill-name` |
-| MCP servers | `mcp_config.json` | `mcp_config.json` | N/A |
-| Hooks | Skipped with warning | N/A | N/A |
-| CLAUDE.md | Skipped | N/A | N/A |
+| 智能体 (`.md`) | skill | `skills/{name}/SKILL.md` | `@skill-name` 或自动 |
+| 命令 (`.md`) | Workflow（扁平） | `global_workflows/{name}.md`（全局） / `workflows/{name}.md`（工作区） | `/{workflow-name}` |
+| skill (`SKILL.md`) | skill（透传） | `skills/{name}/SKILL.md` | `@skill-name` |
+| MCP 服务器 | `mcp_config.json` | `mcp_config.json` | N/A |
+| Hook | 跳过并警告 | N/A | N/A |
+| CLAUDE.md | 跳过 | N/A | N/A |
 
-### Files Changed in Revision
+### 修订中变更的文件
 
-- `src/types/windsurf.ts` — `agentWorkflows` → `agentSkills: WindsurfGeneratedSkill[]`
-- `src/converters/claude-to-windsurf.ts` — `convertAgentToSkill()`, updated content transforms
-- `src/targets/windsurf.ts` — Skills written as `skills/{name}/SKILL.md`, flat workflows
-- Tests updated to match
-
----
-
-## Enhancement Summary
-
-**Deepened on:** 2026-02-25
-**Research agents used:** architecture-strategist, kieran-typescript-reviewer, security-sentinel, code-simplicity-reviewer, pattern-recognition-specialist
-**External research:** Windsurf MCP docs, Windsurf tutorial docs
-
-### Key Improvements from Deepening
-1. **HTTP/SSE servers should be INCLUDED** — Windsurf supports all 3 transport types (stdio, Streamable HTTP, SSE). Original plan incorrectly skipped them.
-2. **File permissions: use `0o600`** — `mcp_config.json` contains secrets and must not be world-readable. Add secure write support.
-3. **Extract `resolveTargetOutputRoot` to shared utility** — both commands duplicate this; adding scope makes it worse. Extract first.
-4. **Bug fix: missing `result[name] = entry`** — all 5 review agents caught a copy-paste bug in the `buildMcpConfig` sample code.
-5. **`hasPotentialSecrets` to shared utility** — currently in sync.ts, would be duplicated. Extract to `src/utils/secrets.ts`.
-6. **Windsurf `mcp_config.json` is global-only** — per Windsurf docs, no per-project MCP config support. Workspace scope writes it for forward-compatibility but emit a warning.
-7. **Windsurf supports `${env:VAR}` interpolation** — consider writing env var references instead of literal values for secrets.
-
-### New Considerations Discovered
-- Backup files accumulate with secrets and are never cleaned up — cap at 3 backups
-- Workspace `mcp_config.json` could be committed to git — warn about `.gitignore`
-- `WindsurfMcpServerEntry` type needs `serverUrl` field for HTTP/SSE servers
-- Simplicity reviewer recommends handling scope as windsurf-specific in CLI rather than generic `TargetHandler` fields — but brainstorm explicitly chose "generic with windsurf as first adopter". **Decision: keep generic approach** per user's brainstorm decision, with JSDoc documenting the relationship between `defaultScope` and `supportedScopes`.
+- `src/types/windsurf.ts` — `agentWorkflows` -> `agentSkills: WindsurfGeneratedSkill[]`
+- `src/converters/claude-to-windsurf.ts` — `convertAgentToSkill()`，更新内容转换
+- `src/targets/windsurf.ts` — skill 写入为 `skills/{name}/SKILL.md`，扁平 workflow
+- 测试已更新以匹配
 
 ---
 
-## Overview
+## 增强摘要
 
-Add a generic `--scope global|workspace` flag to the converter CLI with Windsurf as the first adopter. Global scope writes to `~/.codeium/windsurf/`, making workflows, skills, and MCP servers available across all projects. This also upgrades MCP handling from a human-readable setup doc (`mcp-setup.md`) to a proper machine-readable config (`mcp_config.json`), and removes AGENTS.md generation (the plugin's CLAUDE.md contains development-internal instructions, not user-facing content).
+**深化日期：** 2026-02-25
+**使用的研究智能体：** architecture-strategist、kieran-typescript-reviewer、security-sentinel、code-simplicity-reviewer、pattern-recognition-specialist
+**外部研究：** Windsurf MCP 文档、Windsurf 教程文档
 
-## Problem Statement / Motivation
+### 深化的关键改进
+1. **应包含 HTTP/SSE 服务器** — Windsurf 支持所有 3 种传输类型（stdio、Streamable HTTP、SSE）。原始计划错误地跳过了它们。
+2. **文件权限：使用 `0o600`** — `mcp_config.json` 包含机密信息，不得全局可读。添加安全写入支持。
+3. **提取 `resolveTargetOutputRoot` 为共享工具函数** — 两个命令都重复了此逻辑；添加作用域会让情况更糟。先提取。
+4. **Bug 修复：缺少 `result[name] = entry`** — 所有 5 个审查智能体都在 `buildMcpConfig` 示例代码中发现了复制粘贴 bug。
+5. **`hasPotentialSecrets` 提取为共享工具函数** — 当前在 sync.ts 中，会被重复。提取到 `src/utils/secrets.ts`。
+6. **Windsurf `mcp_config.json` 仅全局可用** — 根据 Windsurf 文档，不支持按项目 MCP 配置。工作区作用域写入它是为了向前兼容，但会发出警告。
+7. **Windsurf 支持 `${env:VAR}` 插值** — 考虑为机密信息写入环境变量引用而不是字面量。
 
-The current Windsurf converter (v0.10.0) writes everything to project-level `.windsurf/`, requiring re-installation per project. Windsurf supports global paths for skills (`~/.codeium/windsurf/skills/`) and MCP config (`~/.codeium/windsurf/mcp_config.json`). Users should install once and get capabilities everywhere.
+### 新发现的考虑事项
+- 备份文件会累积机密信息且永远不会清理 —— 限制为最多 3 个备份
+- 工作区 `mcp_config.json` 可能提交到 git —— 警告 `.gitignore`
+- `WindsurfMcpServerEntry` 类型需要 `serverUrl` 字段用于 HTTP/SSE 服务器
+- 简洁性审查员建议在 CLI 中将作用域作为 windsurf 特定处理，而不是通用的 `TargetHandler` 字段 —— 但头脑风暴明确选择了"通用，windsurf 作为首个采用者"。**决定：保持通用方法**，根据用户的头脑风暴决策，通过 JSDoc 记录 `defaultScope` 和 `supportedScopes` 之间的关系。
 
-Additionally, the v0.10.0 MCP output was a markdown setup guide — not an actual integration. Windsurf reads `mcp_config.json` directly, so we should write to that file.
+---
 
-## Breaking Changes from v0.10.0
+## 概述
 
-This is a **minor version bump** (v0.11.0) with intentional breaking changes to the experimental Windsurf target:
+为转换器 CLI 添加通用的 `--scope global|workspace` 标志，Windsurf 作为首个采用者。全局作用域写入 `~/.codeium/windsurf/`，使 workflow、skill 和 MCP 服务器跨所有项目可用。这还将 MCP 处理从人类可读的安装文档 (`mcp-setup.md`) 升级为正确的机器可读配置 (`mcp_config.json`)，并移除 AGENTS.md 生成（该插件的 CLAUDE.md 包含开发内部说明，而非用户面向内容）。
 
-1. **Default output location changed** — `--to windsurf` now defaults to global scope (`~/.codeium/windsurf/`). Use `--scope workspace` for the old behavior.
-2. **AGENTS.md no longer generated** — old files are left in place (not deleted).
-3. **`mcp-setup.md` replaced by `mcp_config.json`** — proper machine-readable integration. Old files left in place.
-4. **Env var secrets included with warning** — previously redacted, now included (required for the config file to work).
-5. **`--output` semantics changed** — `--output` now specifies the direct target directory (not a parent where `.windsurf/` is created).
+## 问题陈述 / 动机
 
-## Proposed Solution
+当前 Windsurf 转换器 (v0.10.0) 将所有内容写入项目级 `.windsurf/`，每个项目都需要重新安装。Windsurf 支持 skill (`~/.codeium/windsurf/skills/`) 和 MCP 配置 (`~/.codeium/windsurf/mcp_config.json`) 的全局路径。用户应该只需安装一次，就能在任何地方获得能力。
 
-### Phase 0: Extract Shared Utilities (prerequisite)
+此外，v0.10.0 的 MCP 输出是一份 Markdown 安装指南 —— 不是真正的集成。Windsurf 直接读取 `mcp_config.json`，因此我们应该写入该文件。
 
-**Files:** `src/utils/resolve-output.ts` (new), `src/utils/secrets.ts` (new)
+## 与 v0.10.0 的破坏性变更
 
-#### 0a. Extract `resolveTargetOutputRoot` to shared utility
+这是一个**次版本升级** (v0.11.0)，对实验性 Windsurf 目标有意的破坏性变更：
 
-Both `install.ts` and `convert.ts` have near-identical `resolveTargetOutputRoot` functions that are already diverging (`hasExplicitOutput` exists in install.ts but not convert.ts). Adding scope would make the duplication worse.
+1. **默认输出位置已更改** — `--to windsurf` 现在默认使用全局作用域 (`~/.codeium/windsurf/`)。使用 `--scope workspace` 恢复旧行为。
+2. **不再生成 AGENTS.md** — 旧文件保留在原位（不删除）。
+3. **`mcp-setup.md` 替换为 `mcp_config.json`** — 正确的机器可读集成。旧文件保留在原位。
+4. **环境变量机密包含并附带警告** — 之前是编辑过的，现在包含（配置文件工作需要）。
+5. **`--output` 语义已更改** — `--output` 现在指定直接目标目录（而不是创建 `.windsurf/` 的父目录）。
 
-- [x] Create `src/utils/resolve-output.ts` with a unified function:
+## 建议方案
+
+### 第 0 阶段：提取共享工具函数（先决条件）
+
+**文件：** `src/utils/resolve-output.ts`（新建）、`src/utils/secrets.ts`（新建）
+
+#### 0a. 提取 `resolveTargetOutputRoot` 为共享工具函数
+
+`install.ts` 和 `convert.ts` 都有几乎相同的 `resolveTargetOutputRoot` 函数，而且已经在分化（`install.ts` 中有 `hasExplicitOutput`，而 `convert.ts` 中没有）。添加作用域会让重复更糟。
+
+- [x] 创建 `src/utils/resolve-output.ts`，包含统一函数：
 
 ```typescript
 import os from "os"
@@ -136,21 +136,21 @@ export function resolveTargetOutputRoot(options: {
 }
 ```
 
-- [x] Update `install.ts` to import and call `resolveTargetOutputRoot` from shared utility
-- [x] Update `convert.ts` to import and call `resolveTargetOutputRoot` from shared utility
-- [x] Add `hasExplicitOutput` tracking to `convert.ts` (currently missing)
+- [x] 更新 `install.ts` 以从共享工具函数导入并调用 `resolveTargetOutputRoot`
+- [x] 更新 `convert.ts` 以从共享工具函数导入并调用 `resolveTargetOutputRoot`
+- [x] 向 `convert.ts` 添加 `hasExplicitOutput` 跟踪（当前缺失）
 
-### Research Insights (Phase 0)
+### 研究洞察（第 0 阶段）
 
-**Architecture review:** Both commands will call the same function with the same signature. This eliminates the divergence and ensures scope resolution has a single source of truth. The `--also` loop in both commands also uses this function with `handler.defaultScope`.
+**架构审查：** 两个命令将使用相同签名调用同一函数。这消除了分化，并确保作用域解析有单一事实来源。两个命令中的 `--also` 循环也使用此函数配合 `handler.defaultScope`。
 
-**Pattern review:** This follows the same extraction pattern as `resolveTargetHome` in `src/utils/resolve-home.ts`.
+**模式审查：** 这遵循 `src/utils/resolve-home.ts` 中 `resolveTargetHome` 的相同提取模式。
 
-#### 0b. Extract `hasPotentialSecrets` to shared utility
+#### 0b. 提取 `hasPotentialSecrets` 为共享工具函数
 
-Currently in `sync.ts:20-31`. The same regex pattern also appears in `claude-to-windsurf.ts:223` as `redactEnvValue`. Extract to avoid a third copy.
+当前在 `sync.ts:20-31`。相同的正则模式也出现在 `claude-to-windsurf.ts:223` 的 `redactEnvValue` 中。提取以避免第三次复制。
 
-- [x] Create `src/utils/secrets.ts`:
+- [x] 创建 `src/utils/secrets.ts`：
 
 ```typescript
 const SENSITIVE_PATTERN = /key|token|secret|password|credential|api_key/i
@@ -169,14 +169,14 @@ export function hasPotentialSecrets(
 }
 ```
 
-- [x] Update `sync.ts` to import from shared utility
-- [x] Use in new windsurf converter
+- [x] 更新 `sync.ts` 以从共享工具函数导入
+- [x] 在新的 windsurf 转换器中使用
 
-### Phase 1: Types and TargetHandler
+### 第一阶段：类型和 TargetHandler
 
-**Files:** `src/types/windsurf.ts`, `src/targets/index.ts`
+**文件：** `src/types/windsurf.ts`、`src/targets/index.ts`
 
-#### 1a. Update WindsurfBundle type
+#### 1a. 更新 WindsurfBundle 类型
 
 ```typescript
 // src/types/windsurf.ts
@@ -200,17 +200,17 @@ export type WindsurfBundle = {
 }
 ```
 
-- [x] Remove `agentsMd: string | null`
-- [x] Replace `mcpSetupDoc: string | null` with `mcpConfig: WindsurfMcpConfig | null`
-- [x] Add `WindsurfMcpServerEntry` (supports both stdio and HTTP/SSE) and `WindsurfMcpConfig` types
+- [x] 移除 `agentsMd: string | null`
+- [x] 将 `mcpSetupDoc: string | null` 替换为 `mcpConfig: WindsurfMcpConfig | null`
+- [x] 添加 `WindsurfMcpServerEntry`（支持 stdio 和 HTTP/SSE）和 `WindsurfMcpConfig` 类型
 
-### Research Insights (Phase 1a)
+### 研究洞察（第 1a 阶段）
 
-**Windsurf docs confirm** three transport types: stdio (`command` + `args`), Streamable HTTP (`serverUrl`), and SSE (`serverUrl` or `url`). The `WindsurfMcpServerEntry` type must support all three — making `command` optional and adding `serverUrl` and `headers` fields.
+**Windsurf 文档确认** 三种传输类型：stdio (`command` + `args`)、Streamable HTTP (`serverUrl`)、SSE (`serverUrl` 或 `url`)。`WindsurfMcpServerEntry` 类型必须支持全部三种 —— 使 `command` 变为可选并添加 `serverUrl` 和 `headers` 字段。
 
-**TypeScript reviewer:** Consider making `WindsurfMcpServerEntry` a discriminated union if strict typing is desired. However, since this mirrors JSON config structure, a flat type with optional fields is pragmatically simpler.
+**TypeScript 审查员：** 如果需要严格类型，考虑将 `WindsurfMcpServerEntry` 设为可辨识联合。然而，由于它镜像 JSON 配置结构，带可选字段的扁平类型在实践上更简单。
 
-#### 1b. Add TargetScope to TargetHandler
+#### 1b. 向 TargetHandler 添加 TargetScope
 
 ```typescript
 // src/targets/index.ts
@@ -220,48 +220,48 @@ export type TargetHandler<TBundle = unknown> = {
   name: string
   implemented: boolean
   /**
-   * Default scope when --scope is not provided.
-   * Only meaningful when supportedScopes is defined.
-   * Falls back to "workspace" if absent.
+   * 未提供 --scope 时的默认作用域。
+   * 仅在 supportedScopes 已定义时有意义。
+   * 缺失时回退为 "workspace"。
    */
   defaultScope?: TargetScope
-  /** Valid scope values. If absent, the --scope flag is rejected for this target. */
+  /** 有效的作用域值。如果缺失，该目标的 --scope 标志将被拒绝。 */
   supportedScopes?: TargetScope[]
   convert: (plugin: ClaudePlugin, options: ClaudeToOpenCodeOptions) => TBundle | null
   write: (outputRoot: string, bundle: TBundle) => Promise<void>
 }
 ```
 
-- [x] Add `TargetScope` type export
-- [x] Add `defaultScope?` and `supportedScopes?` to `TargetHandler` with JSDoc
-- [x] Set windsurf target: `defaultScope: "global"`, `supportedScopes: ["global", "workspace"]`
-- [x] No changes to other targets (they have no scope fields, flag is ignored)
+- [x] 添加 `TargetScope` 类型导出
+- [x] 向 `TargetHandler` 添加 `defaultScope?` 和 `supportedScopes?` 并附 JSDoc
+- [x] 设置 windsurf 目标：`defaultScope: "global"`，`supportedScopes: ["global", "workspace"]`
+- [x] 其他目标无更改（它们没有作用域字段，标志被忽略）
 
-### Research Insights (Phase 1b)
+### 研究洞察（第 1b 阶段）
 
-**Simplicity review:** Argued this is premature generalization (only 1 of 8 targets uses scopes). Recommended handling scope as windsurf-specific with `if (targetName !== "windsurf")` guard instead. **Decision: keep generic approach** per brainstorm decision "Generic with windsurf as first adopter", but add JSDoc documenting the invariant.
+**简洁性审查：** 认为这是过早泛化（8 个目标中只有 1 个使用作用域）。建议通过 `if (targetName !== "windsurf")` 守卫将作用域作为 windsurf 特定处理。**决定：保持通用方法**，根据头脑风暴决定 "Generic with windsurf as first adopter"，但添加 JSDoc 记录不变量。
 
-**TypeScript review:** Suggested a `ScopeConfig` grouped object to prevent `defaultScope` without `supportedScopes`. The JSDoc approach is simpler and sufficient for now.
+**TypeScript 审查：** 建议 `ScopeConfig` 分组对象以防止 `defaultScope` 没有 `supportedScopes`。JSDoc 方法更简单，目前足够。
 
-**Architecture review:** Adding optional fields to `TargetHandler` follows Open/Closed Principle — existing targets are unaffected. Clean extension.
+**架构审查：** 向 `TargetHandler` 添加可选字段遵循开闭原则 —— 现有目标不受影响。干净的扩展。
 
-### Phase 2: Converter Changes
+### 第二阶段：转换器更改
 
-**Files:** `src/converters/claude-to-windsurf.ts`
+**文件：** `src/converters/claude-to-windsurf.ts`
 
-#### 2a. Remove AGENTS.md generation
+#### 2a. 移除 AGENTS.md 生成
 
-- [x] Remove `buildAgentsMd()` function
-- [x] Remove `agentsMd` from return value
+- [x] 移除 `buildAgentsMd()` 函数
+- [x] 从返回值中移除 `agentsMd`
 
-#### 2b. Replace MCP setup doc with MCP config
+#### 2b. 将 MCP 安装文档替换为 MCP 配置
 
-- [x] Remove `buildMcpSetupDoc()` function
-- [x] Remove `redactEnvValue()` helper
-- [x] Add `buildMcpConfig()` that returns `WindsurfMcpConfig | null`
-- [x] Include **all** env vars (including secrets) — no redaction
-- [x] Use shared `hasPotentialSecrets()` from `src/utils/secrets.ts`
-- [x] Include **both** stdio and HTTP/SSE servers (Windsurf supports all transport types)
+- [x] 移除 `buildMcpSetupDoc()` 函数
+- [x] 移除 `redactEnvValue()` 辅助函数
+- [x] 添加返回 `WindsurfMcpConfig | null` 的 `buildMcpConfig()`
+- [x] 包含**所有**环境变量（包括机密）—— 不编辑
+- [x] 使用共享的 `hasPotentialSecrets()`（来自 `src/utils/secrets.ts`）
+- [x] 包含 **stdio 和 HTTP/SSE** 服务器（Windsurf 支持所有传输类型）
 
 ```typescript
 function buildMcpConfig(
@@ -272,13 +272,13 @@ function buildMcpConfig(
   const result: Record<string, WindsurfMcpServerEntry> = {}
   for (const [name, server] of Object.entries(servers)) {
     if (server.command) {
-      // stdio transport
+      // stdio 传输
       const entry: WindsurfMcpServerEntry = { command: server.command }
       if (server.args?.length) entry.args = server.args
       if (server.env && Object.keys(server.env).length > 0) entry.env = server.env
       result[name] = entry
     } else if (server.url) {
-      // HTTP/SSE transport
+      // HTTP/SSE 传输
       const entry: WindsurfMcpServerEntry = { serverUrl: server.url }
       if (server.headers && Object.keys(server.headers).length > 0) entry.headers = server.headers
       if (server.env && Object.keys(server.env).length > 0) entry.env = server.env
@@ -291,7 +291,7 @@ function buildMcpConfig(
 
   if (Object.keys(result).length === 0) return null
 
-  // Warn about secrets (don't redact — they're needed for the config to work)
+  // 警告机密信息（不要编辑 —— 配置文件需要它们）
   if (hasPotentialSecrets(result)) {
     console.warn(
       "Warning: MCP servers contain env vars that may include secrets (API keys, tokens).\n" +
@@ -303,13 +303,13 @@ function buildMcpConfig(
 }
 ```
 
-### Research Insights (Phase 2)
+### 研究洞察（第 2 阶段）
 
-**Windsurf docs (critical correction):** Windsurf supports **stdio, Streamable HTTP, and SSE** transports in `mcp_config.json`. HTTP/SSE servers use `serverUrl` (not `url`). The original plan incorrectly planned to skip HTTP/SSE servers. This is now corrected — all transport types are included.
+**Windsurf 文档（关键更正）：** Windsurf 在 `mcp_config.json` 中支持 **stdio、Streamable HTTP 和 SSE** 传输。HTTP/SSE 服务器使用 `serverUrl`（不是 `url`）。原始计划错误地打算跳过 HTTP/SSE 服务器。现已更正 —— 包含所有传输类型。
 
-**All 5 review agents flagged:** The original code sample was missing `result[name] = entry` — the entry was built but never stored. Fixed above.
+**所有 5 个审查智能体标记：** 原始代码示例缺少 `result[name] = entry` —— entry 已构建但从未存储。上文已修复。
 
-**Security review:** The warning message should enumerate which specific env var names triggered detection. Enhanced version:
+**安全审查：** 警告消息应枚举哪些具体的环境变量名触发了检测。增强版本：
 
 ```typescript
 if (hasPotentialSecrets(result)) {
@@ -323,40 +323,40 @@ if (hasPotentialSecrets(result)) {
 }
 ```
 
-**Windsurf env var interpolation:** Windsurf supports `${env:VARIABLE_NAME}` syntax in `mcp_config.json`. Future enhancement: write env var references instead of literal values for secrets. Out of scope for v0.11.0 (requires more research on which fields support interpolation).
+**Windsurf 环境变量插值：** Windsurf 在 `mcp_config.json` 中支持 `${env:VARIABLE_NAME}` 语法。未来增强：为机密信息写入环境变量引用而非字面量。v0.11.0 范围外（需要更多关于哪些字段支持插值的研究）。
 
-### Phase 3: Writer Changes
+### 第三阶段：Writer 更改
 
-**Files:** `src/targets/windsurf.ts`, `src/utils/files.ts`
+**文件：** `src/targets/windsurf.ts`、`src/utils/files.ts`
 
-#### 3a. Simplify writer — remove AGENTS.md and double-nesting guard
+#### 3a. 简化 writer — 移除 AGENTS.md 和双重嵌套防护
 
-The writer always writes directly into `outputRoot`. The CLI resolves the correct output root based on scope.
+writer 始终直接写入 `outputRoot`。CLI 根据作用域解析正确的输出根目录。
 
-- [x] Remove AGENTS.md writing block (lines 10-17)
-- [x] Remove `resolveWindsurfPaths()` — no longer needed
-- [x] Write workflows, skills, and MCP config directly into `outputRoot`
+- [x] 移除 AGENTS.md 写入块（第 10-17 行）
+- [x] 移除 `resolveWindsurfPaths()` —— 不再需要
+- [x] 将 workflow、skill 和 MCP 配置直接写入 `outputRoot`
 
-### Research Insights (Phase 3a)
+### 研究洞察（第 3a 阶段）
 
-**Pattern review (dissent):** Every other writer (kiro, copilot, gemini, droid) has a `resolve*Paths()` function with a double-nesting guard. Removing it makes Windsurf the only target where the CLI fully owns nesting. This creates an inconsistency in the `write()` contract.
+**模式审查（异议）：** 每个其他 writer（kiro、copilot、gemini、droid）都有带双重嵌套防护的 `resolve*Paths()` 函数。移除它使 Windsurf 成为唯一一个 CLI 完全拥有嵌套逻辑的目标。这在 `write()` 契约中制造了不一致。
 
-**Resolution:** Accept the divergence — Windsurf has genuinely different semantics (global vs workspace). Add a JSDoc comment on `TargetHandler.write()` documenting that some writers may apply additional nesting while the Windsurf writer expects the final resolved path. Long-term, other targets could migrate to this pattern in a separate refactor.
+**决议：** 接受这种分化 —— Windsurf 有真正不同的语义（全局与工作区）。在 `TargetHandler.write()` 上添加 JSDoc 注释，记录某些 writer 可能应用额外嵌套，而 Windsurf writer 期望最终解析路径。长期来看，其他目标可以在单独的重构中迁移到此模式。
 
-#### 3b. Replace MCP setup doc with JSON config merge
+#### 3b. 将 MCP 安装文档替换为 JSON 配置合并
 
-Follow Kiro pattern (`src/targets/kiro.ts:68-92`) with security hardening:
+遵循 Kiro 模式 (`src/targets/kiro.ts:68-92`) 并加强安全性：
 
-- [x] Read existing `mcp_config.json` if present
-- [x] Backup before overwrite (`backupFile()`)
-- [x] Parse existing JSON (warn and replace if corrupted; add `!Array.isArray()` guard)
-- [x] Merge at `mcpServers` key: plugin entries overwrite same-name entries, user entries preserved
-- [x] Preserve all other top-level keys in existing file
-- [x] Write merged result with **restrictive permissions** (`0o600`)
-- [x] Emit warning when writing to workspace scope (Windsurf `mcp_config.json` is global-only per docs)
+- [x] 如果存在，读取现有 `mcp_config.json`
+- [x] 覆盖前备份 (`backupFile()`)
+- [x] 解析现有 JSON（如果损坏则警告并替换；添加 `!Array.isArray()` 守卫）
+- [x] 在 `mcpServers` 键合并：插件条目覆盖同名条目，保留用户条目
+- [x] 保留现有文件中所有其他顶级键
+- [x] 以**受限权限** (`0o600`) 写入合并结果
+- [x] 写入工作区作用域时发出警告（根据文档，Windsurf `mcp_config.json` 仅全局可用）
 
 ```typescript
-// MCP config merge with security hardening
+// 带安全加固的 MCP 配置合并
 if (bundle.mcpConfig) {
   const mcpPath = path.join(outputRoot, "mcp_config.json")
   const backupPath = await backupFile(mcpPath)
@@ -383,15 +383,15 @@ if (bundle.mcpConfig) {
       ? (existingConfig.mcpServers as Record<string, unknown>)
       : {}
   const merged = { ...existingConfig, mcpServers: { ...existingServers, ...bundle.mcpConfig.mcpServers } }
-  await writeJsonSecure(mcpPath, merged)  // 0o600 permissions
+  await writeJsonSecure(mcpPath, merged)  // 0o600 权限
 }
 ```
 
-### Research Insights (Phase 3b)
+### 研究洞察（第 3b 阶段）
 
-**Security review (HIGH):** The current `writeJson()` in `src/utils/files.ts` uses default umask (`0o644`) — world-readable. The sync targets all use `{ mode: 0o600 }` for secret-containing files. The Windsurf writer (and Kiro writer) must do the same.
+**安全审查（高）：** `src/utils/files.ts` 中当前的 `writeJson()` 使用默认 umask (`0o644`) —— 全局可读。同步目标都对包含机密的文件使用 `{ mode: 0o600 }`。Windsurf writer（和 Kiro writer）必须同样如此。
 
-**Implementation:** Add a `writeJsonSecure()` helper or add a `mode` parameter to `writeJson()`:
+**实现：** 添加 `writeJsonSecure()` 辅助函数或向 `writeJson()` 添加 `mode` 参数：
 
 ```typescript
 // src/utils/files.ts
@@ -402,27 +402,27 @@ export async function writeJsonSecure(filePath: string, data: unknown): Promise<
 }
 ```
 
-**Security review (MEDIUM):** Backup files inherit default permissions. Ensure `backupFile()` also sets `0o600` on the backup copy when the source may contain secrets.
+**安全审查（中）：** 备份文件继承默认权限。当源文件可能包含机密时，确保 `backupFile()` 也对备份副本设置 `0o600`。
 
-**Security review (MEDIUM):** Workspace `mcp_config.json` could be committed to git. After writing to workspace scope, emit a warning:
+**安全审查（中）：** 工作区 `mcp_config.json` 可能提交到 git。写入工作区作用域后发出警告：
 
 ```
 Warning: .windsurf/mcp_config.json may contain secrets. Ensure it is in .gitignore.
 ```
 
-**TypeScript review:** The `readJson<Record<string, unknown>>` assertion is unsafe — a valid JSON array or string passes parsing but fails the type. Added `!Array.isArray()` guard.
+**TypeScript 审查：** `readJson<Record<string, unknown>>` 断言不安全 —— 有效的 JSON 数组或字符串通过解析但类型失败。已添加 `!Array.isArray()` 守卫。
 
-**TypeScript review:** The `bundle.mcpConfig` null check is sufficient — when non-null, `mcpServers` is guaranteed to have entries (the converter returns null for empty servers). Simplified from `bundle.mcpConfig && Object.keys(...)`.
+**TypeScript 审查：** `bundle.mcpConfig` 的空检查已足够 —— 非空时，`mcpServers` 保证有条目（转换器对空服务器返回 null）。从 `bundle.mcpConfig && Object.keys(...)` 简化而来。
 
-**Windsurf docs (important):** `mcp_config.json` is a **global configuration only** — Windsurf has no per-project MCP config support. Writing it to `.windsurf/` in workspace scope may not be discovered by Windsurf. Emit a warning for workspace scope but still write the file for forward-compatibility.
+**Windsurf 文档（重要）：** `mcp_config.json` 是**仅全局配置** —— Windsurf 没有按项目 MCP 配置支持。在工作区作用域的 `.windsurf/` 中写入它可能不会被 Windsurf 发现。发出警告，但仍写入文件以保持向前兼容。
 
-#### 3c. Updated writer structure
+#### 3c. 更新后的 writer 结构
 
 ```typescript
 export async function writeWindsurfBundle(outputRoot: string, bundle: WindsurfBundle): Promise<void> {
   await ensureDir(outputRoot)
 
-  // Write agent workflows
+  // 写入智能体 workflow
   if (bundle.agentWorkflows.length > 0) {
     const agentDir = path.join(outputRoot, "workflows", "agents")
     await ensureDir(agentDir)
@@ -433,7 +433,7 @@ export async function writeWindsurfBundle(outputRoot: string, bundle: WindsurfBu
     }
   }
 
-  // Write command workflows
+  // 写入命令 workflow
   if (bundle.commandWorkflows.length > 0) {
     const cmdDir = path.join(outputRoot, "workflows", "commands")
     await ensureDir(cmdDir)
@@ -444,7 +444,7 @@ export async function writeWindsurfBundle(outputRoot: string, bundle: WindsurfBu
     }
   }
 
-  // Copy skill directories
+  // 复制 skill 目录
   if (bundle.skillDirs.length > 0) {
     const skillsDir = path.join(outputRoot, "skills")
     await ensureDir(skillsDir)
@@ -460,18 +460,18 @@ export async function writeWindsurfBundle(outputRoot: string, bundle: WindsurfBu
     }
   }
 
-  // Merge MCP config (see 3b above)
+  // 合并 MCP 配置（见上文 3b）
   if (bundle.mcpConfig) {
-    // ... merge logic from 3b
+    // ... 来自 3b 的合并逻辑
   }
 }
 ```
 
-### Phase 4: CLI Wiring
+### 第四阶段：CLI 接线
 
-**Files:** `src/commands/install.ts`, `src/commands/convert.ts`
+**文件：** `src/commands/install.ts`、`src/commands/convert.ts`
 
-#### 4a. Add `--scope` flag to both commands
+#### 4a. 向两个命令添加 `--scope` 标志
 
 ```typescript
 scope: {
@@ -480,12 +480,12 @@ scope: {
 },
 ```
 
-- [x] Add `scope` arg to `install.ts`
-- [x] Add `scope` arg to `convert.ts`
+- [x] 向 `install.ts` 添加 `scope` 参数
+- [x] 向 `convert.ts` 添加 `scope` 参数
 
-#### 4b. Validate scope with type guard
+#### 4b. 使用类型守卫验证作用域
 
-Use a proper type guard instead of unsafe `as TargetScope` cast:
+使用适当的类型守卫代替不安全的 `as TargetScope` 转换：
 
 ```typescript
 function isTargetScope(value: string): value is TargetScope {
@@ -504,124 +504,124 @@ if (scopeValue !== undefined) {
 const resolvedScope = scopeValue ?? target.defaultScope ?? "workspace"
 ```
 
-- [x] Add `isTargetScope` type guard
-- [x] Add scope validation in both commands (single block, not two separate checks)
+- [x] 添加 `isTargetScope` 类型守卫
+- [x] 在两个命令中添加作用域验证（单一块，不是两个独立检查）
 
-### Research Insights (Phase 4b)
+### 研究洞察（第 4b 阶段）
 
-**TypeScript review:** The original plan cast `scopeValue as TargetScope` before validation — a type lie. Use a proper type guard function to keep the type system honest.
+**TypeScript 审查：** 原始计划在验证前将 `scopeValue` 转换为 `TargetScope` —— 类型谎言。使用适当的类型守卫函数来保持类型系统诚实。
 
-**Simplicity review:** The two-step validation (check supported, then check exists) can be a single block with the type guard approach above.
+**简洁性审查：** 通过上述类型守卫方法，两步验证（检查支持，然后检查存在）可以合并为一个块。
 
-#### 4c. Update output root resolution
+#### 4c. 更新输出根目录解析
 
-Both commands now use the shared `resolveTargetOutputRoot` from Phase 0a.
+两个命令现在使用来自第 0a 阶段的共享 `resolveTargetOutputRoot`。
 
-- [x] Call shared function with `scope: resolvedScope` for primary target
-- [x] Default scope: `target.defaultScope ?? "workspace"` (only used when target supports scopes)
+- [x] 为主目标调用共享函数并传入 `scope: resolvedScope`
+- [x] 默认作用域：`target.defaultScope ?? "workspace"`（仅在目标支持作用域时使用）
 
-#### 4d. Handle `--also` targets
+#### 4d. 处理 `--also` 目标
 
-`--scope` applies only to the primary `--to` target. Extra `--also` targets use their own `defaultScope`.
+`--scope` 仅适用于主 `--to` 目标。额外的 `--also` 目标使用它们自己的 `defaultScope`。
 
-- [x] Pass `handler.defaultScope` for `--also` targets (each uses its own default)
-- [x] Update the `--also` loop in both commands to use target-specific scope resolution
+- [x] 为 `--also` 目标传递 `handler.defaultScope`（每个使用自己的默认值）
+- [x] 更新两个命令中的 `--also` 循环以使用目标特定的作用域解析
 
-### Research Insights (Phase 4d)
+### 研究洞察（第 4d 阶段）
 
-**Architecture review:** There is no way for users to specify scope for an `--also` target (e.g., `--also windsurf:workspace`). Accept as a known v0.11.0 limitation. If users need workspace scope for windsurf, they can run two separate commands. Add a code comment indicating where per-target scope overrides would be added in the future.
+**架构审查：** 用户无法为 `--also` 目标指定作用域（例如 `--also windsurf:workspace`）。接受为 v0.11.0 的已知限制。如果用户需要 windsurf 的工作区作用域，他们可以运行两个单独的命令。添加代码注释，指示未来会在何处添加按目标作用域覆盖。
 
-### Phase 5: Tests
+### 第五阶段：测试
 
-**Files:** `tests/windsurf-converter.test.ts`, `tests/windsurf-writer.test.ts`
+**文件：** `tests/windsurf-converter.test.ts`、`tests/windsurf-writer.test.ts`
 
-#### 5a. Update converter tests
+#### 5a. 更新转换器测试
 
-- [x] Remove all AGENTS.md tests (lines 275-303: empty plugin, CLAUDE.md missing)
-- [x] Remove all `mcpSetupDoc` tests (lines 305-366: stdio, HTTP/SSE, redaction, null)
-- [x] Update `fixturePlugin` default — remove `agentsMd` and `mcpSetupDoc` references
-- [x] Add `mcpConfig` tests:
-  - stdio server produces correct JSON structure with `command`, `args`, `env`
-  - HTTP/SSE server produces correct JSON structure with `serverUrl`, `headers`
-  - mixed servers (stdio + HTTP) both included
-  - env vars included (not redacted) — verify actual values present
-  - `hasPotentialSecrets()` emits console.warn for sensitive keys
-  - `hasPotentialSecrets()` does NOT warn when no sensitive keys
-  - no servers produces null mcpConfig
-  - empty bundle has null mcpConfig
-  - server with no command and no URL is skipped with warning
+- [x] 移除所有 AGENTS.md 测试（第 275-303 行：空插件、CLAUDE.md 缺失）
+- [x] 移除所有 `mcpSetupDoc` 测试（第 305-366 行：stdio、HTTP/SSE、编辑、null）
+- [x] 更新 `fixturePlugin` 默认值 —— 移除 `agentsMd` 和 `mcpSetupDoc` 引用
+- [x] 添加 `mcpConfig` 测试：
+  - stdio 服务器生成正确的 JSON 结构，含 `command`、`args`、`env`
+  - HTTP/SSE 服务器生成正确的 JSON 结构，含 `serverUrl`、`headers`
+  - 混合服务器（stdio + HTTP）都包含
+  - 环境变量包含（未编辑）—— 验证实际值存在
+  - `hasPotentialSecrets()` 对敏感键发出 console.warn
+  - `hasPotentialSecrets()` 在无敏感键时不发出警告
+  - 无服务器生成 null mcpConfig
+  - 空 bundle 有 null mcpConfig
+  - 无命令且无 URL 的服务器被跳过并发出警告
 
-#### 5b. Update writer tests
+#### 5b. 更新 writer 测试
 
-- [x] Remove AGENTS.md tests (backup test, creation test, double-nesting AGENTS.md parent test)
-- [x] Remove double-nesting guard test (guard removed)
-- [x] Remove `mcp-setup.md` write test
-- [x] Update `emptyBundle` fixture — remove `agentsMd`, `mcpSetupDoc`, add `mcpConfig: null`
-- [x] Add `mcp_config.json` tests:
-  - writes mcp_config.json to outputRoot
-  - merges with existing mcp_config.json (preserves user servers)
-  - backs up existing mcp_config.json before overwrite
-  - handles corrupted existing mcp_config.json (warn and replace)
-  - handles existing mcp_config.json with array (not object) at root
-  - handles existing mcp_config.json with `mcpServers: null`
-  - preserves non-mcpServers keys in existing file
-  - server name collision: plugin entry wins
-  - file permissions are 0o600 (not world-readable)
-- [x] Update full bundle test — writer writes directly into outputRoot (no `.windsurf/` nesting)
+- [x] 移除 AGENTS.md 测试（备份测试、创建测试、双重嵌套 AGENTS.md 父目录测试）
+- [x] 移除双重嵌套防护测试（防护已移除）
+- [x] 移除 `mcp-setup.md` 写入测试
+- [x] 更新 `emptyBundle` fixture —— 移除 `agentsMd`、`mcpSetupDoc`，添加 `mcpConfig: null`
+- [x] 添加 `mcp_config.json` 测试：
+  - 将 mcp_config.json 写入 outputRoot
+  - 与现有 mcp_config.json 合并（保留用户服务器）
+  - 覆盖前备份现有 mcp_config.json
+  - 处理损坏的现有 mcp_config.json（警告并替换）
+  - 处理根为数组（不是对象）的现有 mcp_config.json
+  - 处理 `mcpServers: null` 的现有 mcp_config.json
+  - 保留现有文件中的非 mcpServers 键
+  - 服务器名称冲突：插件条目获胜
+  - 文件权限为 0o600（非全局可读）
+- [x] 更新完整 bundle 测试 —— writer 直接写入 outputRoot（无 `.windsurf/` 嵌套）
 
-#### 5c. Add scope resolution tests
+#### 5c. 添加作用域解析测试
 
-Test the shared `resolveTargetOutputRoot` function:
+测试共享的 `resolveTargetOutputRoot` 函数：
 
-- [x] Default scope for windsurf is "global" → resolves to `~/.codeium/windsurf/`
-- [x] Explicit `--scope workspace` → resolves to `cwd/.windsurf/`
-- [x] `--output` overrides scope resolution (both global and workspace)
-- [x] Invalid scope value for windsurf → error
-- [x] `--scope` on non-scope target (e.g., opencode) → error
-- [x] `--also windsurf` uses windsurf's default scope ("global")
-- [x] `isTargetScope` type guard correctly identifies valid/invalid values
+- [x] Windsurf 默认作用域为 "global" -> 解析为 `~/.codeium/windsurf/`
+- [x] 显式 `--scope workspace` -> 解析为 `cwd/.windsurf/`
+- [x] `--output` 覆盖作用域解析（全局和工作区都适用）
+- [x] Windsurf 无效作用域值 -> 报错
+- [x] 非作用域目标（如 opencode）使用 `--scope` -> 报错
+- [x] `--also windsurf` 使用 windsurf 的默认作用域 ("global")
+- [x] `isTargetScope` 类型守卫正确识别有效/无效值
 
-### Phase 6: Documentation
+### 第六阶段：文档
 
-**Files:** `README.md`, `CHANGELOG.md`
+**文件：** `README.md`、`CHANGELOG.md`
 
-- [x] Update README.md Windsurf section to mention `--scope` flag and global default
-- [x] Add CHANGELOG entry for v0.11.0 with breaking changes documented
-- [x] Document migration path: `--scope workspace` for old behavior
-- [x] Note that Windsurf `mcp_config.json` is global-only (workspace MCP config may not be discovered)
+- [x] 更新 README.md Windsurf 部分以提及 `--scope` 标志和全局默认值
+- [x] 为 v0.11.0 添加 CHANGELOG 条目，记录破坏性变更
+- [x] 记录迁移路径：`--scope workspace` 恢复旧行为
+- [x] 说明 Windsurf `mcp_config.json` 仅全局可用（工作区 MCP 配置可能不会被发现）
 
-## Acceptance Criteria
+## 验收标准
 
-- [x] `install compound-engineering --to windsurf` writes to `~/.codeium/windsurf/` by default
-- [x] `install compound-engineering --to windsurf --scope workspace` writes to `cwd/.windsurf/`
-- [x] `--output /custom/path` overrides scope for both commands
-- [x] `--scope` on non-supporting target produces clear error
-- [x] `mcp_config.json` merges with existing file (backup created, user entries preserved)
-- [x] `mcp_config.json` written with `0o600` permissions (not world-readable)
-- [x] No AGENTS.md generated for either scope
-- [x] Env var secrets included in `mcp_config.json` with `console.warn` listing affected servers
-- [x] Both stdio and HTTP/SSE MCP servers included in `mcp_config.json`
-- [x] All existing tests updated, all new tests pass
-- [x] No regressions in other targets
-- [x] `resolveTargetOutputRoot` extracted to shared utility (no duplication)
+- [x] `install compound-engineering --to windsurf` 默认写入 `~/.codeium/windsurf/`
+- [x] `install compound-engineering --to windsurf --scope workspace` 写入 `cwd/.windsurf/`
+- [x] `--output /custom/path` 覆盖两个命令的作用域
+- [x] 不支持的目标使用 `--scope` 会产生清晰的错误
+- [x] `mcp_config.json` 与现有文件合并（创建备份，保留用户条目）
+- [x] `mcp_config.json` 以 `0o600` 权限写入（非全局可读）
+- [x] 任何作用域都不生成 AGENTS.md
+- [x] 环境变量机密包含在 `mcp_config.json` 中，console.warn 列出受影响的服务器
+- [x] stdio 和 HTTP/SSE MCP 服务器都包含在 `mcp_config.json` 中
+- [x] 所有现有测试已更新，所有新测试通过
+- [x] 其他目标无回归
+- [x] `resolveTargetOutputRoot` 提取为共享工具函数（无重复）
 
-## Dependencies & Risks
+## 依赖与风险
 
-**Risk: Global workflow path is undocumented.** Windsurf may not discover workflows from `~/.codeium/windsurf/workflows/`. Mitigation: documented as a known assumption in the brainstorm. Users can `--scope workspace` if global workflows aren't discovered.
+**风险：全局 workflow 路径未记录。** Windsurf 可能不会从 `~/.codeium/windsurf/workflows/` 发现 workflow。缓解：在头脑风暴中记录为已知假设。如果全局 workflow 未被发现，用户可以使用 `--scope workspace`。
 
-**Risk: Breaking changes for existing v0.10.0 users.** Mitigation: document migration path clearly. `--scope workspace` restores previous behavior. Target is experimental with a small user base.
+**风险：对现有 v0.10.0 用户的破坏性变更。** 缓解：清晰记录迁移路径。`--scope workspace` 恢复之前的行为。目标是实验性的，用户群很小。
 
-**Risk: Workspace `mcp_config.json` not read by Windsurf.** Per Windsurf docs, `mcp_config.json` is global-only configuration. Workspace scope writes the file for forward-compatibility but emits a warning. The primary use case is global scope anyway.
+**风险：Windsurf 不读取工作区 `mcp_config.json`。** 根据 Windsurf 文档，`mcp_config.json` 是仅全局配置。工作区作用域写入文件以保持向前兼容但会发出警告。主要用例是全局作用域。
 
-**Risk: Secrets in `mcp_config.json` committed to git.** Mitigation: `0o600` file permissions, console.warn about sensitive env vars, warning about `.gitignore` for workspace scope.
+**风险：`mcp_config.json` 中的机密提交到 git。** 缓解：`0o600` 文件权限、关于敏感环境变量的 console.warn、工作区作用域的 `.gitignore` 警告。
 
-## References & Research
+## 参考与研究
 
-- Spec: `docs/specs/windsurf.md` (authoritative reference for component mapping)
-- Kiro MCP merge pattern: [src/targets/kiro.ts:68-92](../../src/targets/kiro.ts)
-- Sync secrets warning: [src/commands/sync.ts:20-28](../../src/commands/sync.ts)
-- Windsurf MCP docs: https://docs.windsurf.com/windsurf/cascade/mcp
-- Windsurf Skills global path: https://docs.windsurf.com/windsurf/cascade/skills
-- Windsurf MCP tutorial: https://windsurf.com/university/tutorials/configuring-first-mcp-server
-- Adding converter targets (learning): [docs/solutions/adding-converter-target-providers.md](../solutions/adding-converter-target-providers.md)
-- Plugin versioning (learning): [docs/solutions/plugin-versioning-requirements.md](../solutions/plugin-versioning-requirements.md)
+- 规范：`docs/specs/windsurf.md`（组件映射的权威参考）
+- Kiro MCP 合并模式：[src/targets/kiro.ts:68-92](../../src/targets/kiro.ts)
+- 同步机密警告：[src/commands/sync.ts:20-28](../../src/commands/sync.ts)
+- Windsurf MCP 文档：https://docs.windsurf.com/windsurf/cascade/mcp
+- Windsurf skill 全局路径：https://docs.windsurf.com/windsurf/cascade/skills
+- Windsurf MCP 教程：https://windsurf.com/university/tutorials/configuring-first-mcp-server
+- 添加转换器目标（学习）：[docs/solutions/adding-converter-target-providers.md](../solutions/adding-converter-target-providers.md)
+- 插件版本控制（学习）：[docs/solutions/plugin-versioning-requirements.md](../solutions/plugin-versioning-requirements.md)

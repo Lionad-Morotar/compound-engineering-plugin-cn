@@ -1,6 +1,6 @@
 export const SENSITIVE_PATTERN = /key|token|secret|password|credential|api_key/i
 
-/** Check if any MCP servers have env vars that might contain secrets */
+/** 检查是否有 MCP 服务器包含可能含有密钥的环境变量 */
 export function hasPotentialSecrets(
   servers: Record<string, { env?: Record<string, string> }>,
 ): boolean {
@@ -14,7 +14,7 @@ export function hasPotentialSecrets(
   return false
 }
 
-/** Return names of MCP servers whose env vars may contain secrets */
+/** 返回环境变量可能含有密钥的 MCP 服务器名称 */
 export function findServersWithPotentialSecrets(
   servers: Record<string, { env?: Record<string, string> }>,
 ): string[] {

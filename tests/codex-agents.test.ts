@@ -13,7 +13,7 @@ async function readFile(filePath: string): Promise<string> {
 }
 
 describe("ensureCodexAgentsFile", () => {
-  test("creates AGENTS.md with managed block when missing", async () => {
+  test("当 AGENTS.md 缺失时，创建包含托管块的文件", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "codex-agents-"))
     await ensureCodexAgentsFile(tempRoot)
 
@@ -24,7 +24,7 @@ describe("ensureCodexAgentsFile", () => {
     expect(content).toContain(CODEX_AGENTS_BLOCK_END)
   })
 
-  test("appends block without touching existing content", async () => {
+  test("追加托管块而不影响现有内容", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "codex-agents-existing-"))
     const agentsPath = path.join(tempRoot, "AGENTS.md")
     await fs.writeFile(agentsPath, "# My Rules\n\nKeep this.")
@@ -38,7 +38,7 @@ describe("ensureCodexAgentsFile", () => {
     expect(content).toContain(CODEX_AGENTS_BLOCK_END)
   })
 
-  test("replaces only the managed block when present", async () => {
+  test("仅替换已存在的托管块", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "codex-agents-update-"))
     const agentsPath = path.join(tempRoot, "AGENTS.md")
     const seed = [

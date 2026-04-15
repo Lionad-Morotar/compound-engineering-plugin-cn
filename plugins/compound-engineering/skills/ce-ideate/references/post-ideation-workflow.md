@@ -1,166 +1,166 @@
-# Post-Ideation Workflow
+# 构思后工作流
 
-Read this file after Phase 2 ideation agents return and the orchestrator has merged and deduped their outputs into a master candidate list. Do not load before Phase 2 completes.
+在 Phase 2 构思智能体返回并且编排器已将它们的输出合并并去重为主候选列表后，阅读此文件。在 Phase 2 完成之前不要加载。
 
-## Phase 3: Adversarial Filtering
+## Phase 3：对抗性过滤
 
-Review every candidate idea critically. The orchestrator performs this filtering directly -- do not dispatch sub-agents for critique.
+批判性地审查每个候选想法。编排器直接执行此过滤——不要分派子智能体进行批评。
 
-Do not generate replacement ideas in this phase unless explicitly refining.
+除非明确在细化，否则不要在此阶段生成替代想法。
 
-For each rejected idea, write a one-line reason.
+对于每个被拒绝的想法，写一行理由。
 
-Rejection criteria:
-- too vague
-- not actionable
-- duplicates a stronger idea
-- not grounded in the current codebase
-- too expensive relative to likely value
-- already covered by existing workflows or docs
-- interesting but better handled as a brainstorm variant, not a product improvement
+拒绝标准：
+- 过于模糊
+- 不可执行
+- 与更强的想法重复
+- 未立足于当前代码库
+- 相对于预期价值成本过高
+- 已被现有工作流或文档覆盖
+- 有趣但更适合作为头脑风暴变体，而非产品改进
 
-Score survivors using a consistent rubric weighing: groundedness in the current repo, expected value, novelty, pragmatism, leverage on future work, implementation burden, and overlap with stronger ideas.
+使用一致的评分标准对幸存者进行评分，权衡：在当前仓库中的立足程度、预期价值、新颖性、实用性、对未来工作的杠杆效应、实现负担，以及与更强想法的重叠。
 
-Target output:
-- keep 5-7 survivors by default
-- if too many survive, run a second stricter pass
-- if fewer than 5 survive, report that honestly rather than lowering the bar
+目标输出：
+- 默认保留 5-7 个幸存者
+- 如果幸存者过多，进行第二轮更严格的筛选
+- 如果幸存者少于 5 个，如实报告，而不是降低门槛
 
-## Phase 4: Present the Survivors
+## Phase 4：展示幸存者
 
-Present the surviving ideas to the user before writing the durable artifact. This is a review checkpoint, not the final archived result.
+在撰写持久性产物之前向用户展示幸存的想法。这是一个审查检查点，不是最终的归档结果。
 
-Present only the surviving ideas in structured form:
+仅以结构化形式展示幸存的想法：
 
-- title
-- description
-- rationale
-- downsides
-- confidence score
-- estimated complexity
+- 标题
+- 描述
+- 理由
+- 缺点
+- 置信度分数
+- 预估复杂度
 
-Then include a brief rejection summary so the user can see what was considered and cut.
+然后包含一个简短的拒绝摘要，以便用户可以看到哪些被考虑过并被裁掉了。
 
-Keep the presentation concise. The durable artifact holds the full record.
+保持展示简洁。持久性产物保存完整记录。
 
-Allow brief follow-up questions and lightweight clarification before writing the artifact.
+允许在撰写产物之前进行简短的后续问题和轻量级澄清。
 
-Do not write the ideation doc yet unless:
-- the user indicates the candidate set is good enough to preserve
-- the user asks to refine and continue in a way that should be recorded
-- the workflow is about to hand off to `ce:brainstorm`, Proof sharing, or session end
+除非满足以下条件，否则不要撰写构思文档：
+- 用户表示候选集足够好，可以保存
+- 用户要求以应该被记录的方式进行细化和继续
+- 工作流即将移交给 `ce:brainstorm`、Proof 分享或会话结束
 
-## Phase 5: Write the Ideation Artifact
+## Phase 5：撰写构思产物
 
-Write the ideation artifact after the candidate set has been reviewed enough to preserve.
+在候选集经过足够审查可以保存后，撰写构思产物。
 
-Always write or update the artifact before:
-- handing off to `ce:brainstorm`
-- sharing to Proof
-- ending the session
+在以下情况之前，始终撰写或更新产物：
+- 移交给 `ce:brainstorm`
+- 分享到 Proof
+- 结束会话
 
-To write the artifact:
+撰写产物的方法：
 
-1. Ensure `docs/ideation/` exists
-2. Choose the file path:
+1. 确保 `docs/ideation/` 存在
+2. 选择文件路径：
    - `docs/ideation/YYYY-MM-DD-<topic>-ideation.md`
-   - `docs/ideation/YYYY-MM-DD-open-ideation.md` when no focus exists
-3. Write or update the ideation document
+   - 当没有焦点时使用 `docs/ideation/YYYY-MM-DD-open-ideation.md`
+3. 撰写或更新构思文档
 
-Use this structure and omit clearly irrelevant fields only when necessary:
+使用此结构，仅在必要时省略明显不相关的字段：
 
 ```markdown
 ---
 date: YYYY-MM-DD
 topic: <kebab-case-topic>
-focus: <optional focus hint>
+focus: <可选的焦点提示>
 ---
 
-# Ideation: <Title>
+# 构思：<标题>
 
-## Codebase Context
-[Grounding summary from Phase 1]
+## 代码库上下文
+[来自 Phase 1 的立足摘要]
 
-## Ranked Ideas
+## 排序后的想法
 
-### 1. <Idea Title>
-**Description:** [Concrete explanation]
-**Rationale:** [Why this improves the project]
-**Downsides:** [Tradeoffs or costs]
-**Confidence:** [0-100%]
-**Complexity:** [Low / Medium / High]
-**Status:** [Unexplored / Explored]
+### 1. <想法标题>
+**描述：** [具体的解释]
+**理由：** [为什么这能改进项目]
+**缺点：** [权衡或成本]
+**置信度：** [0-100%]
+**复杂度：** [低 / 中 / 高]
+**状态：** [未探索 / 已探索]
 
-## Rejection Summary
+## 拒绝摘要
 
-| # | Idea | Reason Rejected |
-|---|------|-----------------|
-| 1 | <Idea> | <Reason rejected> |
+| # | 想法 | 拒绝原因 |
+|---|------|----------|
+| 1 | <想法> | <拒绝原因> |
 
-## Session Log
-- YYYY-MM-DD: Initial ideation — <candidate count> generated, <survivor count> survived
+## 会话日志
+- YYYY-MM-DD：初始构思 — 生成 <候选数量> 个，<幸存者数量> 个存活
 ```
 
-If resuming:
-- update the existing file in place
-- append to the session log
-- preserve explored markers
+如果恢复：
+- 就地更新现有文件
+- 追加到会话日志
+- 保留已探索的标记
 
-## Phase 6: Refine or Hand Off
+## Phase 6：细化或移交
 
-After presenting the results, ask what should happen next.
+展示结果后，询问接下来应该做什么。
 
-Offer these options:
-1. brainstorm a selected idea
-2. refine the ideation
-3. share to Proof
-4. end the session
+提供这些选项：
+1. 对选定的想法进行头脑风暴
+2. 细化构思
+3. 分享到 Proof
+4. 结束会话
 
-### 6.1 Brainstorm a Selected Idea
+### 6.1 对选定的想法进行头脑风暴
 
-If the user selects an idea:
-- write or update the ideation doc first
-- mark that idea as `Explored`
-- note the brainstorm date in the session log
-- invoke `ce:brainstorm` with the selected idea as the seed
+如果用户选择了一个想法：
+- 首先撰写或更新构思文档
+- 将该想法标记为 `已探索`
+- 在会话日志中记录头脑风暴日期
+- 以选定的想法为种子调用 `ce:brainstorm`
 
-Do **not** skip brainstorming and go straight to planning from ideation output.
+**不要**跳过头脑风暴直接从构思输出进入规划。
 
-### 6.2 Refine the Ideation
+### 6.2 细化构思
 
-Route refinement by intent:
+按意图路由细化：
 
-- `add more ideas` or `explore new angles` -> return to Phase 2
-- `re-evaluate` or `raise the bar` -> return to Phase 3
-- `dig deeper on idea #N` -> expand only that idea's analysis
+- `添加更多想法` 或 `探索新角度` -> 返回 Phase 2
+- `重新评估` 或 `提高标准` -> 返回 Phase 3
+- `深入分析想法 #N` -> 仅扩展该想法的分析
 
-After each refinement:
-- update the ideation document before any handoff, sharing, or session end
-- append a session log entry
+每次细化后：
+- 在任何移交、分享或会话结束之前更新构思文档
+- 追加一条会话日志条目
 
-### 6.3 Share to Proof
+### 6.3 分享到 Proof
 
-If requested, share the ideation document using the standard Proof markdown upload pattern already used elsewhere in the plugin.
+如果被请求，使用插件中已在其他地方使用的标准 Proof markdown 上传模式分享构思文档。
 
-Return to the next-step options after sharing.
+分享后返回下一步选项。
 
-### 6.4 End the Session
+### 6.4 结束会话
 
-When ending:
-- offer to commit only the ideation doc
-- do not create a branch
-- do not push
-- if the user declines, leave the file uncommitted
+结束时：
+- 提供仅提交构思文档的选项
+- 不要创建分支
+- 不要推送
+- 如果用户拒绝，则保持文件未提交状态
 
-## Quality Bar
+## 质量标准
 
-Before finishing, check:
+在完成之前，检查：
 
-- the idea set is grounded in the actual repo
-- the candidate list was generated before filtering
-- the original many-ideas -> critique -> survivors mechanism was preserved
-- if sub-agents were used, they improved diversity without replacing the core workflow
-- every rejected idea has a reason
-- survivors are materially better than a naive "give me ideas" list
-- the artifact was written before any handoff, sharing, or session end
-- acting on an idea routes to `ce:brainstorm`, not directly to implementation
+- 想法集立足于实际仓库
+- 候选列表在过滤之前已生成
+- 原始的 大量想法 -> 批评 -> 幸存者 机制被保留
+- 如果使用了子智能体，它们在未取代核心工作流的前提下提高了多样性
+- 每个被拒绝的想法都有理由
+- 幸存者明显优于简单的"给我一些想法"列表
+- 产物在任何移交、分享或会话结束之前已撰写
+- 执行某个想法时应路由到 `ce:brainstorm`，而不是直接实现

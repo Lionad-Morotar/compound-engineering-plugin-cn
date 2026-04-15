@@ -1,25 +1,25 @@
-# Module Organization Patterns
+# 模块组织模式
 
-## Simple Gem Layout
+## 简单的 Gem 布局
 
 ```
 lib/
-├── gemname.rb          # Entry point, config, errors
+├── gemname.rb          # 入口点、配置、错误
 └── gemname/
-    ├── helper.rb       # Core functionality
-    ├── engine.rb       # Rails engine (if needed)
-    └── version.rb      # VERSION constant only
+    ├── helper.rb       # 核心功能
+    ├── engine.rb       # Rails engine（如需要）
+    └── version.rb      # 仅包含 VERSION 常量
 ```
 
-## Complex Gem Layout (PgHero pattern)
+## 复杂的 Gem 布局（PgHero 模式）
 
 ```
 lib/
 ├── pghero.rb
 └── pghero/
-    ├── database.rb     # Main class
+    ├── database.rb     # 主类
     ├── engine.rb       # Rails engine
-    └── methods/        # Functional decomposition
+    └── methods/        # 按功能分解
         ├── basic.rb
         ├── connections.rb
         ├── indexes.rb
@@ -27,9 +27,9 @@ lib/
         └── replication.rb
 ```
 
-## Method Decomposition Pattern
+## 方法分解模式
 
-Break large classes into includable modules by feature:
+将大型类拆分为可按功能包含的模块：
 
 ```ruby
 # lib/pghero/database.rb
@@ -47,20 +47,20 @@ module PgHero
   module Methods
     module Indexes
       def index_hit_rate
-        # implementation
+        # 实现
       end
 
       def unused_indexes
-        # implementation
+        # 实现
       end
     end
   end
 end
 ```
 
-## Version File Pattern
+## 版本文件模式
 
-Keep version.rb minimal:
+保持 version.rb 最小化：
 
 ```ruby
 # lib/gemname/version.rb
@@ -69,45 +69,45 @@ module GemName
 end
 ```
 
-## Require Order in Entry Point
+## 入口点中的 require 顺序
 
 ```ruby
 # lib/searchkick.rb
 
-# 1. Standard library
+# 1. 标准库
 require "forwardable"
 require "json"
 
-# 2. External dependencies (minimal)
+# 2. 外部依赖（最少化）
 require "active_support"
 
-# 3. Internal files via require_relative
+# 3. 内部文件通过 require_relative
 require_relative "searchkick/index"
 require_relative "searchkick/model"
 require_relative "searchkick/query"
 require_relative "searchkick/version"
 
-# 4. Conditional Rails loading (LAST)
+# 4. 条件性 Rails 加载（最后）
 require_relative "searchkick/railtie" if defined?(Rails)
 ```
 
 ## Autoload vs Require
 
-Kane uses explicit `require_relative`, not autoload:
+Kane 使用显式的 `require_relative`，而不是 autoload：
 
 ```ruby
-# CORRECT
+# 正确
 require_relative "gemname/model"
 require_relative "gemname/query"
 
-# AVOID
+# 避免
 autoload :Model, "gemname/model"
 autoload :Query, "gemname/query"
 ```
 
-## Comments Style
+## 注释风格
 
-Minimal section headers only:
+仅使用最简化的分段标题：
 
 ```ruby
 # dependencies

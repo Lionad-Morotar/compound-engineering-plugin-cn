@@ -1,112 +1,112 @@
-# Shipping Workflow
+# 交付工作流
 
-This file contains the shipping workflow (Phase 3-4). Load it only when all Phase 2 tasks are complete and execution transitions to quality check.
+本文件包含交付工作流（第 3-4 阶段）。仅当所有第 2 阶段任务已完成且执行过渡到质量检查时才加载它。
 
-## Phase 3: Quality Check
+## 第 3 阶段：质量检查
 
-1. **Run Core Quality Checks**
+1. **运行核心质量检查**
 
-   Always run before submitting:
+   在提交之前始终运行：
 
    ```bash
-   # Run full test suite (use project's test command)
-   # Examples: bin/rails test, npm test, pytest, go test, etc.
+   # 运行完整测试套件（使用项目的测试命令）
+   # 示例：bin/rails test, npm test, pytest, go test 等
 
-   # Run linting (per AGENTS.md)
-   # Use linting-agent before pushing to origin
+   # 运行 lint（根据 AGENTS.md）
+   # 在推送到 origin 之前使用 linting-agent
    ```
 
-2. **Code Review** (REQUIRED)
+2. **代码审查**（必需）
 
-   Every change gets reviewed before shipping. The depth scales with the change's risk profile, but review itself is never skipped.
+   每个变更在交付前都必须经过审查。审查深度随变更的风险特征而变化，但审查本身绝不能跳过。
 
-   **Tier 2: Full review (default)** -- REQUIRED unless Tier 1 criteria are explicitly met. Invoke the `ce:review` skill with `mode:autofix` to run specialized reviewer agents, auto-apply safe fixes, and surface residual work as todos. When the plan file path is known, pass it as `plan:<path>`. This is the mandatory default -- proceed to Tier 1 only after confirming every criterion below.
+   **第 2 层：完整审查（默认）** -- 除非明确满足第 1 层标准，否则为必需。调用 `ce:review` skill 并传入 `mode:autofix`，以运行专门的审查者智能体、自动应用安全修复，并将剩余工作以 todo 形式呈现。当计划文件路径已知时，将其作为 `plan:<path>` 传入。这是强制的默认选项 -- 只有在确认以下每个标准后，才能进入第 1 层。
 
-   **Tier 1: Inline self-review** -- A lighter alternative permitted only when **all four** criteria are true. Before choosing Tier 1, explicitly state which criteria apply and why. If any criterion is uncertain, use Tier 2.
-   - Purely additive (new files only, no existing behavior modified)
-   - Single concern (one skill, one component -- not cross-cutting)
-   - Pattern-following (implementation mirrors an existing example with no novel logic)
-   - Plan-faithful (no scope growth, no deferred questions resolved with surprising answers)
+   **第 1 层：行内自审** -- 仅当以下**全部四个**标准都为真时才允许的更轻量替代方案。在选择第 1 层之前，明确说明哪些标准适用以及原因。如果任何标准不确定，请使用第 2 层。
+   - 纯增量（仅新文件，不修改现有行为）
+   - 单一关注点（一个 skill、一个组件 -- 非跨领域）
+   - 遵循模式（实现与现有示例完全一致，没有新逻辑）
+   - 忠于计划（没有范围扩大，没有以令人惊讶的答案解决的延期问题）
 
-3. **Final Validation**
-   - All tasks marked completed
-   - Testing addressed -- tests pass and new/changed behavior has corresponding test coverage (or an explicit justification for why tests are not needed)
-   - Linting passes
-   - Code follows existing patterns
-   - Figma designs match (if applicable)
-   - No console errors or warnings
-   - If the plan has a `Requirements Trace`, verify each requirement is satisfied by the completed work
-   - If any `Deferred to Implementation` questions were noted, confirm they were resolved during execution
+3. **最终验证**
+   - 所有任务已标记为完成
+   - 测试已处理 -- 测试通过，且新增/变更行为有相应的测试覆盖（或明确说明为何不需要测试）
+   - Lint 通过
+   - 代码遵循现有模式
+   - Figma 设计匹配（如适用）
+   - 没有控制台错误或警告
+   - 如果计划包含 `Requirements Trace`，请验证每个需求都已被完成的工作满足
+   - 如果记录了任何 `Deferred to Implementation` 问题，请确认它们已在执行期间解决
 
-4. **Prepare Operational Validation Plan** (REQUIRED)
-   - Add a `## Post-Deploy Monitoring & Validation` section to the PR description for every change.
-   - Include concrete:
-     - Log queries/search terms
-     - Metrics or dashboards to watch
-     - Expected healthy signals
-     - Failure signals and rollback/mitigation trigger
-     - Validation window and owner
-   - If there is truly no production/runtime impact, still include the section with: `No additional operational monitoring required` and a one-line reason.
+4. **准备运营验证计划**（必需）
+   - 为每个变更的 PR 描述添加 `## Post-Deploy Monitoring & Validation` 部分。
+   - 包含具体的内容：
+     - 日志查询/搜索词
+     - 需要关注的指标或仪表盘
+     - 预期健康信号
+     - 失败信号和回滚/缓解触发条件
+     - 验证窗口和负责人
+   - 如果确实没有生产/运行时影响，仍需包含该部分并注明：`No additional operational monitoring required` 以及一行原因。
 
-## Phase 4: Ship It
+## 第 4 阶段：交付
 
-1. **Prepare Evidence Context**
+1. **准备证据上下文**
 
-   Do not invoke `ce-demo-reel` directly in this step. Evidence capture belongs to the PR creation or PR description update flow, where the final PR diff and description context are available.
+   不要在此步骤中直接调用 `ce-demo-reel`。证据捕获属于 PR 创建或 PR 描述更新流程，其中最终 PR diff 和描述上下文可用。
 
-   Note whether the completed work has observable behavior (UI rendering, CLI output, API/library behavior with a runnable example, generated artifacts, or workflow output). The `git-commit-push-pr` skill will ask whether to capture evidence only when evidence is possible.
+   注意完成的工作是否具有可观察行为（UI 渲染、CLI 输出、带有可运行示例的 API/库行为、生成的产物或工作流输出）。仅当证据可能存在时，`git-commit-push-pr` skill 才会询问是否捕获证据。
 
-2. **Update Plan Status**
+2. **更新计划状态**
 
-   If the input document has YAML frontmatter with a `status` field, update it to `completed`:
+   如果输入文档的 YAML frontmatter 包含 `status` 字段，请将其更新为 `completed`：
    ```
    status: active  ->  status: completed
    ```
 
-3. **Commit and Create Pull Request**
+3. **提交并创建 Pull Request**
 
-   Load the `git-commit-push-pr` skill to handle committing, pushing, and PR creation. The skill handles convention detection, branch safety, logical commit splitting, adaptive PR descriptions, and attribution badges.
+   加载 `git-commit-push-pr` skill 来处理提交、推送和 PR 创建。该 skill 负责约定检测、分支安全、逻辑提交拆分、自适应 PR 描述和署名徽章。
 
-   When providing context for the PR description, include:
-   - The plan's summary and key decisions
-   - Testing notes (tests added/modified, manual testing performed)
-   - Evidence context from step 1, so `git-commit-push-pr` can decide whether to ask about capturing evidence
-   - Figma design link (if applicable)
-   - The Post-Deploy Monitoring & Validation section (see Phase 3 Step 4)
+   在提供 PR 描述上下文时，请包含：
+   - 计划的摘要和关键决策
+   - 测试说明（添加/修改的测试、执行的手动测试）
+   - 来自步骤 1 的证据上下文，以便 `git-commit-push-pr` 可以决定是否询问捕获证据
+   - Figma 设计链接（如适用）
+   - Post-Deploy Monitoring & Validation 部分（参见第 3 阶段第 4 步）
 
-   If the user prefers to commit without creating a PR, load the `git-commit` skill instead.
+   如果用户更倾向于提交但不创建 PR，请改为加载 `git-commit` skill。
 
-4. **Notify User**
-   - Summarize what was completed
-   - Link to PR (if one was created)
-   - Note any follow-up work needed
-   - Suggest next steps if applicable
+4. **通知用户**
+   - 总结已完成的内容
+   - 链接到 PR（如果已创建）
+   - 注明任何需要的后续工作
+   - 如适用，建议下一步
 
-## Quality Checklist
+## 质量检查清单
 
-Before creating PR, verify:
+在创建 PR 之前，请验证：
 
-- [ ] All clarifying questions asked and answered
-- [ ] All tasks marked completed
-- [ ] Testing addressed -- tests pass AND new/changed behavior has corresponding test coverage (or an explicit justification for why tests are not needed)
-- [ ] Linting passes (use linting-agent)
-- [ ] Code follows existing patterns
-- [ ] Figma designs match implementation (if applicable)
-- [ ] Evidence decision handled by `git-commit-push-pr` when the change has observable behavior
-- [ ] Commit messages follow conventional format
-- [ ] PR description includes Post-Deploy Monitoring & Validation section (or explicit no-impact rationale)
-- [ ] Code review completed (inline self-review or full `ce:review`)
-- [ ] PR description includes summary, testing notes, and evidence when captured
-- [ ] PR description includes Compound Engineered badge with accurate model and harness
+- [ ] 所有澄清问题已提出并得到回答
+- [ ] 所有任务已标记为完成
+- [ ] 测试已处理 -- 测试通过，且新增/变更行为有相应的测试覆盖（或明确说明为何不需要测试）
+- [ ] Lint 通过（使用 linting-agent）
+- [ ] 代码遵循现有模式
+- [ ] Figma 设计与实现匹配（如适用）
+- [ ] 当变更具有可观察行为时，证据决策由 `git-commit-push-pr` 处理
+- [ ] 提交信息遵循常规格式
+- [ ] PR 描述包含 Post-Deploy Monitoring & Validation 部分（或明确的无影响理由）
+- [ ] 代码审查已完成（行内自审或完整的 `ce:review`）
+- [ ] PR 描述包含摘要、测试说明和捕获的证据
+- [ ] PR 描述包含 Compound Engineered 徽章，且模型和 harness 信息准确
 
-## Code Review Tiers
+## 代码审查层级
 
-Every change gets reviewed. The tier determines depth, not whether review happens.
+每个变更都必须经过审查。层级决定深度，而不是是否进行审查。
 
-**Tier 2 (full review)** -- REQUIRED default. Invoke `ce:review mode:autofix` with `plan:<path>` when available. Safe fixes are applied automatically; residual work surfaces as todos. Always use this tier unless all four Tier 1 criteria are explicitly confirmed.
+**第 2 层（完整审查）** -- 必需的默认值。在可用时调用 `ce:review mode:autofix` 并传入 `plan:<path>`。安全修复自动应用；剩余工作以 todo 形式呈现。只有在明确确认全部四个第 1 层标准后才使用第 1 层。
 
-**Tier 1 (inline self-review)** -- permitted only when all four are true (state each explicitly before choosing):
-- Purely additive (new files only, no existing behavior modified)
-- Single concern (one skill, one component -- not cross-cutting)
-- Pattern-following (mirrors an existing example, no novel logic)
-- Plan-faithful (no scope growth, no surprising deferred-question resolutions)
+**第 1 层（行内自审）** -- 仅当以下四项全部为真时才允许（在选择前明确说明每一项）：
+- 纯增量（仅新文件，不修改现有行为）
+- 单一关注点（一个 skill、一个组件 -- 非跨领域）
+- 遵循模式（与现有示例一致，没有新逻辑）
+- 忠于计划（没有范围扩大，没有令人惊讶的延期问题解决方案）

@@ -1,157 +1,157 @@
 ---
 name: onboarding
-description: "Generate or regenerate ONBOARDING.md to help new contributors understand a codebase. Use when the user asks to 'create onboarding docs', 'generate ONBOARDING.md', 'document this project for new developers', 'write onboarding documentation', 'vonboard', 'vonboarding', 'prepare this repo for a new contributor', 'refresh the onboarding doc', or 'update ONBOARDING.md'. Also use when someone needs to onboard a new team member and wants a written artifact, or when a codebase lacks onboarding documentation and the user wants to generate one."
+description: "生成或重新生成 ONBOARDING.md，以帮助新贡献者理解代码库。当用户要求'创建 onboarding 文档'、'生成 ONBOARDING.md'、'为新人开发者记录这个项目'、'编写 onboarding 文档'、'vonboard'、'vonboarding'、'为新的贡献者准备这个仓库'、'刷新 onboarding 文档'或'更新 ONBOARDING.md'时使用。也适用于有人需要让新团队成员入职并想要一份书面产物，或者当代码库缺少 onboarding 文档且用户希望生成一份时使用。"
 ---
 
-# Generate Onboarding Document
+# 生成 Onboarding 文档
 
-Crawl a repository and generate `ONBOARDING.md` at the repo root -- a document that helps new contributors understand the codebase without requiring the creator to explain it.
+爬取仓库并在仓库根目录生成 `ONBOARDING.md` —— 一份帮助新贡献者理解代码库的文档，无需创建者亲自解释。
 
-Onboarding is a general problem in software, but it is more acute in fast-moving codebases where code is written faster than documentation -- whether through AI-assisted development, rapid prototyping, or simply a team that ships faster than it documents. This skill reconstructs the mental model from the code itself.
+Onboarding 是软件中的一个普遍问题，但在快速迭代的代码库中尤为突出 —— 无论是通过 AI 辅助开发、快速原型设计，还是仅仅因为团队的交付速度快于文档编写速度。本 skill 从代码本身重建心智模型。
 
-This skill always regenerates the document from scratch. It does not read or diff a previous version. If `ONBOARDING.md` already exists, it is overwritten.
+本 skill 始终从头开始重新生成文档。它不会读取或对比之前的版本。如果 `ONBOARDING.md` 已存在，它将被覆盖。
 
-## Core Principles
+## 核心原则
 
-1. **Write for humans first** -- Clear prose that a new developer can read and understand. Agent utility is a side effect of good human writing, not a separate goal.
-2. **Show, don't just tell** -- Use ASCII diagrams for architecture and flow, markdown tables for structured information, and backtick formatting for all file paths, commands, and code references.
-3. **Six sections, each earning its place** -- Every section answers a question a new contributor will ask in their first hour. No speculative sections. Section 2 may be skipped for pure infrastructure with no consuming audience, producing five sections.
-4. **State what you can observe, not what you must infer** -- Do not fabricate design rationale or assess fragility. If the code doesn't reveal why a decision was made, don't guess.
-5. **Never include secrets** -- The onboarding document is committed to the repository. Never include API keys, tokens, passwords, connection strings with credentials, or any other secret values. Reference environment variable *names* (`STRIPE_SECRET_KEY`), never their *values*. If a `.env` file contains actual secrets, extract only the variable names.
-6. **Link, don't duplicate** -- When existing documentation covers a topic well, link to it inline rather than re-explaining.
+1. **以人为本** —— 新开发者可以阅读并理解的清晰散文。智能体的效用是良好写作的副产品，而非独立目标。
+2. **展示，而非仅仅讲述** —— 使用 ASCII 图表展示架构和流程，使用 Markdown 表格展示结构化信息，并对所有文件路径、命令和代码引用使用反引号格式。
+3. **六个部分，每个都物有所值** —— 每个部分回答新贡献者在第一个小时内会问的问题。没有推测性的部分。对于没有消费受众的纯基础设施，可以跳过第 2 部分，从而产生五个部分。
+4. **陈述可观察到的，而非必须推断的** —— 不要编造设计理由或评估脆弱性。如果代码没有揭示某个决策的原因，不要猜测。
+5. **绝不包含机密** —— onboarding 文档会被提交到仓库。永远不要包含 API 密钥、令牌、密码、带有凭据的连接字符串或任何其他机密值。仅引用环境变量*名称*（`STRIPE_SECRET_KEY`），永远不要引用其*值*。如果 `.env` 文件包含实际机密，则仅提取变量名称。
+6. **链接，不要重复** —— 当现有文档很好地涵盖某个主题时，内联链接到它，而不是重新解释。
 
-## Execution Flow
+## 执行流程
 
-### Phase 1: Gather Inventory
+### 阶段 1：收集清单
 
-Run the bundled inventory script (`scripts/inventory.mjs`) to get a structural map of the repository without reading every file:
+运行捆绑的清单脚本（`scripts/inventory.mjs`）以获取仓库的结构图，而无需读取每个文件：
 
 ```bash
 node scripts/inventory.mjs --root .
 ```
 
-Parse the JSON output. This provides:
-- Project name, languages, frameworks, package manager, test framework
-- Directory structure (top-level + one level into source directories)
-- Entry points per detected ecosystem
-- Available scripts/commands
-- Existing documentation files (with first-heading titles for triage)
-- Test infrastructure
-- Infrastructure and external dependencies (env files, docker services, detected integrations)
-- Monorepo structure (if applicable)
+解析 JSON 输出。这提供了：
+- 项目名称、语言、框架、包管理器、测试框架
+- 目录结构（顶层 + 源代码目录下一层）
+- 每个检测到的生态系统的入口点
+- 可用的脚本/命令
+- 现有文档文件（带有用于分类的首标题标题）
+- 测试基础设施
+- 基础设施和外部依赖（env 文件、docker 服务、检测到的集成）
+- Monorepo 结构（如适用）
 
-If the script fails or returns an error field, report the issue to the user and stop. Do not attempt to write `ONBOARDING.md` from incomplete data.
+如果脚本失败或返回错误字段，向用户报告问题并停止。不要尝试从不完整的数据中编写 `ONBOARDING.md`。
 
-### Phase 2: Read Key Files
+### 阶段 2：读取关键文件
 
-Guided by the inventory, read files that are essential for understanding the codebase. Use the native file-read tool (not shell commands).
+在清单的指导下，阅读对于理解代码库至关重要的文件。使用原生文件读取工具（而非 shell 命令）。
 
-**What to read and why:**
+**读什么以及为什么：**
 
-Read files in parallel batches where there are no dependencies between them. For example, batch README.md, entry points, and AGENTS.md/CLAUDE.md together in a single turn since none depend on each other's content.
+在文件之间没有依赖关系的情况下，并行批量读取文件。例如，将 `README.md`、入口点和 `AGENTS.md`/`CLAUDE.md` 一起批量读取，因为它们的内容互不依赖。
 
-Only read files whose content is needed to write the six sections with concrete, specific detail. The inventory already provides structure, languages, frameworks, scripts, and entry point paths -- don't re-read files just to confirm what the inventory already says. Different repos need different amounts of reading; a small CLI tool might need 4 files, a complex monorepo might need 20. Let the sections drive what you read, not an arbitrary count.
+只读取编写六个部分所需的内容，以提供具体、详细的细节。清单已经提供了结构、语言、框架、脚本和入口点路径 —— 不要为了确认清单已说明的内容而重新读取文件。不同的仓库需要不同的阅读量；一个小型 CLI 工具可能需要 4 个文件，一个复杂的 monorepo 可能需要 20 个。让各个部分驱动你读什么，而不是任意数量。
 
-**Priority order:**
+**优先级顺序：**
 
-1. **README.md** (if exists) -- for project purpose and setup instructions
-2. **Primary entry points** -- the files listed in `entryPoints` from the inventory. These reveal what the application does when it starts.
-3. **Route/controller files** -- look for `routes/`, `app/controllers/`, `src/routes/`, `src/api/`, or similar directories from the inventory structure. Read the main route file to understand the primary flow.
-4. **Configuration files that reveal architecture and external dependencies** -- `docker-compose.yml`, `.env.example`, `.env.sample`, database config, `next.config.*`, `vite.config.*`, or similar. Only read these if they exist in the inventory. **Never read `.env` itself** -- only `.env.example` or `.env.sample` templates. Extract variable names only, never values.
-5. **AGENTS.md or CLAUDE.md** (if exists) -- for project conventions and patterns already documented.
-6. **Discovered documentation** -- the inventory's `docs` list includes each file's title (first heading). Use those titles to decide which docs are relevant to the five sections without reading them first. Only read the full content of docs whose titles indicate direct relevance. Skip dated brainstorm/plan files unless the focus hint specifically calls for them.
+1. **README.md**（如果存在）—— 用于了解项目目的和设置说明
+2. **主要入口点** —— 清单中 `entryPoints` 列出的文件。这些揭示了应用程序启动时的行为。
+3. **路由/控制器文件** —— 查找清单结构中的 `routes/`、`app/controllers/`、`src/routes/`、`src/api/` 或类似目录。阅读主路由文件以了解主要流程。
+4. **揭示架构和外部依赖的配置文件** —— `docker-compose.yml`、`.env.example`、`.env.sample`、数据库配置、`next.config.*`、`vite.config.*` 或类似文件。仅当它们存在于清单中时才阅读这些文件。**永远不要阅读 `.env` 本身** —— 只阅读 `.env.example` 或 `.env.sample` 模板。仅提取变量名称，永远不要提取值。
+5. **AGENTS.md 或 CLAUDE.md**（如果存在）—— 用于了解已记录的项目约定和模式。
+6. **发现的文档** —— 清单的 `docs` 列表包含每个文件的标题（首标题）。使用这些标题来决定哪些文档与五个部分相关，而无需先阅读它们。仅阅读标题表明直接相关的文档的完整内容。除非 focus hint 特别要求，否则跳过带有日期的头脑风暴/计划文件。
 
-Do not read files speculatively. Every file read should be justified by the inventory output and traceable to a section that needs it.
+不要投机性地阅读文件。每次文件阅读都应由清单输出证明，并可追溯到需要它的部分。
 
-### Phase 3: Write ONBOARDING.md
+### 阶段 3：编写 ONBOARDING.md
 
-Synthesize the inventory data and key file contents into the sections defined below. Write the file to the repo root.
+将清单数据和关键文件内容综合成以下定义的部分。将文件写入仓库根目录。
 
-**Title**: Use `# {Project Name} Onboarding Guide` as the document heading. Derive the project name from the inventory. Do not use the filename as a heading.
+**标题**：使用 `# {Project Name} Onboarding Guide` 作为文档标题。从清单中推导项目名称。不要使用文件名作为标题。
 
-**Writing style -- the document should read like a knowledgeable teammate explaining the project over coffee, not like generated documentation.**
+**写作风格 —— 文档应该读起来像一位知识渊博的队友在喝咖啡时解释项目，而不是像生成的文档。**
 
-Voice and tone:
-- Write in second person ("you") -- speak directly to the new contributor
-- Use active voice and present tense: "The router dispatches requests to handlers" not "Requests are dispatched by the router to handlers"
-- Be direct. Lead sentences with what matters, not with setup: "Run `bun dev` to start the server" not "In order to start the development server, you will need to run the following command"
-- Match the formality of the codebase. A scrappy prototype gets casual prose. An enterprise system gets more precise language. Read the README and existing docs for tone cues.
+语气和语调：
+- 使用第二人称（"你"）—— 直接对新贡献者说话
+- 使用主动语态和现在时："路由器将请求分派给处理程序" 而不是 "请求被路由器分派给处理程序"
+- 直接了当。以重要的事情开头，而不是铺垫："运行 `bun dev` 启动服务器" 而不是 "为了启动开发服务器，你需要运行以下命令"
+- 与代码库的正式程度相匹配。一个粗略的原型使用非正式的散文。一个企业系统使用更精确的语言。阅读 README 和现有文档以获取语气线索。
 
-Clarity:
-- Every sentence should teach the reader something or tell them what to do. Cut any sentence that doesn't.
-- Prefer concrete over abstract: "`src/services/billing.ts` charges the customer's card" not "The billing module handles payment-related business logic"
-- When introducing a term, define it immediately in context. Don't make the reader scroll to a glossary.
-- Use the simplest word that's accurate. "Use" not "utilize." "Start" not "initialize." "Send" not "transmit."
+清晰度：
+- 每句话都应该教会读者一些东西或告诉他们该做什么。删除任何做不到的句子。
+- 优先选择具体而非抽象："`src/services/billing.ts` 向客户的卡收费" 而不是 "计费模块处理与支付相关的业务逻辑"
+- 引入术语时，立即在上下文中定义它。不要让读者滚动到词汇表。
+- 使用最简单且准确的词。"使用" 而不是 "利用"。"启动" 而不是 "初始化"。"发送" 而不是 "传输"。
 
-What to avoid:
-- Filler and throat-clearing: "It's important to note that", "As mentioned above", "In this section we will"
-- Vague summarization: "This module handles various aspects of..." -- say specifically what it does
-- Hedge words when stating facts: "This essentially serves as", "This is basically" -- if you know what it does, say it plainly
-- Superlatives and marketing language: "robust", "powerful", "comprehensive", "seamless"
-- Meta-commentary about the document itself: "This document aims to..." -- just do the thing
+应避免的内容：
+- 填充和开场白："值得注意的是"、"如上所述"、"在本节中我们将"
+- 模糊的总结："这个模块处理各个方面..." —— 具体说明它做什么
+- 陈述事实时的模糊用词："这本质上充当"、"这基本上是" —— 如果你知道它做什么，就直接说
+- 最高级和营销语言："健壮"、"强大"、"全面"、"无缝"
+- 关于文档本身的元评论："本文档旨在..." —— 直接做就好
 
-**Formatting requirements -- apply consistently throughout:**
-- Use backticks for all file names (`package.json`), paths (`src/routes/`), commands (`bun test`), function/class names, environment variables, and technical terms
-- Use markdown headers (`##`) for each section
-- Use ASCII diagrams and markdown tables where specified below
-- Use bold for emphasis sparingly
-- Keep paragraphs short -- 2-4 sentences
+**格式要求 —— 始终一致地应用：**
+- 对所有文件名（`package.json`）、路径（`src/routes/`）、命令（`bun test`）、函数/类名、环境变量和技术术语使用反引号
+- 对每个部分使用 Markdown 标题（`##`）
+- 在以下指定位置使用 ASCII 图表和 Markdown 表格
+- 谨慎使用粗体进行强调
+- 保持段落简短 —— 2-4 句话
 
-**Section separators** -- Insert a horizontal rule (`---`) between each `##` section. These documents are dense and benefit from strong visual breaks when scanning.
+**部分分隔符** —— 在每个 `##` 部分之间插入水平线（`---`）。这些文档内容密集，在浏览时受益于强烈的视觉分隔。
 
-**Width constraint for code blocks -- 80 columns max.** Markdown code blocks render with `white-space: pre` and never wrap, so wide lines cause horizontal scrolling on GitHub, tablets, and narrow viewports. Tables are fine -- markdown renderers wrap them. Apply these rules to all content inside ``` fences:
+**代码块的宽度限制 —— 最大 80 列。** Markdown 代码块以 `white-space: pre` 渲染且从不换行，因此宽行会在 GitHub、平板电脑和窄视口上导致水平滚动。表格没问题 —— Markdown 渲染器会换行它们。将以下规则应用于 ``` 围栏内的所有内容：
 
-- **ASCII architecture diagrams**: Stack boxes vertically instead of laying them out horizontally. Never place more than 2 boxes on the same horizontal line, and keep each box label under 20 characters. This caps diagrams at ~60 chars wide.
-- **Flow diagrams**: Keep file path + annotation under 80 chars. If a description is too long, move it to a line below or shorten it.
-- **Directory trees**: Keep inline `# comments` under 30 characters. Prefer brief role descriptions ("Editor plugins") over exhaustive lists ("marks, heatmap, suggestions, collab cursors, etc.").
+- **ASCII 架构图**：垂直堆叠框，而不是水平排列。同一水平线上不要放置超过 2 个框，并且每个框标签保持在 20 个字符以内。这样可以将图表限制在约 60 个字符宽。
+- **流程图**：文件路径 + 注释保持在 80 个字符以内。如果描述太长，将其移到下一行或缩短。
+- **目录树**：内联 `# 注释` 保持在 30 个字符以内。优先使用简短的职责描述（"编辑器插件"）而不是详尽的列表（"标记、热图、建议、协作光标等"）。
 
-#### Section 1: What Is This?
+#### 第 1 部分：这是什么？
 
-Answer: What does this project do, who is it for, and what problem does it solve?
+回答：这个项目做什么，它是为谁做的，它解决了什么问题？
 
-Draw from `README.md`, manifest descriptions (e.g., `package.json` description field), and what the entry points reveal about the application's purpose.
+从 `README.md`、清单描述（例如 `package.json` 的 description 字段）以及入口点揭示的应用程序目的中汲取内容。
 
-If the project's purpose cannot be clearly determined from the code, state that plainly: "This project's purpose is not documented. Based on the code structure, it appears to be..."
+如果项目的目的无法从代码中明确确定，请直截了当地说明："该项目的目的没有文档记录。基于代码结构，它似乎是..."
 
-Keep to 1-3 paragraphs.
+保持在 1-3 个段落。
 
-#### Section 2: How It's Used
+#### 第 2 部分：如何使用
 
-Answer: What does it look like to be on the consuming side of this project?
+回答：站在项目的消费端是什么样的？
 
-Before a contributor can reason about architecture, they need to understand what the project *does* from the outside. This section bridges "what is this" (Section 1) and "how is it built" (Section 3). The audience for this section -- like the rest of the document -- is a new developer on the team. The goal is to show them what the product looks like from the consumer's perspective so the architecture and code flows in later sections make intuitive sense.
+在贡献者能够推理架构之前，他们需要了解这个项目从外部*做什么*。本部分连接"这是什么"（第 1 部分）和"它是如何构建的"（第 3 部分）。本部分的受众 —— 与文档的其余部分一样 —— 是团队中的新开发者。目标是向他们展示从消费者角度看产品是什么样的，以便后续部分中的架构和代码流程具有直观的意义。
 
-Title this section in the output based on who consumes the project:
+根据谁消费项目来命名本部分：
 
-- **End-user product** (web app, mobile app, consumer tool) -- Title: **"User Experience"**. Describe what the user sees and the primary workflows (e.g., "sign up, create a project, invite collaborators, see real-time updates"). Draw from routes, entry points, and README.
-- **Developer tool** (SDK, library, dev CLI, framework) -- Title: **"Developer Experience"**. Describe how a developer consumes the tool: installation, a minimal usage example showing the primary API surface, and the 2-3 most common commands or patterns. This is distinct from Section 6 (Developer Guide), which covers contributing to *this codebase* -- this section covers *using* what the codebase produces.
-- **Both** (platform with a consumer-facing product AND a developer API/SDK) -- Title: **"User and Developer Experience"**. Cover both perspectives, starting with the end-user experience and then the developer-facing surface.
+- **终端用户产品**（Web 应用、移动应用、消费工具）—— 标题：**"用户体验"**。描述用户看到的内容和主要工作流（例如，"注册、创建项目、邀请协作者、查看实时更新"）。从路由、入口点和 README 中汲取内容。
+- **开发者工具**（SDK、库、开发 CLI、框架）—— 标题：**"开发者体验"**。描述开发者如何使用该工具：安装、展示主要 API 表面的最小使用示例，以及 2-3 个最常见的命令或模式。这与第 6 部分（开发者指南）不同，后者涵盖为*本代码库*做出贡献 —— 本部分涵盖*使用*代码库产生的成果。
+- **两者兼有**（具有面向消费者的产品和开发者 API/SDK 的平台）—— 标题：**"用户和开发者体验"**。涵盖两个视角，从终端用户体验开始，然后是面向开发者的表面。
 
-Keep to 1-3 paragraphs or a short flow per audience. If comprehensive user or developer docs exist, link to them and summarize the key workflows in a sentence each. Do not duplicate existing documentation.
+保持在 1-3 个段落或每个受众的简短流程。如果存在全面的用户或开发者文档，请链接到它们，并用一句话总结每个关键工作流。不要重复现有文档。
 
-Skip this section only for codebases with no consuming audience (pure infrastructure, internal deployment tooling with no direct interaction).
+仅对没有消费受众的代码库（纯基础设施、没有直接交互的内部部署工具）跳过本部分。
 
 ---
 
-#### Section 3: How Is It Organized?
+#### 第 3 部分：它是如何组织的？
 
-Answer: What is the architecture, what are the key modules, how do they connect, and what does the system depend on externally?
+回答：架构是什么，关键模块是什么，它们如何连接，系统在外部依赖什么？
 
-This section covers both the **internal structure** and the **system boundary** -- what the application talks to outside itself.
+本部分涵盖**内部结构**和**系统边界** —— 应用程序与自身外部通信的内容。
 
-**System architecture** -- There are two kinds of diagrams that help a new contributor, and the system's complexity determines whether to use one or both:
+**系统架构** —— 有两种类型的图表可以帮助新贡献者，系统的复杂性决定了是使用一个还是两个：
 
-1. **Architecture diagram** -- Components, how they connect, and what protocols or transports they use. A developer looks at this to understand where code lives and how pieces talk to each other. Label edges with interaction types (HTTP, WebSocket, bridge, queue, etc.). Start with user-facing surfaces at the top, internal plumbing in the middle, and data stores and external services at the bottom.
+1. **架构图** —— 组件、它们如何连接，以及它们使用什么协议或传输。开发者查看此图以了解代码位于何处以及各个部分如何通信。用交互类型（HTTP、WebSocket、桥接、队列等）标记边。从顶部的面向用户的表面开始，中间是内部管道，底部是数据存储和外部服务。
 
-2. **User interaction flow** -- The logical journey a user takes through the product. Not about infrastructure, but about what happens from the user's perspective -- the sequence of actions and what the system does in response.
+2. **用户交互流程** —— 用户在产品中的逻辑旅程。与基础设施无关，而是从用户的角度出发 —— 操作序列以及系统如何响应。
 
-**When to use one vs. both:**
-- For straightforward systems (single web app, CLI tool, simple API), the architecture diagram already tells the user's story -- one diagram is enough. The request path through the components *is* the user flow.
-- For multi-surface products (native app + web + API, or systems with multiple distinct user types), include both. The architecture diagram shows the developer how the pieces are wired; the user interaction flow shows the logical product experience across those pieces. These are different lenses on the same system.
+**何时使用一个与两个：**
+- 对于简单的系统（单个 Web 应用、CLI 工具、简单 API），架构图已经讲述了用户的故事 —— 一个图就足够了。组件中的请求路径*就是*用户流程。
+- 对于多表面产品（原生应用 + Web + API，或具有多个不同用户类型的系统），两者都包括。架构图向开发者展示各个部分如何连接；用户交互流程展示跨这些部分的逻辑产品体验。这些是同一系统的不同视角。
 
-Use vertical stacking to keep diagrams under 80 columns.
+使用垂直堆叠将图表保持在 80 列以内。
 
-Architecture diagram example:
+架构图示例：
 
 ```
        User / Browser
@@ -177,7 +177,7 @@ Architecture diagram example:
               +--------------+
 ```
 
-User interaction flow example (same system, different lens):
+用户交互流程示例（同一系统，不同视角）：
 
 ```
 User opens app
@@ -203,9 +203,9 @@ Recipient opens
   in browser client
 ```
 
-Skip both for simple projects (single-purpose libraries, CLI tools) where the directory tree already tells the whole story.
+对于简单的项目（单一用途库、CLI 工具），如果目录树已经说明了一切，则跳过两者。
 
-**Internal structure** -- Include an ASCII directory tree showing the high-level layout:
+**内部结构** —— 包含一个显示高层布局的 ASCII 目录树：
 
 ```
 project-name/
@@ -217,9 +217,9 @@ project-name/
   config/         # Environment and app configuration
 ```
 
-Annotate directories with a brief comment explaining their role. Only include directories that matter -- skip build artifacts, config files, and boilerplate.
+用简短的注释解释目录的作用来注释目录。只包含重要的目录 —— 跳过构建产物、配置文件和样板文件。
 
-When there are distinct modules or components with clear responsibilities, present them in a table:
+当存在具有明确职责的不同模块或组件时，在表格中展示它们：
 
 ```
 | Module | Responsibility |
@@ -229,15 +229,15 @@ When there are distinct modules or components with clear responsibilities, prese
 | `src/models/` | Database models and queries |
 ```
 
-Describe how the modules connect -- what calls what, where data flows between them.
+描述模块如何连接 —— 什么调用什么，数据在它们之间如何流动。
 
-**External dependencies and integrations** -- Surface everything the system talks to outside its own codebase. This is often the biggest blocker for new contributors trying to run the project. Look for signals in:
-- `docker-compose.yml` (databases, caches, message queues)
-- Environment variable references in config files or `.env.example`
-- Import statements for client libraries (database drivers, API SDKs, cloud storage)
-- The inventory's detected frameworks (e.g., Prisma implies a database)
+**外部依赖和集成** —— 展示系统与其自身代码库之外通信的所有内容。这通常是新贡献者尝试运行项目时最大的障碍。在以下信号中寻找线索：
+- `docker-compose.yml`（数据库、缓存、消息队列）
+- 配置文件或 `.env.example` 中的环境变量引用
+- 客户端库的导入语句（数据库驱动程序、API SDK、云存储）
+- 清单中检测到的框架（例如，Prisma 意味着数据库）
 
-Present as a table when there are multiple dependencies:
+当有多个依赖项时，以表格形式呈现：
 
 ```
 | Dependency | What it's used for | Configured via |
@@ -248,25 +248,25 @@ Present as a table when there are multiple dependencies:
 | S3 | File uploads | `AWS_*` env vars |
 ```
 
-If no external dependencies are detected, state that: "This project appears self-contained with no external service dependencies."
+如果未检测到外部依赖项，请说明："该项目似乎是自包含的，没有外部服务依赖。"
 
-#### Section 4: Key Concepts and Abstractions
+#### 第 4 部分：关键概念和抽象
 
-Answer: What vocabulary and patterns does someone need to understand to talk about this codebase?
+回答：某人需要理解什么词汇和模式才能谈论这个代码库？
 
-This section covers two things:
+本部分涵盖两件事：
 
-**Domain terms** -- The project-specific vocabulary: entity names, API resource names, database tables, configuration concepts, and jargon that a new reader would not immediately recognize.
+**领域术语** —— 项目特定的词汇：实体名称、API 资源名称、数据库表、配置概念和新读者不会立即识别的行话。
 
-**Architectural abstractions** -- The structural patterns in the codebase that shape how code is organized and how a contributor should think about making changes. These are especially important in codebases where the original author may not have consciously chosen these patterns -- they may have been introduced by an AI or adopted from a template without documentation.
+**架构抽象** —— 代码库中塑造代码组织方式以及贡献者应该如何思考进行更改的结构模式。这些在原始作者可能没有有意识地选择这些模式的代码库中尤为重要 —— 它们可能是由 AI 引入的或从模板中采用的，而没有文档记录。
 
-Examples of architectural abstractions worth surfacing:
-- "Business logic lives in the service layer (`src/services/`), not in route handlers"
-- "Authentication runs through middleware in `src/middleware/auth.ts` before every protected route"
-- "Database access uses the repository pattern -- each model has a corresponding repository class"
-- "Background jobs are defined in `src/jobs/` and dispatched through a Redis-backed queue"
+值得展示的架构抽象示例：
+- "业务逻辑位于服务层（`src/services/`），而不是路由处理程序中"
+- "认证在每个受保护路由之前通过 `src/middleware/auth.ts` 中的中间件运行"
+- "数据库访问使用仓库模式 —— 每个模型都有一个对应的仓库类"
+- "后台作业定义在 `src/jobs/` 中，并通过 Redis 支持的队列分发"
 
-Present both domain terms and abstractions in a single table:
+在单个表格中展示领域术语和抽象：
 
 ```
 | Concept | What it means in this codebase |
@@ -277,17 +277,17 @@ Present both domain terms and abstractions in a single table:
 | Middleware chain | Requests flow through `src/middleware/` first |
 ```
 
-Aim for 5-15 entries. Include only concepts that would confuse a new reader or that represent non-obvious architectural decisions. Skip universally understood terms.
+目标是 5-15 个条目。只包含会让新读者感到困惑或代表非明显架构决策的概念。跳过普遍理解的术语。
 
-#### Section 5: Primary Flows
+#### 第 5 部分：主要流程
 
-Answer: What happens when the main things this app does actually happen?
+回答：当这个应用做的主要事情实际发生时，会发生什么？
 
-Trace one flow per distinct surface or user type. A "surface" is a meaningfully different entry path into the system -- a native app, a web UI, an API consumer, a CLI user. Each flow should reveal parts of the architecture that previous flows didn't cover. Stop when the next flow would mostly retrace files already shown.
+为每个不同的表面或用户类型追踪一个流程。"表面"是进入系统的一个有意义的不同的入口路径 —— 原生应用、Web UI、API 消费者、CLI 用户。每个流程都应该揭示之前流程未涵盖的架构部分。当下一个流程大部分会重走已经展示过的文件时，停止。
 
-For a simple library or CLI, that's one flow. For a full-stack app with a web UI and an API, that's two. For a product with native + web + agent surfaces, that's three. Let the architecture drive the count, not an arbitrary number.
+对于一个简单的库或 CLI，那是一个流程。对于一个具有 Web UI 和 API 的全栈应用，那是两个。对于一个具有原生 + Web + 智能体表面的产品，那是三个。让架构驱动数量，而不是任意数字。
 
-Include an ASCII flow diagram for the most important flow:
+为最重要的流程包含一个 ASCII 流程图：
 
 ```
 User Request
@@ -308,30 +308,30 @@ src/models/widget.ts
 Response (201 Created)
 ```
 
-At each step, reference the specific file path. Keep file path + annotation under 80 characters -- put the annotation on the next line if needed (as shown above).
+在每一步，引用具体的文件路径。将文件路径 + 注释保持在 80 个字符以内 —— 如果需要，将注释放在下一行（如上所示）。
 
-Additional flows can use a numbered list instead of a full diagram if the first diagram already establishes the structural pattern.
+如果第一个图已经建立了结构模式，额外的流程可以使用编号列表而不是完整的图。
 
-#### Section 6: Developer Guide
+#### 第 6 部分：开发者指南
 
-Answer: How do I set up the project, run it, and make common changes?
+回答：如何设置项目、运行它并进行常见更改？
 
-Cover these areas:
+涵盖以下领域：
 
-1. **Setup** -- Prerequisites, install steps, environment config. Draw from README and the inventory's scripts. Format commands in code blocks:
+1. **设置** —— 先决条件、安装步骤、环境配置。从 README 和清单的脚本中汲取内容。在代码块中格式化命令：
    ```
    bun install
    cp .env.example .env
    bun dev
    ```
 
-2. **Running and testing** -- How to start the dev server, run tests, lint. Use the inventory's detected scripts.
+2. **运行和测试** —— 如何启动开发服务器、运行测试、lint。使用清单中检测到的脚本。
 
-3. **Common change patterns** -- Where to go for the 2-3 most common types of changes. For example:
-   - "To add a new API endpoint, create a route handler in `src/routes/` and register it in `src/routes/index.ts`"
-   - "To add a new database model, create a file in `src/models/` and run `bun migrate`"
+3. **常见更改模式** —— 对于 2-3 种最常见的更改类型应该去哪里。例如：
+   - "要添加新的 API 端点，请在 `src/routes/` 中创建路由处理程序并在 `src/routes/index.ts` 中注册它"
+   - "要添加新的数据库模型，请在 `src/models/` 中创建一个文件并运行 `bun migrate`"
 
-4. **Key files to start with** (for complex projects) -- A table mapping areas of the codebase to specific entry-point files with a brief "why start here" note. This gives a new contributor a concrete reading list instead of staring at a large directory tree. For example:
+4. **入门关键文件**（对于复杂项目）—— 一个将代码库区域映射到特定入口点文件的表格，并附带简短的"为什么从这里开始"注释。这为新贡献者提供了一个具体的阅读清单，而不是盯着庞大的目录树。例如：
 
    ```
    | Area | File | Why |
@@ -341,60 +341,60 @@ Cover these areas:
    | Server entry | `server/index.ts` | Express app setup and route mounting |
    ```
 
-   Skip this for projects with fewer than ~10 source files where the directory tree is already a sufficient reading list.
+   对于少于约 10 个源文件的项目，如果目录树已经是足够的阅读清单，则跳过此项。
 
-5. **Practical tips** (for complex projects) -- If the codebase has areas that are particularly large, complex, or have non-obvious gotchas, surface them as brief contributor tips. These communicate real situational awareness that helps a new contributor avoid pitfalls. For example:
-   - "The editor module is ~450KB. Most behavior is wired through plugins in `src/editor/plugins/` -- understand the plugin architecture before making editor changes."
-   - "The collab subsystem has many guards and epoch checks. Read the test names to understand what invariants are maintained."
+5. **实用技巧**（对于复杂项目）—— 如果代码库的某些区域特别大、复杂或有非明显的陷阱，请将其作为简短的贡献者技巧展示出来。这些传达了真实的情境意识，有助于新贡献者避免陷阱。例如：
+   - "编辑器模块约为 450KB。大多数行为通过 `src/editor/plugins/` 中的插件连接 —— 在进行编辑器更改之前，先了解插件架构。"
+   - "协作子系统有许多守卫和 epoch 检查。阅读测试名称以了解维护了哪些不变量。"
 
-   Skip this for simple projects where the codebase is small enough to hold in your head.
+   对于简单到可以在脑海中容纳的项目，跳过此项。
 
-#### Inline Documentation Links
+#### 内联文档链接
 
-While writing each section, check whether any file from the inventory's `docs` list is directly relevant to what the section explains. If so, link inline:
+在编写每个部分时，检查清单中 `docs` 列表中的任何文件是否与该部分解释的内容直接相关。如果是，请内联链接：
 
-> Authentication uses token-based middleware -- see [`docs/solutions/auth-pattern.md`](docs/solutions/auth-pattern.md) for the full pattern.
+> 认证使用基于令牌的中间件 —— 有关完整模式，请参见 [`docs/solutions/auth-pattern.md`](docs/solutions/auth-pattern.md)。
 
-Do not create a separate references or further-reading section. If no relevant docs exist for a section, the section stands alone -- do not mention their absence.
+不要创建单独的参考或延伸阅读部分。如果某个部分没有相关文档，该部分独立存在 —— 不要提及它们的缺失。
 
-### Phase 4: Quality Check
+### 阶段 4：质量检查
 
-Before writing the file, verify:
+在编写文件之前，验证：
 
-- [ ] Every section answers its question without padding or filler
-- [ ] No secrets, API keys, tokens, passwords, or credential values anywhere in the document
-- [ ] No fabricated design rationale ("we chose X because...")
-- [ ] No fragility or risk assessments
-- [ ] File paths referenced in the document correspond to real files from the inventory
-- [ ] All file names, paths, commands, code references, and technical terms use backtick formatting
-- [ ] Document title uses "# {Project Name} Onboarding Guide" format, not the filename
-- [ ] System-level architecture diagram included for multi-surface projects (skipped for simple libraries/CLIs)
-- [ ] All code block content (diagrams, trees, flow traces) fits within 80 columns
-- [ ] ASCII diagrams are present in the architecture and/or primary flow sections
-- [ ] One flow per distinct surface or user type (architecture drives the count, not an arbitrary number)
-- [ ] External dependencies and integrations are surfaced in the architecture section (or explicitly noted as absent)
-- [ ] Tables are used for module responsibilities, domain terms/abstractions, and external dependencies
-- [ ] Markdown styling is consistent throughout (headers, bold, code blocks, tables)
-- [ ] Existing docs are linked inline only where directly relevant
-- [ ] Writing is direct and concrete -- no filler, no hedge words, no meta-commentary about the document
-- [ ] Tone matches the codebase (casual for scrappy projects, precise for enterprise)
-- [ ] "How It's Used" section present with title adapted to audience (User Experience / Developer Experience / both), skipped only for pure infrastructure with no consuming audience
-- [ ] Architecture diagram has labeled edges (protocols/transports) and includes a user interaction flow diagram when the system has multiple surfaces or user types
+- [ ] 每个部分都回答了它的问题，没有填充或废话
+- [ ] 文档中没有任何地方包含机密、API 密钥、令牌、密码或凭据值
+- [ ] 没有编造的设计理由（"我们选择 X 是因为..."）
+- [ ] 没有脆弱性或风险评估
+- [ ] 文档中引用的文件路径与清单中的真实文件对应
+- [ ] 所有文件名、路径、命令、代码引用和技术术语都使用反引号格式
+- [ ] 文档标题使用 "# {Project Name} Onboarding Guide" 格式，而不是文件名
+- [ ] 为多表面项目包含系统级架构图（对于简单库/CLI 则跳过）
+- [ ] 所有代码块内容（图表、树、流程追踪）都在 80 列以内
+- [ ] 架构和/或主要流程部分中存在 ASCII 图
+- [ ] 每个不同的表面或用户类型一个流程（架构驱动数量，而不是任意数字）
+- [ ] 外部依赖和集成在架构部分中展示（或明确注明不存在）
+- [ ] 表格用于模块职责、领域术语/抽象和外部依赖
+- [ ] 整个 Markdown 样式一致（标题、粗体、代码块、表格）
+- [ ] 仅在直接相关的地方内联链接到现有文档
+- [ ] 写作直接且具体 —— 没有填充、没有模糊词、没有关于文档的元评论
+- [ ] 语气与代码库相匹配（粗略的项目使用非正式语言，企业项目使用精确语言）
+- [ ] "如何使用"部分存在，标题根据受众调整（用户体验 / 开发者体验 / 两者），仅对没有消费受众的纯基础设施跳过
+- [ ] 架构图有标记的边（协议/传输），并且当系统具有多个表面或用户类型时包含用户交互流程图
 
-Write the file to the repo root as `ONBOARDING.md`.
+将文件作为 `ONBOARDING.md` 写入仓库根目录。
 
-### Phase 5: Present Result
+### 阶段 5：展示结果
 
-After writing, inform the user that `ONBOARDING.md` has been generated. Offer next steps using the platform's blocking question tool when available (`AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini). Otherwise, present numbered options in chat.
+编写完成后，告知用户已生成 `ONBOARDING.md`。在可用时使用平台的阻塞式提问工具提供下一步（Claude Code 中的 `AskUserQuestion`、Codex 中的 `request_user_input`、Gemini 中的 `ask_user`）。否则，在聊天中呈现编号选项。
 
-Options:
-1. Open the file for review
-2. Share to Proof
-3. Done
+选项：
+1. 打开文件进行审查
+2. 分享到 Proof
+3. 完成
 
-Based on selection:
-- **Open for review** -> Open `ONBOARDING.md` using the current platform's file-open or editor mechanism
-- **Share to Proof** -> Upload the document:
+根据选择：
+- **打开进行审查** -> 使用当前平台的文件打开或编辑器机制打开 `ONBOARDING.md`
+- **分享到 Proof** -> 上传文档：
   ```bash
   CONTENT=$(cat ONBOARDING.md)
   TITLE="Onboarding: <project name from inventory>"
@@ -403,5 +403,5 @@ Based on selection:
     -d "$(jq -n --arg title "$TITLE" --arg markdown "$CONTENT" --arg by "ai:compound" '{title: $title, markdown: $markdown, by: $by}')")
   PROOF_URL=$(echo "$RESPONSE" | jq -r '.tokenUrl')
   ```
-  Display `View & collaborate in Proof: <PROOF_URL>` if successful, then return to the options
-- **Done** -> No further action
+  如果成功，显示 `View & collaborate in Proof: <PROOF_URL>`，然后返回选项
+- **完成** -> 无需进一步操作

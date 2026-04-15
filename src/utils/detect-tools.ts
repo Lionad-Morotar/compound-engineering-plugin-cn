@@ -15,11 +15,11 @@ export async function detectInstalledTools(
   const results: DetectedTool[] = []
   for (const target of syncTargets) {
     let detected = false
-    let reason = "not found"
+    let reason = "未找到"
     for (const p of target.detectPaths(home, cwd)) {
       if (await pathExists(p)) {
         detected = true
-        reason = `found ${p}`
+        reason = `找到 ${p}`
         break
       }
     }

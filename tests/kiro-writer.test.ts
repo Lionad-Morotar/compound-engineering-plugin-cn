@@ -23,7 +23,7 @@ const emptyBundle: KiroBundle = {
 }
 
 describe("writeKiroBundle", () => {
-  test("writes agents, skills, steering, and mcp.json", async () => {
+  test("写入智能体、skill、steering 和 mcp.json", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "kiro-test-"))
     const bundle: KiroBundle = {
       agents: [
@@ -63,7 +63,7 @@ describe("writeKiroBundle", () => {
 
     await writeKiroBundle(tempRoot, bundle)
 
-    // Agent JSON config
+    // 智能体 JSON 配置
     const agentConfigPath = path.join(tempRoot, ".kiro", "agents", "security-reviewer.json")
     expect(await exists(agentConfigPath)).toBe(true)
     const agentConfig = JSON.parse(await fs.readFile(agentConfigPath, "utf8"))
@@ -71,35 +71,35 @@ describe("writeKiroBundle", () => {
     expect(agentConfig.includeMcpJson).toBe(true)
     expect(agentConfig.tools).toEqual(["*"])
 
-    // Agent prompt file
+    // 智能体 prompt 文件
     const promptPath = path.join(tempRoot, ".kiro", "agents", "prompts", "security-reviewer.md")
     expect(await exists(promptPath)).toBe(true)
     const promptContent = await fs.readFile(promptPath, "utf8")
     expect(promptContent).toContain("Review code for vulnerabilities.")
 
-    // Generated skill
+    // 生成的 skill
     const skillPath = path.join(tempRoot, ".kiro", "skills", "workflows-plan", "SKILL.md")
     expect(await exists(skillPath)).toBe(true)
     const skillContent = await fs.readFile(skillPath, "utf8")
     expect(skillContent).toContain("Plan the work.")
 
-    // Copied skill
+    // 复制的 skill
     expect(await exists(path.join(tempRoot, ".kiro", "skills", "skill-one", "SKILL.md"))).toBe(true)
 
-    // Steering file
+    // Steering 文件
     const steeringPath = path.join(tempRoot, ".kiro", "steering", "compound-engineering.md")
     expect(await exists(steeringPath)).toBe(true)
     const steeringContent = await fs.readFile(steeringPath, "utf8")
     expect(steeringContent).toContain("Follow these guidelines.")
 
-    // MCP config
+    // MCP 配置
     const mcpPath = path.join(tempRoot, ".kiro", "settings", "mcp.json")
     expect(await exists(mcpPath)).toBe(true)
     const mcpContent = JSON.parse(await fs.readFile(mcpPath, "utf8"))
     expect(mcpContent.mcpServers.playwright.command).toBe("npx")
   })
 
-  test("transforms Task calls in copied SKILL.md files", async () => {
+  test("在复制的 SKILL.md 文件中转换 Task 调用", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "kiro-skill-transform-"))
     const sourceSkillDir = path.join(tempRoot, "source-skill")
     await fs.mkdir(sourceSkillDir, { recursive: true })
@@ -130,13 +130,13 @@ Run these research agents:
       "utf8",
     )
 
-    expect(installedSkill).toContain("Use the use_subagent tool to delegate to the repo-research-analyst agent: feature_description")
+    expect(installedSkill).toContain("使用 use_subagent 工具委托给 repo-research-analyst 智能体：feature_description")
     expect(installedSkill).toContain("Use the use_subagent tool to delegate to the learnings-researcher agent: feature_description")
-    expect(installedSkill).toContain("Use the use_subagent tool to delegate to the code-simplicity-reviewer agent")
+    expect(installedSkill).toContain("使用 use_subagent 工具委托给 code-simplicity-reviewer 智能体")
     expect(installedSkill).not.toContain("Task compound-engineering:")
   })
 
-  test("does not double-nest when output root is .kiro", async () => {
+  test("当输出根目录为 .kiro 时不重复嵌套", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "kiro-home-"))
     const kiroRoot = path.join(tempRoot, ".kiro")
     const bundle: KiroBundle = {
@@ -160,24 +160,24 @@ Run these research agents:
     await writeKiroBundle(kiroRoot, bundle)
 
     expect(await exists(path.join(kiroRoot, "agents", "reviewer.json"))).toBe(true)
-    // Should NOT double-nest under .kiro/.kiro
+    // 不应在 .kiro/.kiro 下重复嵌套
     expect(await exists(path.join(kiroRoot, ".kiro"))).toBe(false)
   })
 
-  test("handles empty bundles gracefully", async () => {
+  test("优雅地处理空 bundle", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "kiro-empty-"))
 
     await writeKiroBundle(tempRoot, emptyBundle)
     expect(await exists(tempRoot)).toBe(true)
   })
 
-  test("backs up existing mcp.json before overwrite", async () => {
+  test("在覆盖前备份现有的 mcp.json", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "kiro-backup-"))
     const kiroRoot = path.join(tempRoot, ".kiro")
     const settingsDir = path.join(kiroRoot, "settings")
     await fs.mkdir(settingsDir, { recursive: true })
 
-    // Write existing mcp.json
+    // 写入现有的 mcp.json
     const mcpPath = path.join(settingsDir, "mcp.json")
     await fs.writeFile(mcpPath, JSON.stringify({ mcpServers: { old: { command: "old-cmd" } } }))
 
@@ -188,23 +188,23 @@ Run these research agents:
 
     await writeKiroBundle(kiroRoot, bundle)
 
-    // New mcp.json should have the new content
+    // 新的 mcp.json 应包含新内容
     const newContent = JSON.parse(await fs.readFile(mcpPath, "utf8"))
     expect(newContent.mcpServers.newServer.command).toBe("new-cmd")
 
-    // A backup file should exist
+    // 应存在备份文件
     const files = await fs.readdir(settingsDir)
     const backupFiles = files.filter((f) => f.startsWith("mcp.json.bak."))
     expect(backupFiles.length).toBeGreaterThanOrEqual(1)
   })
 
-  test("merges mcpServers into existing mcp.json without clobbering other keys", async () => {
+  test("将 mcpServers 合并到现有 mcp.json 中而不覆盖其他键", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "kiro-merge-"))
     const kiroRoot = path.join(tempRoot, ".kiro")
     const settingsDir = path.join(kiroRoot, "settings")
     await fs.mkdir(settingsDir, { recursive: true })
 
-    // Write existing mcp.json with other keys
+    // 写入包含其他键的现有 mcp.json
     const mcpPath = path.join(settingsDir, "mcp.json")
     await fs.writeFile(mcpPath, JSON.stringify({
       customKey: "preserve-me",
@@ -224,7 +224,7 @@ Run these research agents:
     expect(content.mcpServers.newServer.command).toBe("new-cmd")
   })
 
-  test("mcp.json fresh write when no existing file", async () => {
+  test("当没有现有文件时全新写入 mcp.json", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "kiro-fresh-"))
     const bundle: KiroBundle = {
       ...emptyBundle,
@@ -240,7 +240,7 @@ Run these research agents:
     expect(content.mcpServers.myServer.args).toEqual(["--flag"])
   })
 
-  test("agent JSON files are valid JSON with expected fields", async () => {
+  test("智能体 JSON 文件是包含预期字段的有效 JSON", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "kiro-json-"))
     const bundle: KiroBundle = {
       ...emptyBundle,
@@ -265,7 +265,7 @@ Run these research agents:
 
     const configPath = path.join(tempRoot, ".kiro", "agents", "test-agent.json")
     const raw = await fs.readFile(configPath, "utf8")
-    const parsed = JSON.parse(raw) // Should not throw
+    const parsed = JSON.parse(raw) // 不应抛出异常
     expect(parsed.name).toBe("test-agent")
     expect(parsed.prompt).toBe("file://./prompts/test-agent.md")
     expect(parsed.tools).toEqual(["*"])
@@ -273,7 +273,7 @@ Run these research agents:
     expect(parsed.welcomeMessage).toBe("Hello from test-agent.")
   })
 
-  test("path traversal attempt in skill name is rejected", async () => {
+  test("skill 名称中的路径遍历尝试被拒绝", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "kiro-traversal-"))
     const bundle: KiroBundle = {
       ...emptyBundle,
@@ -285,7 +285,7 @@ Run these research agents:
     expect(writeKiroBundle(tempRoot, bundle)).rejects.toThrow("unsafe path")
   })
 
-  test("path traversal in agent name is rejected", async () => {
+  test("智能体名称中的路径遍历被拒绝", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "kiro-traversal2-"))
     const bundle: KiroBundle = {
       ...emptyBundle,

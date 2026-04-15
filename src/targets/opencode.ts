@@ -3,42 +3,42 @@ import { backupFile, copySkillDir, ensureDir, pathExists, readJson, resolveComma
 import { transformSkillContentForOpenCode } from "../converters/claude-to-opencode"
 import type { OpenCodeBundle, OpenCodeConfig } from "../types/opencode"
 
-// Merges plugin config into existing opencode.json. User keys win on conflict. See ADR-002.
+// 将插件配置合并到已有的 opencode.json 中。发生冲突时用户配置优先。参见 ADR-002。
 async function mergeOpenCodeConfig(
   configPath: string,
   incoming: OpenCodeConfig,
 ): Promise<OpenCodeConfig> {
-  // If no existing config, write plugin config as-is
+  // 如果没有现有配置，则直接写入插件配置
   if (!(await pathExists(configPath))) return incoming
 
   let existing: OpenCodeConfig
   try {
     existing = await readJson<OpenCodeConfig>(configPath)
   } catch {
-    // Safety first per AGENTS.md -- do not destroy user data even if their config is malformed.
-    // Warn and fall back to plugin-only config rather than crashing.
+    // 根据 AGENTS.md 的安全优先原则——即使用户的配置格式错误，也不要破坏其数据。
+    // 发出警告并回退到仅写入插件配置，而不是崩溃。
     console.warn(
-      `Warning: existing ${configPath} is not valid JSON. Writing plugin config without merging.`
+      `警告：现有的 ${configPath} 不是有效的 JSON。将直接写入插件配置而不进行合并。`
     )
     return incoming
   }
 
-  // User config wins on conflict -- see ADR-002
-  // MCP servers: add plugin entry, skip keys already in user config.
+  // 用户配置在冲突时获胜——参见 ADR-002
+  // MCP 服务器：添加插件条目，跳过用户配置中已存在的键。
   const mergedMcp = {
     ...(incoming.mcp ?? {}),
-    ...(existing.mcp ?? {}), // existing takes precedence (overwrites same-named plugin entry)
+    ...(existing.mcp ?? {}), // 现有配置优先（覆盖同名的插件条目）
   }
 
-  // Permission: add plugin entry, skip keys already in user config.
+  // 权限：添加插件条目，跳过用户配置中已存在的键。
   const mergedPermission = incoming.permission
     ? {
         ...(incoming.permission),
-        ...(existing.permission ?? {}), // existing takes precedence
+        ...(existing.permission ?? {}), // 现有配置优先
       }
     : existing.permission
 
-  // Tools: same pattern
+  // 工具：同样的模式
   const mergedTools = incoming.tools
     ? {
         ...(incoming.tools),
@@ -47,7 +47,7 @@ async function mergeOpenCodeConfig(
     : existing.tools
 
   return {
-    ...existing,                    // all user keys preserved
+    ...existing,                    // 保留所有用户键
     $schema: incoming.$schema ?? existing.$schema,
     mcp: Object.keys(mergedMcp).length > 0 ? mergedMcp : undefined,
     permission: mergedPermission,
@@ -62,12 +62,12 @@ export async function writeOpenCodeBundle(outputRoot: string, bundle: OpenCodeBu
   const hadExistingConfig = await pathExists(openCodePaths.configPath)
   const backupPath = await backupFile(openCodePaths.configPath)
   if (backupPath) {
-    console.log(`Backed up existing config to ${backupPath}`)
+    console.log(`已将现有配置备份到 ${backupPath}`)
   }
   const merged = await mergeOpenCodeConfig(openCodePaths.configPath, bundle.config)
   await writeJson(openCodePaths.configPath, merged)
   if (hadExistingConfig) {
-    console.log("Merged plugin config into existing opencode.json (user settings preserved)")
+    console.log("已将插件配置合并到现有的 opencode.json 中（用户设置已保留）")
   }
 
   const agentsDir = openCodePaths.agentsDir
@@ -75,7 +75,7 @@ export async function writeOpenCodeBundle(outputRoot: string, bundle: OpenCodeBu
   for (const agent of bundle.agents) {
     const safeName = sanitizePathName(agent.name)
     if (seenAgents.has(safeName)) {
-      console.warn(`Skipping agent "${agent.name}": sanitized name "${safeName}" collides with another agent`)
+      console.warn(`跳过智能体 "${agent.name}"：清理后的名称 "${safeName}" 与其他智能体冲突`)
       continue
     }
     seenAgents.add(safeName)
@@ -86,7 +86,7 @@ export async function writeOpenCodeBundle(outputRoot: string, bundle: OpenCodeBu
     const dest = await resolveCommandPath(openCodePaths.commandDir, commandFile.name, ".md")
     const cmdBackupPath = await backupFile(dest)
     if (cmdBackupPath) {
-      console.log(`Backed up existing command file to ${cmdBackupPath}`)
+      console.log(`已将现有命令文件备份到 ${cmdBackupPath}`)
     }
     await writeText(dest, commandFile.content + "\n")
   }
@@ -105,7 +105,7 @@ export async function writeOpenCodeBundle(outputRoot: string, bundle: OpenCodeBu
         skill.sourceDir,
         path.join(skillsRoot, sanitizePathName(skill.name)),
         transformSkillContentForOpenCode,
-        true, // transform all .md files — FQ agent names appear in references too
+        true, // 转换所有 .md 文件——完全限定智能体名称也会出现在引用中
       )
     }
   }
@@ -113,8 +113,8 @@ export async function writeOpenCodeBundle(outputRoot: string, bundle: OpenCodeBu
 
 function resolveOpenCodePaths(outputRoot: string) {
   const base = path.basename(outputRoot)
-  // Global install: ~/.config/opencode (basename is "opencode")
-  // Project install: .opencode (basename is ".opencode")
+  // 全局安装：~/.config/opencode（basename 为 "opencode"）
+  // 项目安装：.opencode（basename 为 ".opencode"）
   if (base === "opencode" || base === ".opencode") {
     return {
       root: outputRoot,
@@ -122,19 +122,19 @@ function resolveOpenCodePaths(outputRoot: string) {
       agentsDir: path.join(outputRoot, "agents"),
       pluginsDir: path.join(outputRoot, "plugins"),
       skillsDir: path.join(outputRoot, "skills"),
-      // .md command files; alternative to the command key in opencode.json
+      // .md 命令文件；作为 opencode.json 中 command 键的替代方案
       commandDir: path.join(outputRoot, "commands"),
     }
   }
 
-  // Custom output directory - nest under .opencode subdirectory
+  // 自定义输出目录——嵌套在 .opencode 子目录下
   return {
     root: outputRoot,
     configPath: path.join(outputRoot, "opencode.json"),
     agentsDir: path.join(outputRoot, ".opencode", "agents"),
     pluginsDir: path.join(outputRoot, ".opencode", "plugins"),
     skillsDir: path.join(outputRoot, ".opencode", "skills"),
-    // .md command files; alternative to the command key in opencode.json
+    // .md 命令文件；作为 opencode.json 中 command 键的替代方案
     commandDir: path.join(outputRoot, ".opencode", "commands"),
   }
 }

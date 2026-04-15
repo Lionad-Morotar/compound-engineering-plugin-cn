@@ -1,72 +1,72 @@
 ---
 name: claude-permissions-optimizer
 context: fork
-description: Optimize Claude Code permissions by finding safe Bash commands from session history and auto-applying them to settings.json. Can run from any coding agent but targets Claude Code specifically. Use when experiencing permission fatigue, too many permission prompts, wanting to optimize permissions, or needing to set up allowlists. Triggers on "optimize permissions", "reduce permission prompts", "allowlist commands", "too many permission prompts", "permission fatigue", "permission setup", or complaints about clicking approve too often.
+description: 通过从会话历史中找到安全的 Bash 命令并自动应用到 settings.json 来优化 Claude Code 权限。可以从任何编码智能体运行，但专门针对 Claude Code。在遭遇权限疲劳、权限提示过多、想要优化权限、需要设置允许列表，或抱怨点击批准太频繁时使用。触发词包括 "optimize permissions"、"reduce permission prompts"、"allowlist commands"、"too many permission prompts"、"permission fatigue"、"permission setup" 或对点击批准太频繁的抱怨。
 ---
 
-# Claude Permissions Optimizer
+# Claude 权限优化器
 
-Find safe Bash commands that are causing unnecessary permission prompts and auto-allow them in `settings.json` -- evidence-based, not prescriptive.
+找到导致不必要权限提示的安全 Bash 命令，并在 `settings.json` 中自动允许它们 —— 基于证据，而非预设规则。
 
-This skill identifies commands safe to auto-allow based on actual session history. It does not handle requests to allowlist specific dangerous commands. If the user asks to allow something destructive (e.g., `rm -rf`, `git push --force`), explain that this skill optimizes for safe commands only, and that manual allowlist changes can be made directly in settings.json.
+本 skill 根据实际会话历史识别可以安全自动允许的命令。它不处理将特定危险命令加入允许列表的请求。如果用户要求允许某些具有破坏性的操作（例如 `rm -rf`、`git push --force`），请解释本 skill 仅优化安全命令，并且可以直接在 settings.json 中进行手动允许列表更改。
 
-## Pre-check: Confirm environment
+## 预检查：确认环境
 
-Determine whether you are currently running inside Claude Code or a different coding agent (Codex, Gemini CLI, Cursor, etc.).
+确定你当前是在 Claude Code 内部运行还是在其他编码智能体中（Codex、Gemini CLI、Cursor 等）。
 
-**If running inside Claude Code:** Proceed directly to Step 1.
+**如果在 Claude Code 内部运行：** 直接进入步骤 1。
 
-**If running in a different agent:** Inform the user before proceeding:
+**如果在其他智能体中运行：** 在继续之前告知用户：
 
-> "This skill analyzes Claude Code session history and writes to Claude Code's settings.json. You're currently in [agent name], but I can still optimize your Claude Code permissions from here -- the results will apply next time you use Claude Code."
+> "本 skill 分析 Claude Code 会话历史并写入 Claude Code 的 settings.json。你当前在 [agent name] 中，但我仍然可以在这里为你优化 Claude Code 权限 —— 结果将在你下次使用 Claude Code 时生效。"
 
-Then proceed to Step 1 normally. The skill works from any environment as long as `~/.claude/` (or `$CLAUDE_CONFIG_DIR`) exists on the machine.
+然后正常进入步骤 1。只要机器上存在 `~/.claude/`（或 `$CLAUDE_CONFIG_DIR`），本 skill 就可以在任何环境中工作。
 
-## Step 1: Choose Analysis Scope
+## 步骤 1：选择分析范围
 
-Ask the user how broadly to analyze using the platform's blocking question tool (`AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini). If no question tool is available, present the numbered options and wait for the user's reply.
+使用平台的阻塞式提问工具询问用户分析范围（Claude Code 中为 `AskUserQuestion`，Codex 中为 `request_user_input`，Gemini 中为 `ask_user`）。如果没有提问工具，展示编号选项并等待用户回复。
 
-1. **All projects** (Recommended) -- sessions across every project
-2. **This project only** -- sessions for the current working directory
-3. **Custom** -- user specifies constraints (time window, session count, etc.)
+1. **所有项目**（推荐）—— 跨每个项目的会话
+2. **仅本项目**—— 当前工作目录的会话
+3. **自定义**—— 用户指定约束（时间窗口、会话数量等）
 
-Default to **All projects** unless the user explicitly asks for a single project. More data produces better recommendations.
+除非用户明确要求单个项目，否则默认为**所有项目**。更多数据产生更好的推荐。
 
-## Step 2: Run Extraction Script
+## 步骤 2：运行提取脚本
 
-Run the bundled script. It handles everything: loads the current allowlist, scans recent session transcripts (most recent 500 sessions or last 30 days, whichever is more restrictive), filters already-covered commands, applies a min-count threshold (5+), normalizes into `Bash(pattern)` rules, and pre-classifies each as safe/review/dangerous.
+运行捆绑脚本。它处理所有事情：加载当前允许列表、扫描最近的会话记录（最近 500 个会话或最近 30 天，以更严格的为准）、过滤已被覆盖的命令、应用最小使用次数阈值（5+）、规范化为 `Bash(pattern)` 规则，并预先分类为安全/审查/危险。
 
-**All projects:**
+**所有项目：**
 ```bash
 node <skill-dir>/scripts/extract-commands.mjs
 ```
 
-**This project only** -- pass the project slug (absolute path with every non-alphanumeric char replaced by `-`, e.g., `/Users/tmchow/Code/my-project` becomes `-Users-tmchow-Code-my-project`):
+**仅本项目**—— 传入项目 slug（绝对路径中每个非字母数字字符替换为 `-`，例如 `/Users/tmchow/Code/my-project` 变为 `-Users-tmchow-Code-my-project`）：
 ```bash
 node <skill-dir>/scripts/extract-commands.mjs --project-slug <slug>
 ```
 
-Optional: `--days <N>` to limit to the last N days. Omit to analyze all available sessions.
+可选：`--days <N>` 限制为最近 N 天。省略则分析所有可用会话。
 
-The output JSON has:
-- `green`: safe patterns to recommend `{ pattern, count, sessions, examples }`
-- `redExamples`: top 5 blocked dangerous patterns `{ pattern, reason, count }` (or empty)
-- `yellowFootnote`: one-line summary of frequently-used commands that aren't safe to auto-allow (or null)
-- `stats`: `totalExtracted`, `alreadyCovered`, `belowThreshold`, `patternsReturned`, `greenRawCount`, etc.
+输出 JSON 包含：
+- `green`：推荐的安全模式 `{ pattern, count, sessions, examples }`
+- `redExamples`：前 5 个被阻止的危险模式 `{ pattern, reason, count }`（可能为空）
+- `yellowFootnote`：常用但不适合自动允许的命令的一行摘要（或 null）
+- `stats`：`totalExtracted`、`alreadyCovered`、`belowThreshold`、`patternsReturned`、`greenRawCount` 等
 
-The model's job is to **present** the script's output, not re-classify.
+模型的任务是**展示**脚本输出，而不是重新分类。
 
-If the script returns empty results, tell the user their allowlist is already well-optimized or they don't have enough session history yet -- suggest re-running after a few more working sessions.
+如果脚本返回空结果，告诉用户他们的允许列表已经优化得很好，或者他们的会话历史还不够丰富 —— 建议在多工作几个会话后重新运行。
 
-## Step 3: Present Results
+## 步骤 3：展示结果
 
-Present in three parts. Keep the formatting clean and scannable.
+分三部分展示。保持格式简洁且易于浏览。
 
-### Part 1: Analysis summary
+### 第 1 部分：分析摘要
 
-Show the work done using the script's `stats`. Reaffirm the scope. Keep it to 4-5 lines.
+使用脚本的 `stats` 展示完成的工作。重申范围。控制在 4-5 行。
 
-**Example:**
+**示例：**
 ```
 ## Analysis (compound-engineering-plugin)
 
@@ -78,9 +78,9 @@ Found **312 unique Bash commands** across those sessions.
 - **6 commands** remain that regularly trigger permission prompts
 ```
 
-### Part 2: Recommendations
+### 第 2 部分：推荐
 
-Present `green` patterns as a numbered table. If `yellowFootnote` is not null, include it as a line after the table.
+将 `green` 模式展示为编号表格。如果 `yellowFootnote` 不为 null，在表格后附加一行。
 
 ```
 ### Safe to auto-allow
@@ -93,7 +93,7 @@ Present `green` patterns as a numbered table. If `yellowFootnote` is not null, i
 Also frequently used: bun install, mkdir (not classified as safe to auto-allow but may be worth reviewing)
 ```
 
-If `redExamples` is non-empty, show a compact "Blocked" table after the recommendations. This builds confidence that the classifier is doing its job. Show up to 3 examples.
+如果 `redExamples` 非空，在推荐后展示一个紧凑的 "Blocked" 表格。这能建立分类器正在正常工作的信心。最多展示 3 个示例。
 
 ```
 ### Blocked from recommendations
@@ -104,45 +104,45 @@ If `redExamples` is non-empty, show a compact "Blocked" table after the recommen
 | `git reset --hard *` | Destroys uncommitted work | 5 |
 ```
 
-### Part 3: Bottom line
+### 第 3 部分：结论
 
-**One sentence only.** Frame the impact relative to current coverage using the script's stats. Nothing else -- no pattern names, no usage counts, no elaboration. The question tool UI that immediately follows will visually clip any trailing text, so this must fit on a single short line.
+**仅一句话。** 使用脚本统计数据，相对于当前覆盖率来框定影响。仅此而已 —— 不要出现模式名称、使用次数或详细说明。紧随其后的提问工具 UI 会截断任何尾部文本，因此这必须是一行短句。
 
 ```
 Adding 22 rules would bring your allowlist coverage from 65% to 93%.
 ```
 
-Compute the percentages from stats:
-- **Before:** `alreadyCovered / totalExtracted * 100`
-- **After:** `(alreadyCovered + greenRawCount) / totalExtracted * 100`
+按如下方式计算百分比：
+- **Before：** `alreadyCovered / totalExtracted * 100`
+- **After：** `(alreadyCovered + greenRawCount) / totalExtracted * 100`
 
-Use `greenRawCount` (the number of unique raw commands the green patterns cover), not `patternsReturned` (which is just the number of normalized patterns).
+使用 `greenRawCount`（绿色模式覆盖的唯一原始命令数量），而不是 `patternsReturned`（这只是规范化后的模式数量）。
 
-## Step 4: Get User Confirmation
+## 步骤 4：获取用户确认
 
-The recommendations table is already displayed. Use the platform's blocking question tool to ask for the decision:
+推荐表格已经显示。使用平台的阻塞式提问工具询问决定：
 
-1. **Apply all to user settings** (`~/.claude/settings.json`)
-2. **Apply all to project settings** (`.claude/settings.json`)
-3. **Skip**
+1. **全部应用到用户设置**（`~/.claude/settings.json`）
+2. **全部应用到项目设置**（`.claude/settings.json`）
+3. **跳过**
 
-If the user wants to exclude specific items, they can reply in free text (e.g., "all except 3 and 7 to user settings"). The numbered table is already visible for reference -- no need to re-list items in the question tool.
+如果用户想要排除特定项，他们可以用自由文本回复（例如 "all except 3 and 7 to user settings"）。编号表格已经可见 —— 无需在提问工具中重新列出项目。
 
-## Step 5: Apply to Settings
+## 步骤 5：应用到设置
 
-For each target settings file:
+对于每个目标设置文件：
 
-1. Read the current file (create `{ "permissions": { "allow": [] } }` if it doesn't exist)
-2. Append new patterns to `permissions.allow`, avoiding duplicates
-3. Sort the allow array alphabetically
-4. Write back with 2-space indentation
-5. **Verify the write** -- tell the user you're validating the JSON before running this command, e.g., "Verifying settings.json is valid JSON..." The command looks alarming without context:
+1. 读取当前文件（如果不存在则创建 `{ "permissions": { "allow": [] } }`）
+2. 将新模式附加到 `permissions.allow`，避免重复
+3. 按字母顺序排序 allow 数组
+4. 以 2 空格缩进写回
+5. **验证写入** —— 在运行此命令之前告诉用户你正在验证 JSON，例如 "Verifying settings.json is valid JSON..." 该命令在没有上下文的情况下看起来令人担忧：
    ```bash
    node -e "JSON.parse(require('fs').readFileSync('<path>','utf8'))"
    ```
-   If this fails, the file is invalid JSON. Immediately restore from the content read in step 1 and report the error. Do not continue to other files.
+   如果失败，文件是无效 JSON。立即从步骤 1 中读取的内容恢复并报告错误。不要继续处理其他文件。
 
-After successful verification:
+验证成功后：
 
 ```
 Applied N rules to ~/.claude/settings.json
@@ -151,10 +151,10 @@ Applied M rules to .claude/settings.json
 These commands will no longer trigger permission prompts.
 ```
 
-If `.claude/settings.json` was modified and is tracked by git, mention that committing it would benefit teammates.
+如果 `.claude/settings.json` 被修改且受 git 跟踪，提及提交它将有益于团队成员。
 
-## Edge Cases
+## 边界情况
 
-- **No project context** (running outside a project): Only offer user-level settings as write target.
-- **Settings file doesn't exist**: Create it with `{ "permissions": { "allow": [] } }`. For `.claude/settings.json`, also create the `.claude/` directory if needed.
-- **Deny rules**: If a deny rule already blocks a command, warn rather than adding an allow rule (deny takes precedence in Claude Code).
+- **没有项目上下文**（在项目外运行）：仅提供用户级设置作为写入目标。
+- **设置文件不存在**：使用 `{ "permissions": { "allow": [] } }` 创建它。对于 `.claude/settings.json`，如有需要也创建 `.claude/` 目录。
+- **Deny 规则**：如果已有的 deny 规则阻止了某个命令，发出警告而不是添加 allow 规则（在 Claude Code 中 deny 优先）。

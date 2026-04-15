@@ -1,6 +1,6 @@
 ---
 name: skill-one
-description: Sample skill
+description: 示例 skill
 ---
 
 Skill body.

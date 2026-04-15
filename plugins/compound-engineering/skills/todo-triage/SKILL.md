@@ -1,70 +1,70 @@
 ---
 name: todo-triage
-description: Use when reviewing pending todos for approval, prioritizing code review findings, or interactively categorizing work items
-argument-hint: "[findings list or source type]"
+description: 在审查 pending todo 以批准、确定代码审查发现的优先级或交互式分类工作项时使用
+argument-hint: "[发现列表或源类型]"
 disable-model-invocation: true
 ---
 
-# Todo Triage
+# Todo 分类
 
-Interactive workflow for reviewing pending todos one by one and deciding whether to approve, skip, or modify each.
+交互式工作流，用于逐一审查 pending todo 并决定批准、跳过或修改每一项。
 
-**Do not write code during triage.** This is purely for review and prioritization -- implementation happens in `/todo-resolve`.
+**不要在分类期间编写代码。** 这纯粹用于审查和确定优先级——实现在 `/todo-resolve` 中进行。
 
-- First set the /model to Haiku
-- Read all pending todos from `.context/compound-engineering/todos/` and legacy `todos/` directories
+- 首先将 /model 设置为 Haiku
+- 从 `.context/compound-engineering/todos/` 和遗留的 `todos/` 目录中读取所有 pending todo
 
-## Workflow
+## 工作流
 
-### 1. Present Each Finding
+### 1. 展示每个发现
 
-For each pending todo, present it clearly with severity, category, description, location, problem scenario, proposed solution, and effort estimate. Then ask:
+对于每个 pending todo，清晰地展示其严重级别、类别、描述、位置、问题场景、建议解决方案和工作量估算。然后询问：
 
 ```
-Do you want to add this to the todo list?
-1. yes - approve and mark ready
-2. next - skip (deletes the todo file)
-3. custom - modify before approving
+是否要将此项添加到 todo 列表？
+1. yes - 批准并标记为 ready
+2. next - 跳过（删除 todo 文件）
+3. custom - 在批准前修改
 ```
 
-Use severity levels: 🔴 P1 (CRITICAL), 🟡 P2 (IMPORTANT), 🔵 P3 (NICE-TO-HAVE).
+使用严重级别：🔴 P1（严重）、🟡 P2（重要）、🔵 P3（锦上添花）。
 
-Include progress tracking in each header: `Progress: 3/10 completed`
+在每个标题中包含进度跟踪：`进度: 3/10 已完成`
 
-### 2. Handle Decision
+### 2. 处理决定
 
-**yes:** Rename file from `pending` -> `ready` in both filename and frontmatter. Fill the Recommended Action section. If creating a new todo (not updating existing), use the naming convention from the `todo-create` skill.
+**yes：** 将文件名从 `pending` 重命名为 `ready`，同时修改文件名和 frontmatter。填写推荐操作部分。如果是创建新 todo（而非更新现有 todo），请使用 `todo-create` skill 的命名约定。
 
-Priority mapping: 🔴 P1 -> `p1`, 🟡 P2 -> `p2`, 🔵 P3 -> `p3`
+优先级映射：🔴 P1 -> `p1`，🟡 P2 -> `p2`，🔵 P3 -> `p3`
 
-Confirm: "✅ Approved: `{filename}` (Issue #{issue_id}) - Status: **ready**"
+确认："✅ 已批准：`{filename}`（Issue #{issue_id}）- 状态：**ready**"
 
-**next:** Delete the todo file. Log as skipped for the final summary.
+**next：** 删除 todo 文件。在最终摘要中记录为已跳过。
 
-**custom:** Ask what to modify, update, re-present, ask again.
+**custom：** 询问要修改什么，更新后重新展示，再次询问。
 
-### 3. Final Summary
+### 3. 最终摘要
 
-After all items processed:
+处理完所有项目后：
 
 ```markdown
-## Triage Complete
+## 分类完成
 
-**Total Items:** [X] | **Approved (ready):** [Y] | **Skipped:** [Z]
+**总项目数：** [X] | **已批准（ready）：** [Y] | **已跳过：** [Z]
 
-### Approved Todos (Ready for Work):
-- `042-ready-p1-transaction-boundaries.md` - Transaction boundary issue
+### 已批准的 Todos（准备工作）：
+- `042-ready-p1-transaction-boundaries.md` - 事务边界问题
 
-### Skipped (Deleted):
-- Item #5: [reason]
+### 已跳过（已删除）：
+- 项目 #5: [原因]
 ```
 
-### 4. Next Steps
+### 4. 后续步骤
 
 ```markdown
-What would you like to do next?
+接下来想做什么？
 
-1. run /todo-resolve to resolve the todos
-2. commit the todos
-3. nothing, go chill
+1. 运行 /todo-resolve 来解析这些 todo
+2. 提交这些 todo
+3. 什么都不做，去休息
 ```

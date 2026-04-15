@@ -12,7 +12,7 @@ export async function syncToOpenClaw(
 
   if (Object.keys(config.mcpServers).length > 0) {
     console.warn(
-      "Warning: OpenClaw MCP sync is skipped because the current official OpenClaw docs do not clearly document an MCP server config contract.",
+      "警告：OpenClaw 的 MCP 同步已跳过，因为当前官方 OpenClaw 文档未明确记录 MCP 服务器配置约定。",
     )
   }
 }

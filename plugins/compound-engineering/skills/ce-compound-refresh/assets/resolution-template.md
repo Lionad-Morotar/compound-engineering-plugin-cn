@@ -1,90 +1,90 @@
-# Resolution Templates
+# 解决方案模板
 
-Choose the template matching the problem_type track (see `references/schema.yaml`).
+根据 problem_type 所属轨道选择对应模板（参见 `references/schema.yaml`）。
 
 ---
 
-## Bug Track Template
+## Bug 轨道模板
 
-Use for: `build_error`, `test_failure`, `runtime_error`, `performance_issue`, `database_issue`, `security_issue`, `ui_bug`, `integration_issue`, `logic_error`
+适用于：`build_error`、`test_failure`、`runtime_error`、`performance_issue`、`database_issue`、`security_issue`、`ui_bug`、`integration_issue`、`logic_error`
 
 ```markdown
 ---
-title: [Clear problem title]
+title: [清晰的问题标题]
 date: [YYYY-MM-DD]
-category: [docs/solutions subdirectory]
-module: [Module or area]
-problem_type: [schema enum]
-component: [schema enum]
+category: [docs/solutions 子目录]
+module: [模块或区域]
+problem_type: [schema 枚举值]
+component: [schema 枚举值]
 symptoms:
-  - [Observable symptom 1]
-root_cause: [schema enum]
-resolution_type: [schema enum]
-severity: [schema enum]
+  - [可观察的症状 1]
+root_cause: [schema 枚举值]
+resolution_type: [schema 枚举值]
+severity: [schema 枚举值]
 tags: [keyword-one, keyword-two]
 ---
 
-# [Clear problem title]
+# [清晰的问题标题]
 
-## Problem
-[1-2 sentence description of the issue and user-visible impact]
+## 问题
+[1-2 句话描述问题及其对用户可见的影响]
 
-## Symptoms
-- [Observable symptom or error]
+## 症状
+- [可观察的症状或错误]
 
-## What Didn't Work
-- [Attempted fix and why it failed]
+## 未生效的尝试
+- [尝试过的修复方法及其失败原因]
 
-## Solution
-[The fix that worked, including code snippets when useful]
+## 解决方案
+[最终生效的修复，必要时包含代码片段]
 
-## Why This Works
-[Root cause explanation and why the fix addresses it]
+## 为什么有效
+[根本原因解释以及修复方法为何能解决它]
 
-## Prevention
-- [Concrete practice, test, or guardrail]
+## 预防措施
+- [具体的实践、测试或防护机制]
 
-## Related Issues
-- [Related docs or issues, if any]
+## 相关问题
+- [相关文档或 issue，如有]
 ```
 
 ---
 
-## Knowledge Track Template
+## 知识轨道模板
 
-Use for: `best_practice`, `documentation_gap`, `workflow_issue`, `developer_experience`
+适用于：`best_practice`、`documentation_gap`、`workflow_issue`、`developer_experience`
 
 ```markdown
 ---
-title: [Clear, descriptive title]
+title: [清晰、描述性的标题]
 date: [YYYY-MM-DD]
-category: [docs/solutions subdirectory]
-module: [Module or area]
-problem_type: [schema enum]
-component: [schema enum]
-severity: [schema enum]
+category: [docs/solutions 子目录]
+module: [模块或区域]
+problem_type: [schema 枚举值]
+component: [schema 枚举值]
+severity: [schema 枚举值]
 applies_when:
-  - [Condition where this applies]
+  - [适用条件]
 tags: [keyword-one, keyword-two]
 ---
 
-# [Clear, descriptive title]
+# [清晰、描述性的标题]
 
-## Context
-[What situation, gap, or friction prompted this guidance]
+## 背景
+[促使产生此指导的情境、缺口或摩擦]
 
-## Guidance
-[The practice, pattern, or recommendation with code examples when useful]
+## 指导
+[实践、模式或建议，必要时包含代码示例]
 
-## Why This Matters
-[Rationale and impact of following or not following this guidance]
+## 重要性
+[遵循或不遵循此指导的理由和影响]
 
-## When to Apply
-- [Conditions or situations where this applies]
+## 适用时机
+- [适用条件或情境]
 
-## Examples
-[Concrete before/after or usage examples showing the practice in action]
+## 示例
+[具体的 before/after 或用例示例，展示实践的实际应用]
 
-## Related
-- [Related docs or issues, if any]
+## 相关
+- [相关文档或 issue，如有]
 ```

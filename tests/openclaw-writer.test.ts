@@ -6,7 +6,7 @@ import { writeOpenClawBundle } from "../src/targets/openclaw"
 import type { OpenClawBundle } from "../src/types/openclaw"
 
 describe("writeOpenClawBundle", () => {
-  test("writes openclaw.plugin.json with a configSchema", async () => {
+  test("写入包含 configSchema 的 openclaw.plugin.json", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "openclaw-writer-"))
     const bundle: OpenClawBundle = {
       manifest: {

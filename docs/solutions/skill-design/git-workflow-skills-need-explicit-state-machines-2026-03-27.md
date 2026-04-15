@@ -1,15 +1,15 @@
 ---
-title: "Git workflow skills need explicit state machines for branch, push, and PR state"
+title: "Git 工作流 skill 需要为分支、推送和 PR 状态引入显式状态机"
 category: skill-design
 date: 2026-03-27
 module: plugins/compound-engineering/skills/git-commit and git-commit-push-pr
 problem_type: best_practice
 component: tooling
 symptoms:
-  - Detached HEAD could fall through to invalid push or PR paths
-  - Untracked-only work could be misclassified as a clean working tree
-  - PR detection could select the wrong PR or mis-handle the no-PR case
-  - Default-branch flows could attempt invalid "open a PR from the default branch" behavior
+  - Detached HEAD 可能落入无效的推送或 PR 路径
+  - 仅有未跟踪文件的工作可能被误判为干净的工作树
+  - PR 检测可能选错 PR 或错误处理无 PR 的情况
+  - 默认分支工作流可能尝试执行"从默认分支开 PR"的无效行为
 root_cause: missing_workflow_step
 resolution_type: workflow_improvement
 severity: high
@@ -23,49 +23,49 @@ tags:
   - default-branch
 ---
 
-# Git workflow skills need explicit state machines for branch, push, and PR state
+# Git 工作流 skill 需要为分支、推送和 PR 状态引入显式状态机
 
-## Problem
+## 问题
 
-The `git-commit` and `git-commit-push-pr` skills had accumulated branch-state and PR-state bugs because they described Git flow in broad prose instead of modeling the workflow as a sequence of explicit state checks. Small wording changes kept introducing regressions around detached HEAD, untracked files, upstream detection, default-branch pushes, and PR lookup.
+`git-commit` 和 `git-commit-push-pr` skill 积累了分支状态和 PR 状态的 bug，因为它们用宽泛的散文描述 Git 流程，而不是将工作流建模为一系列显式状态检查序列。微小的措辞改动不断导致 detached HEAD、未跟踪文件、上游检测、默认分支推送和 PR 查找等方面的回归。
 
-## Symptoms
+## 症状
 
-- `git push -u origin HEAD` could be reached from detached HEAD, where Git rejects the push because `HEAD` is not a branch ref
-- A repo with only untracked files could be treated as "nothing changed" because `git diff HEAD` is empty for untracked files
-- A no-PR branch could trigger an error path that looked like a fatal failure instead of an expected "no PR for this branch" state
-- `gh pr list --head "<branch>"` could match an unrelated PR from another fork with the same branch name
-- Clean-working-tree flows on the default branch could push default-branch commits and then try to open a PR from the default branch to itself
+- 从 detached HEAD 可能执行到 `git push -u origin HEAD`，Git 会拒绝推送，因为 `HEAD` 不是分支引用
+- 仅有未跟踪文件的仓库可能被当作"无变化"，因为 `git diff HEAD` 对未跟踪文件为空
+- 无 PR 的分支可能触发看起来像致命错误的路径，而不是预期的"该分支无 PR"状态
+- `gh pr list --head "<branch>"` 可能匹配到另一个 fork 中同名分支的无关 PR
+- 默认分支上的干净工作树流程可能推送默认分支提交，然后尝试从默认分支向自身开 PR
 
-## What Didn't Work
+## 无效的做法
 
-- Using a single early `git branch --show-current` result and referring back to it later. Once the workflow creates a branch, the earlier value is stale.
-- Using `git diff HEAD` as the definition of "has changes." It does not account for untracked files.
-- Treating every non-zero exit from `gh pr view` as a fatal failure. "No PR for this branch" is often a normal branch state.
-- Letting the shell tool surface that expected `gh pr view` non-zero exit as a visible failed step. Even when the logic recovers correctly, the UX looks broken and pushes future edits toward less-correct commands.
-- Switching from `gh pr view` to `gh pr list --head "<branch>"` to avoid the no-PR error path. This improved ergonomics but weakened correctness because `gh pr list` cannot disambiguate `<owner>:<branch>`.
-- Adding a "clean working tree" fast path before re-checking whether the current branch was still the default branch. That let the workflow skip the feature-branch safety gate and head straight toward invalid push/PR transitions.
+- 单次提前获取 `git branch --show-current` 结果并在后续引用。一旦工作流创建了分支，先前的值就过时了。
+- 使用 `git diff HEAD` 作为"有变化"的定义。它未考虑未跟踪文件。
+- 将 `gh pr view` 的每个非零退出都视为致命失败。"该分支无 PR"通常是一种正常的分支状态。
+- 让 shell 工具将预期的 `gh pr view` 非零退出显示为可见的失败步骤。即使逻辑正确恢复，UX 看起来也是坏的，并会促使未来的编辑转向不太正确的命令。
+- 从 `gh pr view` 切换到 `gh pr list --head "<branch>"` 以避开无 PR 错误路径。这改善了体验但削弱了正确性，因为 `gh pr list` 无法区分 `<owner>:<branch>`。
+- 在重新检查当前分支是否仍是默认分支之前添加"干净工作树"快速路径。这让工作流跳过了功能分支安全门，直接走向了无效的推送/PR 转换。
 
-## Solution
+## 解决方案
 
-Treat the skill as a small state machine. For each transition, run the command that answers the next question directly, then branch on that result instead of carrying state forward in prose.
+将 skill 视为一个小型状态机。对于每个转换，直接运行回答下一个问题的命令，然后根据结果分支，而不是用散文将状态向前传递。
 
-### 1. Use `git status` as the source of truth for working-tree cleanliness
+### 1. 使用 `git status` 作为工作树干净程度的唯一真相来源
 
-Use the `git status` result from Step 1 to decide whether the tree is clean. This covers staged, modified, and untracked files.
+使用第 1 步的 `git status` 结果来判断树是否干净。这涵盖了已暂存、已修改和未跟踪的文件。
 
 ```text
-Clean working tree:
-- no staged files
-- no modified files
-- no untracked files
+干净的工作树：
+- 无已暂存文件
+- 无已修改文件
+- 无未跟踪文件
 ```
 
-Do not use `git diff HEAD` as the cleanliness check.
+不要使用 `git diff HEAD` 作为干净程度检查。
 
-### 2. Re-read branch state after every branch-changing transition
+### 2. 每次分支变更转换后重新读取分支状态
 
-When the workflow starts in detached HEAD:
+当工作流从 detached HEAD 开始时：
 
 ```bash
 git branch --show-current
@@ -73,183 +73,183 @@ git checkout -b <branch-name>
 git branch --show-current
 ```
 
-The second `git branch --show-current` is not redundant. It converts "the skill thinks it created branch X" into "Git says the current branch is X."
+第二次 `git branch --show-current` 并非冗余。它将"skill 认为自己创建了分支 X"转换为"Git 说当前分支是 X"。
 
-Apply the same pattern before default-branch safety checks:
+在默认分支安全检查之前应用相同的模式：
 
 ```bash
 git branch --show-current
 ```
 
-Run it again at the moment the decision is needed. Do not rely on a branch value captured earlier in the workflow.
+在需要决策的时刻再次运行它。不要依赖工作流早期捕获的分支值。
 
-### 3. Split "upstream exists" from "there are unpushed commits"
+### 3. 将"上游存在"与"有未推送提交"分开
 
-Check upstream existence first:
+首先检查上游是否存在：
 
 ```bash
 git rev-parse --abbrev-ref --symbolic-full-name @{u}
 ```
 
-Only if that succeeds, check for unpushed commits:
+仅当成功时，才检查未推送提交：
 
 ```bash
 git log <upstream>..HEAD --oneline
 ```
 
-This avoids conflating "no upstream configured yet" with "nothing to push."
+这避免了将"尚未配置上游"与"无需推送"混为一谈。
 
-### 4. Prefer current-branch `gh pr view` semantics over bare branch-name search
+### 4. 优先使用当前分支的 `gh pr view` 语义，而非裸分支名搜索
 
-For "does this branch already have a PR?" use:
+对于"该分支是否已有 PR？"，使用：
 
 ```bash
 gh pr view --json url,title,state
 ```
 
-Interpret it as a state check:
+将其解释为状态检查：
 
-- PR data returned -> PR exists for the current branch
-- Non-zero exit with output indicating no PR for the current branch -> expected "no PR yet" state
-- Any other failure -> real error
+- 返回 PR 数据 -> 当前分支存在 PR
+- 非零退出且输出表明当前分支无 PR -> 预期的"尚无 PR"状态
+- 任何其他失败 -> 真正的错误
 
-When the shell/tooling layer renders non-zero exits as scary visible failures, wrap the command so the skill captures both the output and exit code and then interprets them explicitly. The user should see "no PR for this branch" as a normal state transition, not as a broken Bash step.
+当 shell/工具层将非零退出渲染为可怕的可见失败时，包装命令以便 skill 同时捕获输出和退出码，然后显式解释它们。用户应将"该分支无 PR"视为正常的状态转换，而不是一个损坏的 Bash 步骤。
 
-This keeps PR detection tied to the current branch context instead of a bare branch name that may be reused across forks.
+这保持了 PR 检测与当前分支上下文的关联，而不是与可能在不同 fork 中重复使用的裸分支名关联。
 
-### 5. Keep the default-branch safety gate ahead of push/PR transitions
+### 5. 将默认分支安全门保持在推送/PR 转换之前
 
-If the current branch is `main`, `master`, or the resolved default branch, and the workflow is about to push or create a PR:
+如果当前分支是 `main`、`master` 或解析出的默认分支，且工作流即将推送或创建 PR：
 
-- ask whether to create a feature branch first
-- if the user agrees, create the branch and re-read the branch name
-- if the user declines in `git-commit-push-pr`, stop rather than trying to open a PR from the default branch
+- 询问是否先创建功能分支
+- 如果用户同意，创建分支并重新读取分支名
+- 如果用户在 `git-commit-push-pr` 中拒绝，则停止，而不是尝试从默认分支开 PR
 
-This prevents "push default branch, then attempt impossible PR flow" behavior.
+这防止了"推送默认分支，然后尝试不可能的 PR 流程"行为。
 
-## Why This Works
+## 为什么这有效
 
-Git workflows look linear in prose but are actually stateful. Detached HEAD, missing upstreams, untracked files, and existing-vs-missing PRs are all separate dimensions of state. The bug pattern was always the same: the skill would observe one dimension once, then assume it remained true after a later transition.
+Git 工作流在散文中看起来是线性的，但实际上是有状态的。Detached HEAD、缺失的上游、未跟踪的文件、存在/不存在的 PR 都是状态的独立维度。bug 模式总是相同的：skill 在某个时刻观察了一个维度，然后假设在后续转换后它仍然为真。
 
-The fix is not more prose. The fix is explicit re-checks at each transition boundary:
+修复方法不是更多的散文。修复方法是在每个转换边界进行显式重新检查：
 
-- branch state after branch creation
-- cleanliness from `git status`, not a partial diff
-- upstream existence before unpushed-commit checks
-- PR existence tied to the current branch, not only its name
-- default-branch safety before any push/PR transition
+- 分支创建后检查分支状态
+- 从 `git status` 而非部分 diff 判断干净程度
+- 检查未推送提交前先检查上游存在性
+- PR 存在性与当前分支绑定，而非仅与其名称绑定
+- 任何推送/PR 转换前进行默认分支安全检查
 
-This turns a brittle narrative into a deterministic control flow with a small number of clear state transitions.
+这将脆弱的叙述转变为确定性控制流，具有少量清晰的状态转换。
 
-## Edge Cases We Hit While Fixing This
+## 修复过程中遇到的边界情况
 
-These were not hypothetical concerns. Each one showed up while revising `git-commit` and `git-commit-push-pr`, and several "fixes" introduced a new bug one step later in the flow.
+这些不是假设性的担忧。每一个在修订 `git-commit` 和 `git-commit-push-pr` 时都真实出现过，而且 several "修复" 在流程的下一步引入了新 bug。
 
-### 1. Detached HEAD can reappear as a later bug even after it seems "handled"
+### 1. Detached HEAD 即使在看似"已处理"后仍可能作为后续 bug 重新出现
 
-An early version only guarded detached HEAD in the PR-detection step. That looked fine until the workflow added a "clean working tree" shortcut before PR detection. In detached HEAD with committed local work, that shortcut could jump directly to push logic and hit:
+早期版本只在 PR 检测步骤中防护了 detached HEAD。这在工作流于 PR 检测前添加了"干净工作树"快捷方式时看起来没问题。在 detached HEAD 且有已提交的本地工作时，该快捷方式可能直接跳转到推送逻辑并命中：
 
 ```bash
 git push -u origin HEAD
 ```
 
-which fails because detached HEAD is not a branch ref.
+这会失败，因为 detached HEAD 不是分支引用。
 
-Learning: detached HEAD must be handled before any later shortcut can skip around it.
+教训：detached HEAD 必须在任何后续快捷方式能够绕过它之前处理。
 
-### 2. Creating a branch is not enough; the skill must re-read which branch Git says is current
+### 2. 创建分支还不够；skill 必须重新读取 Git 所说的当前分支
 
-Another revision created a branch from detached HEAD but still described later steps as using "the branch name from Step 1." If Step 1 originally ran in detached HEAD, that earlier branch value was empty. Later PR detection could still use the stale empty value.
+另一个修订从 detached HEAD 创建了分支，但后续步骤仍描述为使用"第 1 步中的分支名"。如果第 1 步最初在 detached HEAD 中运行，那个先前的分支值是空的。后续的 PR 检测仍可能使用过时的空值。
 
-Learning: after `git checkout -b <branch-name>`, run `git branch --show-current` again and treat that output as the only trusted branch name.
+教训：在 `git checkout -b <branch-name>` 之后，再次运行 `git branch --show-current` 并将该输出视为唯一可信的分支名。
 
-### 3. Bare branch-name PR lookup fixed one problem and created another
+### 3. 裸分支名 PR 查找解决了一个问题却制造了另一个
 
-We switched from `gh pr view` to:
+我们从 `gh pr view` 切换到了：
 
 ```bash
 gh pr list --head "<branch>" --json url,title,state --jq '.[0] // empty'
 ```
 
-because `gh pr view` was surfacing a non-zero exit when no PR existed. That improved the no-PR path, but it introduced a correctness problem: `gh pr list --head` matches on branch name only, and GitHub CLI does not support `<owner>:<branch>` syntax for that flag. In a multi-fork repo, another person's PR can reuse the same branch name.
+因为 `gh pr view` 在没有 PR 时会显示非零退出。这改善了无 PR 路径，但引入了正确性问题：`gh pr list --head` 仅按分支名匹配，GitHub CLI 不支持该 flag 的 `<owner>:<branch>` 语法。在多 fork 仓库中，其他人的 PR 可能重用相同的分支名。
 
-Learning: for "PR for the current branch," `gh pr view` is safer even if the no-PR state must be interpreted explicitly.
+教训：对于"当前分支的 PR"，`gh pr view` 更安全，即使无 PR 状态必须显式解释。
 
-### 4. "No PR" is not an error in the workflow, even if the CLI exits non-zero
+### 4. "无 PR" 在工作流中不是错误，即使 CLI 以非零退出
 
-The original reason for changing away from `gh pr view` was that a branch with no PR looked like a command failure. But for this workflow, "no PR yet" is often the expected state and should lead to creation logic, not stop the skill.
+改用 `gh pr list` 的最初原因是 `gh pr view` 在没有 PR 时会显示为命令失败。但对于这个工作流，"尚无 PR"通常是预期状态，应引向创建逻辑，而不是停止 skill。
 
-Learning: document expected non-zero exits as state transitions, not generic failures.
+教训：将预期的非零退出记录为状态转换，而非通用失败。
 
-### 5. `git diff HEAD` misses one of the most common commit cases: untracked files
+### 5. `git diff HEAD` 遗漏了最常见的提交场景之一：未跟踪文件
 
-At one point the skill used `git diff HEAD` to decide whether work existed. In a repo with only a newly created file, `git diff HEAD` is empty even though `git status` shows `?? file`.
+某个时刻 skill 使用 `git diff HEAD` 来判断是否存在工作。在仅有一个新建文件的仓库中，`git diff HEAD` 为空，尽管 `git status` 显示 `?? file`。
 
-Learning: untracked-only work is a first-class case. Use `git status` as the cleanliness check.
+教训：仅含未跟踪文件的工作是一等场景。使用 `git status` 作为干净程度检查。
 
-### 6. "No upstream" and "nothing to push" are different states
+### 6. "无上游"和"无需推送"是不同的状态
 
-An early shortcut treated an error from `git log @{u}..HEAD` as "nothing to push." That is wrong on a new feature branch with local commits but no upstream yet. The branch still needs its first push.
+一个早期的快捷方式将 `git log @{u}..HEAD` 的错误视为"无需推送"。这对于有本地提交但尚无上游的新功能分支是错误的。该分支仍需要首次推送。
 
-Learning: first check whether an upstream exists, then check whether there are unpushed commits.
+教训：首先检查上游是否存在，然后检查是否有未推送提交。
 
-### 7. Default-branch safety can be bypassed by a convenience shortcut
+### 7. 默认分支安全可能被便利快捷方式绕过
 
-Another revision added a clean-working-tree shortcut that said "if there are unpushed commits, skip commit and continue to push." That worked on feature branches but accidentally skipped the normal "don't work directly on main/default branch" safety gate. The result was: push default-branch commits, then head toward PR creation.
+另一个修订添加了一个干净工作树快捷方式，说"如果有未推送提交，跳过提交并继续推送"。这在功能分支上有效，但意外地跳过了正常的"不要直接在 main/默认分支上工作"安全门。结果是：推送默认分支提交，然后走向 PR 创建。
 
-Learning: every path that can lead to push or PR creation must pass through a default-branch safety check.
+教训：每条可能导致推送或 PR 创建的路径都必须经过默认分支安全检查。
 
-### 8. Declining feature-branch creation on the default branch must stop the PR workflow
+### 8. 在默认分支上拒绝创建功能分支必须停止 PR 工作流
 
-One fix asked the user whether to create a feature branch first when clean-tree logic found unpushed default-branch commits. But if the user declined, the workflow still continued to push and then attempt PR creation. That leads to an impossible "open a PR from the default branch to itself" situation.
+一个修复在干净工作树逻辑发现默认分支有未推送提交时询问用户是否先创建功能分支。但如果用户拒绝，工作流仍继续推送并尝试 PR 创建。这会导致不可能的"从默认分支向自身开 PR"情况。
 
-Learning: in `git-commit-push-pr`, declining feature-branch creation on the default branch is a stop condition, not a continue condition.
+教训：在 `git-commit-push-pr` 中，在默认分支上拒绝创建功能分支是停止条件，而非继续条件。
 
-### 9. Clean-working-tree shortcuts interact with branch safety, PR state, and upstream state all at once
+### 9. 干净工作树快捷方式同时与分支安全、PR 状态和上游状态交互
 
-The hardest bugs came from the "no local edits, but there may still be work to do" path. That single branch of logic had to answer all of these:
+最难的 bug 来自"无本地编辑，但可能仍有工作要做"路径。这一单一逻辑分支必须回答以下所有问题：
 
-- Is the current branch detached?
-- Is the current branch the default branch?
-- Does the branch have an upstream?
-- Are there unpushed commits?
-- Does a PR already exist?
+- 当前分支是否 detached？
+- 当前分支是否是默认分支？
+- 该分支是否有上游？
+- 是否有未推送提交？
+- 是否已存在 PR？
 
-Missing any one of those checks produced a new bug.
+遗漏任何一个检查都会产生新 bug。
 
-Learning: clean-working-tree shortcuts are the highest-risk part of Git workflow skills because they combine the most state dimensions at once.
+教训：干净工作树快捷方式是 Git 工作流 skill 中风险最高的部分，因为它们同时结合了最多的状态维度。
 
-### 10. Git workflow skills are unusually prone to whack-a-mole regressions
+### 10. Git 工作流 skill 异常容易陷入打地鼠式回归
 
-The meta-pattern across all these fixes was:
+所有这些修复的元模式是：
 
-1. Improve one failure mode
-2. Reveal that another state transition was only implicitly modeled
-3. Add a new branch in the prose
-4. Discover that the new branch skipped a previously safe checkpoint
+1. 改进一种失败模式
+2. 发现另一个状态转换只是隐式建模的
+3. 在散文中添加一个新分支
+4. 发现新分支绕过了之前安全的一个检查点
 
-Learning: these skills should be designed and reviewed like tiny state machines, not as narrative instructions. Any change to one state transition should trigger a walkthrough of all adjacent states before considering the skill fixed.
+教训：这些 skill 应像小型状态机一样设计和审查，而不是作为叙述性指令。在认为 skill 已修复之前，任何对一个状态转换的更改都应触发对所有相邻状态的遍历。
 
-## Prevention
+## 预防措施
 
-- For Git/GitHub skills, treat workflow design as a state machine, not as a linear checklist.
-- Re-run the command that answers the current question at the point of decision. Do not rely on values gathered earlier if a mutating command may have changed them.
-- Use `git status` for "is there local work?" and reserve `git diff` for describing content, not determining whether work exists.
-- Model expected non-zero CLI exits explicitly when they represent state, such as `gh pr view` on a branch with no PR.
-- When a tool visually highlights non-zero exits as failures, capture the exit code yourself for expected state probes so correct logic does not still look broken to the user.
-- Avoid branch-name-only PR detection for multi-fork repos. If the command cannot disambiguate branch ownership, prefer a current-branch-aware command even if the failure path is slightly messier.
-- Keep default-branch safety checks in every path that can lead to push or PR creation, including "clean working tree but unpushed commits" shortcuts.
-- When editing skill logic, manually walk these cases before considering the change complete:
-  - detached HEAD with uncommitted changes
-  - detached HEAD with committed but unpushed work
-  - untracked-only files
-  - feature branch with no upstream
-  - feature branch with upstream and no PR
-  - feature branch with upstream and an existing PR
-  - default branch with unpushed commits
-  - non-`main` default branch names such as `develop` or `trunk`
+- 对于 Git/GitHub skill，将工作流设计视为状态机，而非线性检查清单。
+- 在决策点重新运行回答当前问题的命令。如果可能已发生变更命令，不要依赖早期收集的值。
+- 使用 `git status` 判断"是否有本地工作？"，将 `git diff` 保留用于描述内容，而非判断是否存在工作。
+- 当预期非零 CLI 退出代表状态时，显式建模它们，例如对无 PR 分支执行 `gh pr view`。
+- 当工具将非零退出视觉上高亮为失败时，自行捕获退出码以进行预期状态探测，这样正确逻辑对用户来说仍看起来是正常的。
+- 避免在多 fork 仓库中仅使用分支名进行 PR 检测。如果命令无法区分分支所有者，即使失败路径稍微麻烦一些，也优先使用感知当前分支的命令。
+- 在每条可能导致推送或 PR 创建的路径中保留默认分支安全检查，包括"干净工作树但有未推送提交"快捷方式。
+- 编辑 skill 逻辑时，在认为更改完成前手动遍历以下情况：
+  - 有未提交更改的 detached HEAD
+  - 有已提交但未推送工作的 detached HEAD
+  - 仅含未跟踪文件
+  - 无上游的功能分支
+  - 有上游但无 PR 的功能分支
+  - 有上游且已有 PR 的功能分支
+  - 有未推送提交的默认分支
+  - 非 `main` 的默认分支名，如 `develop` 或 `trunk`
 
-## Related Issues
+## 相关问题
 
 - [docs/solutions/skill-design/script-first-skill-architecture.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/miami-v2/docs/solutions/skill-design/script-first-skill-architecture.md)
 - [docs/solutions/skill-design/pass-paths-not-content-to-subagents-2026-03-26.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/miami-v2/docs/solutions/skill-design/pass-paths-not-content-to-subagents-2026-03-26.md)

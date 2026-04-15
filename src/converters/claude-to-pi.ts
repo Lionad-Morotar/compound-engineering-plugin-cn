@@ -94,7 +94,7 @@ function convertAgent(agent: ClaudeAgent, usedNames: Set<string>): PiGeneratedSk
 export function transformContentForPi(body: string): string {
   let result = body
 
-  // Task repo-research-analyst(feature_description) or Task compound-engineering:research:repo-research-analyst(args)
+  // Task repo-research-analyst(feature_description) 或 Task compound-engineering:research:repo-research-analyst(args)
   // -> Run subagent with agent="repo-research-analyst" and task="feature_description"
   const taskPattern = /^(\s*-?\s*)Task\s+([a-z][a-z0-9:-]*)\(([^)]*)\)/gm
   result = result.replace(taskPattern, (_match, prefix: string, agentName: string, args: string) => {
@@ -106,13 +106,13 @@ export function transformContentForPi(body: string): string {
       : `${prefix}Run subagent with agent=\"${skillName}\".`
   })
 
-  // Claude-specific tool references
+  // Claude 特定的工具引用
   result = result.replace(/\bAskUserQuestion\b/g, "ask_user_question")
   result = result.replace(/\bTodoWrite\b/g, "file-based todos (todos/ + /skill:todo-create)")
   result = result.replace(/\bTodoRead\b/g, "file-based todos (todos/ + /skill:todo-create)")
 
-  // /command-name or /workflows:command-name -> /workflows-command-name
-  const slashCommandPattern = /(?<![:\w])\/([a-z][a-z0-9_:-]*?)(?=[\s,."')\]}`]|$)/gi
+  // /command-name 或 /workflows:command-name -> /workflows-command-name
+  const slashCommandPattern = /(?<![:\w])\/([a-z][a-z0-9_:-]*?)(?=[^\w/:-]|$)/gi
   result = result.replace(slashCommandPattern, (match, commandName: string) => {
     if (commandName.includes("/")) return match
     if (["dev", "tmp", "etc", "usr", "var", "bin", "home"].includes(commandName)) {

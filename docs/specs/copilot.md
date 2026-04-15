@@ -1,8 +1,8 @@
-# GitHub Copilot Spec (Agents, Skills, MCP)
+# GitHub Copilot 规范（智能体、Skills、MCP）
 
 Last verified: 2026-02-14
 
-## Primary sources
+## 主要来源
 
 ```
 https://docs.github.com/en/copilot/reference/custom-agents-configuration
@@ -10,78 +10,78 @@ https://docs.github.com/en/copilot/concepts/agents/about-agent-skills
 https://docs.github.com/en/copilot/concepts/agents/coding-agent/mcp-and-coding-agent
 ```
 
-## Config locations
+## 配置位置
 
-| Scope | Path |
+| 范围 | 路径 |
 |-------|------|
-| Project agents | `.github/agents/*.agent.md` |
-| Project skills | `.github/skills/*/SKILL.md` |
-| Project instructions | `.github/copilot-instructions.md` |
-| Path-specific instructions | `.github/instructions/*.instructions.md` |
-| Project prompts | `.github/prompts/*.prompt.md` |
-| Org/enterprise agents | `.github-private/agents/*.agent.md` |
-| Personal skills | `~/.copilot/skills/*/SKILL.md` |
-| Directory instructions | `AGENTS.md` (nearest ancestor wins) |
+| 项目智能体 | `.github/agents/*.agent.md` |
+| 项目 skills | `.github/skills/*/SKILL.md` |
+| 项目指令 | `.github/copilot-instructions.md` |
+| 路径专属指令 | `.github/instructions/*.instructions.md` |
+| 项目提示词 | `.github/prompts/*.prompt.md` |
+| 组织/企业级智能体 | `.github-private/agents/*.agent.md` |
+| 个人 skills | `~/.copilot/skills/*/SKILL.md` |
+| 目录指令 | `AGENTS.md`（最近祖先优先） |
 
-## Agents (.agent.md files)
+## 智能体（.agent.md 文件）
 
-- Custom agents are Markdown files with YAML frontmatter stored in `.github/agents/`.
-- File extension is `.agent.md` (or `.md`). Filenames may only contain: `.`, `-`, `_`, `a-z`, `A-Z`, `0-9`.
-- `description` is the only required frontmatter field.
+- 自定义智能体是存储在 `.github/agents/` 中的带有 YAML frontmatter 的 Markdown 文件。
+- 文件扩展名为 `.agent.md`（或 `.md`）。文件名只能包含：`.`、`-`、`_`、`a-z`、`A-Z`、`0-9`。
+- `description` 是唯一必填的 frontmatter 字段。
 
-### Frontmatter fields
+### Frontmatter 字段
 
-| Field | Required | Default | Description |
+| 字段 | 必填 | 默认值 | 说明 |
 |-------|----------|---------|-------------|
-| `name` | No | Derived from filename | Display name |
-| `description` | **Yes** | — | What the agent does |
-| `tools` | No | `["*"]` | Tool access list. `[]` disables all tools. |
-| `target` | No | both | `vscode`, `github-copilot`, or omit for both |
-| `infer` | No | `true` | Auto-select based on task context |
-| `model` | No | Platform default | AI model (works in IDE, may be ignored on github.com) |
-| `mcp-servers` | No | — | MCP config (org/enterprise agents only) |
-| `metadata` | No | — | Arbitrary key-value annotations |
+| `name` | 否 | 从文件名派生 | 显示名称 |
+| `description` | **是** | — | 该智能体做什么 |
+| `tools` | 否 | `["*"]` | 工具访问列表。`[]` 禁用所有工具。 |
+| `target` | 否 | both | `vscode`、`github-copilot`，或省略以同时支持两者 |
+| `infer` | 否 | `true` | 根据任务上下文自动选择 |
+| `model` | 否 | 平台默认 | AI 模型（在 IDE 中有效，在 github.com 上可能被忽略） |
+| `mcp-servers` | 否 | — | MCP 配置（仅限组织/企业级智能体） |
+| `metadata` | 否 | — | 任意键值注解 |
 
-### Character limit
+### 字符限制
 
-Agent body content is limited to **30,000 characters**.
+智能体正文内容限制为 **30,000 字符**。
 
-### Tool names
+### 工具名称
 
-| Name | Aliases | Purpose |
+| 名称 | 别名 | 用途 |
 |------|---------|---------|
-| `execute` | `shell`, `Bash` | Run shell commands |
-| `read` | `Read` | Read files |
-| `edit` | `Edit`, `Write` | Modify files |
-| `search` | `Grep`, `Glob` | Search files |
-| `agent` | `Task` | Invoke other agents |
-| `web` | `WebSearch`, `WebFetch` | Web access |
+| `execute` | `shell`、`Bash` | 运行 shell 命令 |
+| `read` | `Read` | 读取文件 |
+| `edit` | `Edit`、`Write` | 修改文件 |
+| `search` | `Grep`、`Glob` | 搜索文件 |
+| `agent` | `Task` | 调用其他智能体 |
+| `web` | `WebSearch`、`WebFetch` | 网页访问 |
 
-## Skills (SKILL.md)
+## Skills（SKILL.md）
 
-- Skills follow the open SKILL.md standard (same format as Claude Code and Cursor).
-- A skill is a directory containing `SKILL.md` plus optional `scripts/`, `references/`, and `assets/`.
-- YAML frontmatter requires `name` and `description` fields.
-- Skills are loaded on-demand when Copilot determines relevance.
+- Skills 遵循开放的 SKILL.md 标准（与 Claude Code 和 Cursor 格式相同）。
+- 一个 skill 是包含 `SKILL.md` 的目录，外加可选的 `scripts/`、`references/` 和 `assets/`。
+- YAML frontmatter 需要 `name` 和 `description` 字段。
+- Skills 在 Copilot 判断相关时按需加载。
 
-### Discovery locations
+### 发现位置
 
-| Scope | Path |
+| 范围 | 路径 |
 |-------|------|
-| Project | `.github/skills/*/SKILL.md` |
-| Project (Claude-compatible) | `.claude/skills/*/SKILL.md` |
-| Project (auto-discovery) | `.agents/skills/*/SKILL.md` |
-| Personal | `~/.copilot/skills/*/SKILL.md` |
+| 项目 | `.github/skills/*/SKILL.md` |
+| 项目（Claude 兼容） | `.claude/skills/*/SKILL.md` |
+| 项目（自动发现） | `.agents/skills/*/SKILL.md` |
+| 个人 | `~/.copilot/skills/*/SKILL.md` |
 
-## MCP (Model Context Protocol)
+## MCP（Model Context Protocol）
 
-- MCP configuration is set via **Repository Settings > Copilot > Coding agent > MCP configuration** on GitHub.
-- Repository-level agents **cannot** define MCP servers inline; use repository settings instead.
-- Org/enterprise agents can embed MCP server definitions in frontmatter.
-- All env var names must use the `COPILOT_MCP_` prefix.
-- Only MCP tools are supported (not resources or prompts).
+- MCP 配置通过 GitHub 上的 **Repository Settings > Copilot > Coding agent > MCP configuration** 进行设置。
+- 仓库级智能体**不能**内联定义 MCP servers；请改用仓库设置。
+- 组织/企业级智能体可以在 frontmatter 中嵌入 MCP server 定义。
+- 所有环境变量名称必须使用 `COPILOT_MCP_` 前缀。
+- 仅支持 MCP tools（不支持 resources 或 prompts）。
 
-### Config structure
+### 配置结构
 
 ```json
 {
@@ -99,24 +99,24 @@ Agent body content is limited to **30,000 characters**.
 }
 ```
 
-### Server types
+### Server 类型
 
-| Type | Fields |
+| 类型 | 字段 |
 |------|--------|
-| Local/stdio | `type: "local"`, `command`, `args`, `tools`, `env` |
-| Remote/SSE | `type: "sse"`, `url`, `tools`, `headers` |
+| Local/stdio | `type: "local"`、`command`、`args`、`tools`、`env` |
+| Remote/SSE | `type: "sse"`、`url`、`tools`、`headers` |
 
-## Prompts (.prompt.md)
+## Prompts（.prompt.md）
 
-- Reusable prompt files stored in `.github/prompts/`.
-- Available in VS Code, Visual Studio, and JetBrains IDEs only (not on github.com).
-- Invoked via `/promptname` in chat.
-- Support variable syntax: `${input:name}`, `${file}`, `${selection}`.
+- 可复用的提示词文件存储在 `.github/prompts/` 中。
+- 仅在 VS Code、Visual Studio 和 JetBrains IDE 中可用（github.com 上不可用）。
+- 在聊天中通过 `/promptname` 调用。
+- 支持变量语法：`${input:name}`、`${file}`、`${selection}`。
 
-## Precedence
+## 优先级
 
-1. Repository-level agents
-2. Organization-level agents (`.github-private`)
-3. Enterprise-level agents (`.github-private`)
+1. 仓库级智能体
+2. 组织级智能体（`.github-private`）
+3. 企业级智能体（`.github-private`）
 
-Within a repo, `AGENTS.md` files in directories provide nearest-ancestor-wins instructions.
+在仓库内部，目录中的 `AGENTS.md` 文件遵循最近祖先优先的指令规则。

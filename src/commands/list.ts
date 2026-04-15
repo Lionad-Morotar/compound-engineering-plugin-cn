@@ -6,13 +6,13 @@ import { pathExists } from "../utils/files"
 export default defineCommand({
   meta: {
     name: "list",
-    description: "List available Claude plugins under plugins/",
+    description: "列出 plugins/ 下可用的 Claude 插件",
   },
   async run() {
     const root = process.cwd()
     const pluginsDir = path.join(root, "plugins")
     if (!(await pathExists(pluginsDir))) {
-      console.log("No plugins directory found.")
+      console.log("未找到 plugins 目录。")
       return
     }
 
@@ -28,7 +28,7 @@ export default defineCommand({
     }
 
     if (plugins.length === 0) {
-      console.log("No Claude plugins found under plugins/.")
+      console.log("在 plugins/ 下未找到 Claude 插件。")
       return
     }
 

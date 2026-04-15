@@ -27,7 +27,7 @@ async function runGit(args: string[], cwd: string, env?: NodeJS.ProcessEnv): Pro
  }
 
 describe("CLI", () => {
-  test("install converts fixture plugin to OpenCode output", async () => {
+  test("install 将夹具插件转换为 OpenCode 输出", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-opencode-"))
     const fixtureRoot = path.join(import.meta.dir, "fixtures", "sample-plugin")
 
@@ -55,7 +55,7 @@ describe("CLI", () => {
       throw new Error(`CLI failed (exit ${exitCode}).\nstdout: ${stdout}\nstderr: ${stderr}`)
     }
 
-    expect(stdout).toContain("Installed compound-engineering")
+    expect(stdout).toContain("已将 compound-engineering 安装到")
     expect(await exists(path.join(tempRoot, "opencode.json"))).toBe(true)
     expect(await exists(path.join(tempRoot, ".opencode", "agents", "repo-research-analyst.md"))).toBe(true)
     expect(await exists(path.join(tempRoot, ".opencode", "agents", "security-sentinel.md"))).toBe(true)
@@ -63,7 +63,7 @@ describe("CLI", () => {
     expect(await exists(path.join(tempRoot, ".opencode", "plugins", "converted-hooks.ts"))).toBe(true)
   })
 
-  test("install defaults output to ~/.config/opencode", async () => {
+  test("install 默认输出到 ~/.config/opencode", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-local-default-"))
     const fixtureRoot = path.join(import.meta.dir, "fixtures", "sample-plugin")
 
@@ -94,13 +94,13 @@ describe("CLI", () => {
       throw new Error(`CLI failed (exit ${exitCode}).\nstdout: ${stdout}\nstderr: ${stderr}`)
     }
 
-    expect(stdout).toContain("Installed compound-engineering")
-    // OpenCode global config lives at ~/.config/opencode per XDG spec
+    expect(stdout).toContain("已将 compound-engineering 安装到")
+    // OpenCode 全局配置按 XDG 规范位于 ~/.config/opencode
     expect(await exists(path.join(tempRoot, ".config", "opencode", "opencode.json"))).toBe(true)
     expect(await exists(path.join(tempRoot, ".config", "opencode", "agents", "repo-research-analyst.md"))).toBe(true)
   })
 
-  test("list returns plugins in a temp workspace", async () => {
+  test("list 返回临时工作区中的插件", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-list-"))
     const pluginsRoot = path.join(tempRoot, "plugins", "demo-plugin", ".claude-plugin")
     await fs.mkdir(pluginsRoot, { recursive: true })
@@ -124,7 +124,7 @@ describe("CLI", () => {
     expect(stdout).toContain("demo-plugin")
   })
 
-  test("install pulls from GitHub when local path is missing", async () => {
+  test("当本地路径缺失时 install 从 GitHub 拉取", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-github-install-"))
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-github-workspace-"))
     const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-github-repo-"))
@@ -174,13 +174,13 @@ describe("CLI", () => {
       throw new Error(`CLI failed (exit ${exitCode}).\nstdout: ${stdout}\nstderr: ${stderr}`)
     }
 
-    expect(stdout).toContain("Installed compound-engineering")
-    // OpenCode global config lives at ~/.config/opencode per XDG spec
+    expect(stdout).toContain("已将 compound-engineering 安装到")
+    // OpenCode 全局配置按 XDG 规范位于 ~/.config/opencode
     expect(await exists(path.join(tempRoot, ".config", "opencode", "opencode.json"))).toBe(true)
     expect(await exists(path.join(tempRoot, ".config", "opencode", "agents", "repo-research-analyst.md"))).toBe(true)
   })
 
-  test("install uses bundled compound-engineering plugin for codex output", async () => {
+  test("install 对 codex 输出使用捆绑的 compound-engineering 插件", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-bundled-codex-home-"))
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-bundled-codex-workspace-"))
     const projectRoot = path.join(import.meta.dir, "..")
@@ -213,24 +213,24 @@ describe("CLI", () => {
       throw new Error(`CLI failed (exit ${exitCode}).\nstdout: ${stdout}\nstderr: ${stderr}`)
     }
 
-    expect(stdout).toContain("Installed compound-engineering")
+    expect(stdout).toContain("已将 compound-engineering 安装到")
     expect(stdout).toContain(codexRoot)
     expect(await exists(path.join(codexRoot, "prompts", "ce-plan.md"))).toBe(true)
     expect(await exists(path.join(codexRoot, "skills", "ce-plan", "SKILL.md"))).toBe(true)
     expect(await exists(path.join(codexRoot, "AGENTS.md"))).toBe(true)
   })
 
-  test("install by name ignores same-named local directory", async () => {
+  test("按名称 install 会忽略同名本地目录", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-shadow-"))
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-shadow-workspace-"))
     const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-shadow-repo-"))
 
-    // Create a directory with the plugin name that is NOT a valid plugin
+    // 创建一个与插件同名但不是有效插件的目录
     const shadowDir = path.join(workspaceRoot, "compound-engineering")
     await fs.mkdir(shadowDir, { recursive: true })
     await fs.writeFile(path.join(shadowDir, "README.md"), "Not a plugin")
 
-    // Set up a fake GitHub source with a valid plugin
+    // 设置一个带有有效插件的假 GitHub 源
     const fixtureRoot = path.join(import.meta.dir, "fixtures", "sample-plugin")
     const pluginRoot = path.join(repoRoot, "plugins", "compound-engineering")
     await fs.mkdir(path.dirname(pluginRoot), { recursive: true })
@@ -277,12 +277,12 @@ describe("CLI", () => {
       throw new Error(`CLI failed (exit ${exitCode}).\nstdout: ${stdout}\nstderr: ${stderr}`)
     }
 
-    // Should succeed by fetching from GitHub, NOT failing on the local shadow directory
-    expect(stdout).toContain("Installed compound-engineering")
+    // 应该通过从 GitHub 获取而成功，而不是在本地 shadow 目录上失败
+    expect(stdout).toContain("已将 compound-engineering 安装到")
     expect(await exists(path.join(tempRoot, "opencode.json"))).toBe(true)
   })
 
-  test("install --branch clones a specific branch for non-Claude targets", async () => {
+  test("install --branch 为非 Claude 目标克隆特定分支", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-branch-install-"))
     const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-branch-repo-"))
     const fixtureRoot = path.join(import.meta.dir, "fixtures", "sample-plugin")
@@ -340,11 +340,11 @@ describe("CLI", () => {
       throw new Error(`CLI failed (exit ${exitCode}).\nstdout: ${stdout}\nstderr: ${stderr}`)
     }
 
-    expect(stdout).toContain("Installed compound-engineering")
+    expect(stdout).toContain("已将 compound-engineering 安装到")
     expect(await exists(path.join(tempRoot, "opencode.json"))).toBe(true)
   })
 
-  test("convert writes OpenCode output", async () => {
+  test("convert 写入 OpenCode 输出", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-convert-"))
     const fixtureRoot = path.join(import.meta.dir, "fixtures", "sample-plugin")
 
@@ -372,11 +372,11 @@ describe("CLI", () => {
       throw new Error(`CLI failed (exit ${exitCode}).\nstdout: ${stdout}\nstderr: ${stderr}`)
     }
 
-    expect(stdout).toContain("Converted compound-engineering")
+    expect(stdout).toContain("已将 compound-engineering 转换为")
     expect(await exists(path.join(tempRoot, "opencode.json"))).toBe(true)
   })
 
-  test("convert supports --codex-home for codex output", async () => {
+  test("convert 支持 codex 输出的 --codex-home", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-codex-home-"))
     const codexRoot = path.join(tempRoot, ".codex")
     const fixtureRoot = path.join(import.meta.dir, "fixtures", "sample-plugin")
@@ -405,14 +405,14 @@ describe("CLI", () => {
       throw new Error(`CLI failed (exit ${exitCode}).\nstdout: ${stdout}\nstderr: ${stderr}`)
     }
 
-    expect(stdout).toContain("Converted compound-engineering")
+    expect(stdout).toContain("已将 compound-engineering 转换为")
     expect(stdout).toContain(codexRoot)
     expect(await exists(path.join(codexRoot, "prompts", "workflows-review.md"))).toBe(true)
     expect(await exists(path.join(codexRoot, "skills", "workflows-review", "SKILL.md"))).toBe(true)
     expect(await exists(path.join(codexRoot, "AGENTS.md"))).toBe(true)
   })
 
-  test("install supports --also with codex output", async () => {
+  test("install 支持 codex 输出的 --also", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-also-"))
     const fixtureRoot = path.join(import.meta.dir, "fixtures", "sample-plugin")
     const codexRoot = path.join(tempRoot, ".codex")
@@ -445,7 +445,7 @@ describe("CLI", () => {
       throw new Error(`CLI failed (exit ${exitCode}).\nstdout: ${stdout}\nstderr: ${stderr}`)
     }
 
-    expect(stdout).toContain("Installed compound-engineering")
+    expect(stdout).toContain("已将 compound-engineering 安装到")
     expect(stdout).toContain(codexRoot)
     expect(await exists(path.join(codexRoot, "prompts", "workflows-review.md"))).toBe(true)
     expect(await exists(path.join(codexRoot, "skills", "workflows-review", "SKILL.md"))).toBe(true)
@@ -453,7 +453,7 @@ describe("CLI", () => {
     expect(await exists(path.join(codexRoot, "AGENTS.md"))).toBe(true)
   })
 
-  test("convert supports --pi-home for pi output", async () => {
+  test("convert 支持 pi 输出的 --pi-home", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-pi-home-"))
     const piRoot = path.join(tempRoot, ".pi")
     const fixtureRoot = path.join(import.meta.dir, "fixtures", "sample-plugin")
@@ -482,7 +482,7 @@ describe("CLI", () => {
       throw new Error(`CLI failed (exit ${exitCode}).\nstdout: ${stdout}\nstderr: ${stderr}`)
     }
 
-    expect(stdout).toContain("Converted compound-engineering")
+    expect(stdout).toContain("已将 compound-engineering 转换为")
     expect(stdout).toContain(piRoot)
     expect(await exists(path.join(piRoot, "prompts", "workflows-review.md"))).toBe(true)
     expect(await exists(path.join(piRoot, "skills", "repo-research-analyst", "SKILL.md"))).toBe(true)
@@ -490,7 +490,7 @@ describe("CLI", () => {
     expect(await exists(path.join(piRoot, "compound-engineering", "mcporter.json"))).toBe(true)
   })
 
-  test("install supports --also with pi output", async () => {
+  test("install 支持 pi 输出的 --also", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-also-pi-"))
     const fixtureRoot = path.join(import.meta.dir, "fixtures", "sample-plugin")
     const piRoot = path.join(tempRoot, ".pi")
@@ -523,13 +523,13 @@ describe("CLI", () => {
       throw new Error(`CLI failed (exit ${exitCode}).\nstdout: ${stdout}\nstderr: ${stderr}`)
     }
 
-    expect(stdout).toContain("Installed compound-engineering")
+    expect(stdout).toContain("已将 compound-engineering 安装到")
     expect(stdout).toContain(piRoot)
     expect(await exists(path.join(piRoot, "prompts", "workflows-review.md"))).toBe(true)
     expect(await exists(path.join(piRoot, "extensions", "compound-engineering-compat.ts"))).toBe(true)
   })
 
-  test("install --to opencode uses permissions:none by default", async () => {
+  test("install --to opencode 默认使用 permissions:none", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-perms-none-"))
     const fixtureRoot = path.join(import.meta.dir, "fixtures", "sample-plugin")
 
@@ -557,7 +557,7 @@ describe("CLI", () => {
       throw new Error(`CLI failed (exit ${exitCode}).\nstdout: ${stdout}\nstderr: ${stderr}`)
     }
 
-    expect(stdout).toContain("Installed compound-engineering")
+    expect(stdout).toContain("已将 compound-engineering 安装到")
 
     const opencodeJsonPath = path.join(tempRoot, "opencode.json")
     const content = await fs.readFile(opencodeJsonPath, "utf-8")
@@ -567,7 +567,7 @@ describe("CLI", () => {
     expect(json).not.toHaveProperty("tools")
   })
 
-  test("install --to opencode --permissions broad writes permission block", async () => {
+  test("install --to opencode --permissions broad 写入权限块", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cli-perms-broad-"))
     const fixtureRoot = path.join(import.meta.dir, "fixtures", "sample-plugin")
 
@@ -597,7 +597,7 @@ describe("CLI", () => {
       throw new Error(`CLI failed (exit ${exitCode}).\nstdout: ${stdout}\nstderr: ${stderr}`)
     }
 
-    expect(stdout).toContain("Installed compound-engineering")
+    expect(stdout).toContain("已将 compound-engineering 安装到")
 
     const opencodeJsonPath = path.join(tempRoot, "opencode.json")
     const content = await fs.readFile(opencodeJsonPath, "utf-8")
@@ -607,7 +607,7 @@ describe("CLI", () => {
     expect(json.permission).not.toBeNull()
   })
 
-  test("sync --target all detects new sync targets and ignores stale cursor directories", async () => {
+  test("sync --target all 检测新的同步目标并忽略过时的 cursor 目录", async () => {
     const tempHome = await fs.mkdtemp(path.join(os.tmpdir(), "cli-sync-home-"))
     const tempCwd = await fs.mkdtemp(path.join(os.tmpdir(), "cli-sync-cwd-"))
     const repoRoot = path.join(import.meta.dir, "..")
@@ -678,7 +678,7 @@ describe("CLI", () => {
       throw new Error(`CLI failed (exit ${exitCode}).\nstdout: ${stdout}\nstderr: ${stderr}`)
     }
 
-    expect(stdout).toContain("Synced to codex")
+    expect(stdout).toContain("已同步到 codex")
     expect(stdout).toContain("Synced to opencode")
     expect(stdout).toContain("Synced to pi")
     expect(stdout).toContain("Synced to droid")

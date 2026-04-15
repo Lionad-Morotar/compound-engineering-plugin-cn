@@ -1,6 +1,6 @@
 export type GeminiSkill = {
   name: string
-  content: string // Full SKILL.md with YAML frontmatter
+  content: string // 完整的 SKILL.md，包含 YAML frontmatter
 }
 
 export type GeminiSkillDir = {
@@ -9,8 +9,8 @@ export type GeminiSkillDir = {
 }
 
 export type GeminiCommand = {
-  name: string // e.g. "plan" or "workflows/plan"
-  content: string // Full TOML content
+  name: string // 例如 "plan" 或 "workflows/plan"
+  content: string // 完整的 TOML 内容
 }
 
 export type GeminiMcpServer = {
@@ -22,8 +22,8 @@ export type GeminiMcpServer = {
 }
 
 export type GeminiBundle = {
-  generatedSkills: GeminiSkill[] // From agents
-  skillDirs: GeminiSkillDir[] // From skills (pass-through)
+  generatedSkills: GeminiSkill[] // 来自 agents
+  skillDirs: GeminiSkillDir[] // 来自 skills（透传）
   commands: GeminiCommand[]
   mcpServers?: Record<string, GeminiMcpServer>
 }

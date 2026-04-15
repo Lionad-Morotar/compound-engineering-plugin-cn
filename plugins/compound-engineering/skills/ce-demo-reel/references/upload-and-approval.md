@@ -1,60 +1,60 @@
-# Upload and Approval
+# 上传与审批
 
-Upload a temporary preview for the user to review, then promote to permanent hosting on approval.
+将临时预览上传供用户审核，获批后提升到永久托管。
 
-## Step 1: Preview Upload (Temporary)
+## 步骤 1：预览上传（临时）
 
-Upload the evidence file (GIF or PNG) to litterbox for a temporary 1-hour preview:
+将证据文件（GIF 或 PNG）上传到 litterbox，生成 1 小时有效期的临时预览：
 
 ```bash
 python3 scripts/capture-demo.py preview [ARTIFACT_PATH]
 ```
 
-The last line of output is the preview URL (e.g., `https://litter.catbox.moe/abc123.gif`). This URL expires after 1 hour — no cleanup needed.
+输出的最后一行是预览 URL（例如 `https://litter.catbox.moe/abc123.gif`）。该 URL 在 1 小时后过期 —— 无需清理。
 
-For multiple files (static screenshots tier), upload each file separately.
+对于多个文件（静态截图层级），请分别上传每个文件。
 
-**If upload fails** after retry, fall back to opening the local file with the platform file-opener (`open` on macOS, `xdg-open` on Linux) so the user can still review it. Include the local path in the approval question instead of a URL.
+**如果上传失败** 且重试后仍失败，回退到使用平台文件打开器打开本地文件（macOS 用 `open`，Linux 用 `xdg-open`），以便用户仍能查看。在审批问题中使用本地路径代替 URL。
 
-## Step 2: Approval Gate
+## 步骤 2：审批关卡
 
-Present the preview URL to the user for approval. Use the platform's blocking question tool (`AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini).
+将预览 URL 呈现给用户以供审批。使用平台的阻塞式提问工具（Claude Code 中的 `AskUserQuestion`、Codex 中的 `request_user_input`、Gemini 中的 `ask_user`）。
 
-**Question:** "Evidence preview (1h link): [PREVIEW_URL]"
+**问题：** "Evidence preview (1h link): [PREVIEW_URL]"
 
-**Options:**
-1. **Use this in the PR** -- promote to permanent hosting
-2. **Recapture** -- provide instructions on what to change
-3. **Proceed without evidence** -- set evidence to null and proceed
+**选项：**
+1. **Use this in the PR** —— 提升到永久托管
+2. **Recapture** —— 提供需要修改的说明
+3. **Proceed without evidence** —— 将 evidence 设为 null 并继续
 
-If the question tool is unavailable (headless/background mode), present the numbered options and wait for the user's reply before proceeding.
+如果提问工具不可用（无头/后台模式），请呈现编号选项并等待用户回复后再继续。
 
-### On "Recapture"
+### 选择 "Recapture"
 
-Return to the tier execution step. The user's instructions guide what to change in the next capture attempt. After recapture, upload a new preview and repeat the approval gate.
+返回到层级执行步骤。用户的说明将指导下一次录制尝试的修改内容。重新录制后，上传新的预览并重复审批关卡。
 
-### On "Proceed without evidence"
+### 选择 "Proceed without evidence"
 
-Set evidence to null and proceed. The preview link expires on its own.
+将 evidence 设为 null 并继续。预览链接会自行过期。
 
-## Step 3: Promote to Permanent Hosting
+## 步骤 3：提升到永久托管
 
-After the user approves, upload to permanent catbox hosting. The command accepts either the preview URL (preferred) or the local file path (fallback):
+用户审批通过后，上传到 catbox 永久托管。该命令接受预览 URL（优先）或本地文件路径（回退）：
 
 ```bash
 python3 scripts/capture-demo.py upload [PREVIEW_URL or ARTIFACT_PATH]
 ```
 
-If Step 1 produced a preview URL, pass it here -- catbox copies directly from litterbox without re-uploading. If Step 1 fell back to local review (no preview URL), pass the local artifact path instead.
+如果步骤 1 生成了预览 URL，请在这里传入 —— catbox 会直接从 litterbox 复制，无需重新上传。如果步骤 1 回退到本地查看（没有预览 URL），请传入本地产物路径。
 
-The last line of output is the permanent URL (e.g., `https://files.catbox.moe/abc123.gif`). Use this URL in the output, not the preview URL.
+输出的最后一行是永久 URL（例如 `https://files.catbox.moe/abc123.gif`）。在输出中使用这个 URL，而不是预览 URL。
 
-For multiple files, promote each separately.
+对于多个文件，请分别提升每个文件。
 
-## Step 4: Return Output
+## 步骤 4：返回输出
 
-Return the structured output defined in the SKILL.md Output section: `Tier`, `Description`, and `URL` (the permanent catbox URL). The caller formats the evidence into the PR description. ce-demo-reel does not generate markdown.
+返回 SKILL.md 输出部分中定义的结构化输出：`Tier`、`Description` 和 `URL`（永久的 catbox URL）。调用方会将证据格式化为 PR 描述。ce-demo-reel 不生成 markdown。
 
-## Step 5: Cleanup
+## 步骤 5：清理
 
-Remove the `[RUN_DIR]` scratch directory and all temporary files. Preserve nothing -- the evidence lives at the permanent URL now.
+删除 `[RUN_DIR]` 临时目录和所有临时文件。不要保留任何内容 —— 证据现在已保存在永久 URL 上。

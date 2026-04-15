@@ -53,7 +53,7 @@ export async function writePiBundle(outputRoot: string, bundle: PiBundle): Promi
   if (bundle.mcporterConfig) {
     const backupPath = await backupFile(paths.mcporterConfigPath)
     if (backupPath) {
-      console.log(`Backed up existing MCPorter config to ${backupPath}`)
+      console.log(`已将现有 MCPorter 配置备份到 ${backupPath}`)
     }
     await writeJson(paths.mcporterConfigPath, bundle.mcporterConfig)
   }
@@ -64,7 +64,7 @@ export async function writePiBundle(outputRoot: string, bundle: PiBundle): Promi
 function resolvePiPaths(outputRoot: string) {
   const base = path.basename(outputRoot)
 
-  // Global install root: ~/.pi/agent
+  // 全局安装根目录：~/.pi/agent
   if (base === "agent") {
     return {
       skillsDir: path.join(outputRoot, "skills"),
@@ -75,7 +75,7 @@ function resolvePiPaths(outputRoot: string) {
     }
   }
 
-  // Project local .pi directory
+  // 项目本地 .pi 目录
   if (base === ".pi") {
     return {
       skillsDir: path.join(outputRoot, "skills"),
@@ -86,7 +86,7 @@ function resolvePiPaths(outputRoot: string) {
     }
   }
 
-  // Custom output root -> nest under .pi
+  // 自定义输出根目录 -> 嵌套在 .pi 下
   return {
     skillsDir: path.join(outputRoot, ".pi", "skills"),
     promptsDir: path.join(outputRoot, ".pi", "prompts"),

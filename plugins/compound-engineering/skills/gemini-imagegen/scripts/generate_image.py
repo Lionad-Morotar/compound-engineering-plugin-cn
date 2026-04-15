@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
-Generate images from text prompts using Gemini API.
+使用 Gemini API 根据文本提示词生成图像。
 
-Usage:
+用法:
     python generate_image.py "prompt" output.png [--model MODEL] [--aspect RATIO] [--size SIZE]
 
-Examples:
-    python generate_image.py "A cat in space" cat.png
-    python generate_image.py "A logo for Acme Corp" logo.png --model gemini-3-pro-image-preview --aspect 1:1
-    python generate_image.py "Epic landscape" landscape.png --aspect 16:9 --size 2K
+示例:
+    python generate_image.py "太空中的猫" cat.png
+    python generate_image.py "Acme Corp 的 Logo" logo.png --model gemini-3-pro-image-preview --aspect 1:1
+    python generate_image.py "壮丽风景" landscape.png --aspect 16:9 --size 2K
 
-Environment:
-    GEMINI_API_KEY - Required API key
+环境变量:
+    GEMINI_API_KEY - 必需的 API 密钥
 """
 
 import argparse
@@ -29,47 +29,47 @@ def generate_image(
     aspect_ratio: str | None = None,
     image_size: str | None = None,
 ) -> str | None:
-    """Generate an image from a text prompt.
-    
-    Args:
-        prompt: Text description of the image to generate
-        output_path: Path to save the generated image
-        model: Gemini model to use
-        aspect_ratio: Aspect ratio (1:1, 16:9, 9:16, etc.)
-        image_size: Resolution (1K, 2K, 4K - 4K only for pro model)
-    
-    Returns:
-        Any text response from the model, or None
+    """根据文本提示词生成图像。
+
+    参数:
+        prompt: 要生成的图像的文本描述
+        output_path: 保存生成图像的路径
+        model: 要使用的 Gemini 模型
+        aspect_ratio: 宽高比 (1:1, 16:9, 9:16, 等)
+        image_size: 分辨率 (1K, 2K, 4K - 4K 仅适用于 pro 模型)
+
+    返回:
+        模型的任何文本响应，或 None
     """
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         raise EnvironmentError("GEMINI_API_KEY environment variable not set")
-    
+
     client = genai.Client(api_key=api_key)
-    
-    # Build config
+
+    # 构建配置
     config_kwargs = {"response_modalities": ["TEXT", "IMAGE"]}
-    
+
     image_config_kwargs = {}
     if aspect_ratio:
         image_config_kwargs["aspect_ratio"] = aspect_ratio
     if image_size:
         image_config_kwargs["image_size"] = image_size
-    
+
     if image_config_kwargs:
         config_kwargs["image_config"] = types.ImageConfig(**image_config_kwargs)
-    
+
     config = types.GenerateContentConfig(**config_kwargs)
-    
+
     response = client.models.generate_content(
         model=model,
         contents=[prompt],
         config=config,
     )
-    
+
     text_response = None
     image_saved = False
-    
+
     for part in response.parts:
         if part.text is not None:
             text_response = part.text
@@ -77,10 +77,10 @@ def generate_image(
             image = part.as_image()
             image.save(output_path)
             image_saved = True
-    
+
     if not image_saved:
         raise RuntimeError("No image was generated. Check your prompt and try again.")
-    
+
     return text_response
 
 
@@ -108,9 +108,9 @@ def main():
         choices=["1K", "2K", "4K"],
         help="Image resolution (4K only available with pro model)"
     )
-    
+
     args = parser.parse_args()
-    
+
     try:
         text = generate_image(
             prompt=args.prompt,
@@ -119,11 +119,11 @@ def main():
             aspect_ratio=args.aspect,
             image_size=args.size,
         )
-        
+
         print(f"Image saved to: {args.output}")
         if text:
             print(f"Model response: {text}")
-            
+
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)

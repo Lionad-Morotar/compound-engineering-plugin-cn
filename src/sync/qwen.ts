@@ -52,7 +52,7 @@ function convertMcpForQwen(
 
     if (!hasExplicitRemoteTransport(server)) {
       console.warn(
-        `Warning: Qwen MCP server "${name}" has an ambiguous remote transport; defaulting to Streamable HTTP.`,
+        `警告：Qwen MCP 服务器 "${name}" 的远程传输方式不明确；默认使用 Streamable HTTP。`,
       )
     }
 

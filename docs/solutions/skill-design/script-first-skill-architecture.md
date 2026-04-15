@@ -1,5 +1,5 @@
 ---
-title: "Offload data processing to bundled scripts to reduce token consumption"
+title: "将数据处理卸载到捆绑脚本以降低 token 消耗"
 category: "skill-design"
 date: "2026-03-17"
 tags:
@@ -11,83 +11,83 @@ severity: "high"
 component: "plugins/compound-engineering/skills"
 ---
 
-# Script-First Skill Architecture
+# 脚本优先的 Skill 架构
 
-When a skill processes large datasets (session transcripts, log files, configuration inventories), having the model do the processing is a token-expensive anti-pattern. Moving data processing into a bundled Node.js script and having the model present the results cuts token usage by 60-75%.
+当 skill 处理大型数据集（会话转录、日志文件、配置清单）时，让大语言模型执行处理是一种 token 昂贵的反模式。将数据处理移入捆绑的 Node.js 脚本并让大语言模型呈现结果，可将 token 使用量减少 60-75%。
 
-## Origin
+## 起源
 
-Learned while building the `claude-permissions-optimizer` skill, which analyzes Claude Code session transcripts to find safe Bash commands to auto-allow. Initial iterations had the model reading JSONL session files, classifying commands against a 370-line reference doc, and normalizing patterns -- averaging 85-115k tokens per run. After moving all processing into the extraction script, runs dropped to ~40k tokens with equivalent output quality.
+在构建 `claude-permissions-optimizer` skill 时学到，该 skill 分析 Claude Code 会话转录以找到可自动允许的安全 Bash 命令。早期迭代让模型读取 JSONL 会话文件、根据一份 370 行的参考文档对命令进行分类并规范化模式——每次运行平均 85-115k token。将所有处理移入提取脚本后，运行量降至约 40k token，输出质量相当。
 
-## The Anti-Pattern: Model-as-Processor
+## 反模式：模型作为处理器
 
-The default instinct when building a skill that touches data is to have the model read everything into context, parse it, classify it, and reason about it. This works for small inputs but scales terribly:
+构建涉及数据的 skill 时的默认直觉是让模型将所有内容读入上下文、解析、分类并推理。这对小输入有效，但扩展性极差：
 
-- Token usage grows linearly with data volume
-- Most tokens are spent on mechanical work (parsing JSON, matching patterns, counting frequencies)
-- Loading reference docs for classification rules inflates context further
-- The model's actual judgment contributes almost nothing to the classification output
+- token 使用量随数据量线性增长
+- 大多数 token 花在机械工作上（解析 JSON、匹配模式、统计频率）
+- 加载分类规则的参考文档进一步膨胀上下文
+- 模型的实际判断对分类输出的贡献微乎其微
 
-## The Pattern: Script Produces, Model Presents
+## 模式：脚本生产，模型呈现
 
 ```
 skills/<skill-name>/
-  SKILL.md              # Instructions: run script, present output
+  SKILL.md              # 指令：运行脚本，呈现输出
   scripts/
-    process.mjs         # Does ALL data processing, outputs JSON
+    process.mjs         # 执行所有数据处理，输出 JSON
 ```
 
-1. **Script does all mechanical work.** Reading files, parsing structured formats, applying classification rules (regex, keyword lists), normalizing results, computing counts. Outputs pre-classified JSON to stdout.
+1. **脚本执行所有机械工作。** 读取文件、解析结构化格式、应用分类规则（正则、关键词列表）、规范化结果、计算计数。输出预分类的 JSON 到 stdout。
 
-2. **SKILL.md instructs presentation only.** Run the script, read the JSON, format it for the user. Explicitly prohibit re-classifying, re-parsing, or loading reference files.
+2. **SKILL.md 仅指令呈现。** 运行脚本，读取 JSON，为用户格式化。明确禁止重新分类、重新解析或加载参考文件。
 
-3. **Single source of truth for rules.** Classification logic lives exclusively in the script. The SKILL.md references the script's output categories as given facts but does not define them.
+3. **规则的唯一真相来源。** 分类逻辑完全存在于脚本中。SKILL.md 引用脚本输出类别作为既定事实，但不定义它们。
 
-## Token Impact
+## Token 影响
 
-| Approach | Tokens | Reduction |
+| 方法 | Tokens | 减少 |
 |---|---|---|
-| Model does everything (read, parse, classify, present) | ~100k | baseline |
-| Added "do NOT grep session files" instruction | ~84k | 16% |
-| Script classifies; model still loads reference doc | ~38k | 62% |
-| Script classifies; model presents only | ~35k | 65% |
+| 模型执行所有操作（读取、解析、分类、呈现） | ~100k | 基线 |
+| 增加"不要 grep 会话文件"指令 | ~84k | 16% |
+| 脚本分类；模型仍加载参考文档 | ~38k | 62% |
+| 脚本分类；模型仅呈现 | ~35k | 65% |
 
-The biggest single win was moving classification into the script. The second was removing the instruction to load the reference file -- once the script handles classification, the reference file is maintenance documentation only.
+最大的单次收益是将分类移入脚本。第二大收益是移除加载参考文件的指令——一旦脚本处理分类，参考文件就仅作为维护文档存在。
 
-## When to Apply
+## 何时应用
 
-Apply script-first architecture when a skill meets **any** of these:
+当 skill 满足以下**任一**条件时，应用脚本优先架构：
 
-- Processes more than ~50 items or reads files larger than a few KB
-- Classification rules are deterministic (regex, keyword lists, lookup tables)
-- Input data follows a consistent schema (JSONL, CSV, structured logs)
-- The skill runs frequently or feeds into further analysis
+- 处理超过约 50 个项目或读取大于几 KB 的文件
+- 分类规则是确定性的（正则、关键词列表、查找表）
+- 输入数据遵循一致的 schema（JSONL、CSV、结构化日志）
+- skill 运行频繁或 feeding 进一步分析
 
-**Do not apply** when:
-- The skill's core value is the model's judgment (code review, architectural analysis)
-- Input is unstructured natural language
-- The dataset is small enough that processing costs are negligible
+**不要应用**于：
+- skill 的核心价值在于模型的判断（代码审查、架构分析）
+- 输入是非结构化自然语言
+- 数据集足够小，处理成本可忽略
 
-## Anti-Patterns to Avoid
+## 应避免的反模式
 
-- **Instruction-only optimization.** Adding "don't do X" to SKILL.md without providing a script alternative. The model will find other token-expensive paths to the same result.
+- **仅指令优化。** 在 SKILL.md 中添加"不要做 X"但没有提供脚本替代方案。模型会找到其他 token 昂贵的路径来达到相同结果。
 
-- **Hybrid classification.** Having the script classify some items and the model classify the rest. This still loads context and reference docs. Go all-in on the script. Items the script can't classify should be dropped as "unclassified," not handed to the model.
+- **混合分类。** 让脚本分类部分项目，模型分类其余项目。这仍然会加载上下文和参考文档。全力使用脚本。脚本无法分类的项目应作为"未分类"丢弃，而不是交给模型。
 
-- **Dual rule definitions.** Classification rules in both the script AND the SKILL.md. They drift apart, the model may override the script's decisions, and tokens are wasted on re-evaluation. One source of truth.
+- **双重规则定义。** 分类规则同时存在于脚本和 SKILL.md 中。它们会相互偏离，模型可能覆盖脚本的决策，并且 token 被浪费在重新评估上。唯一真相来源。
 
-## Checklist for Skill Authors
+## Skill 作者检查清单
 
-- [ ] Can the data processing be expressed as deterministic logic (regex, keyword matching, field checks)?
-- [ ] Script is the single owner of all classification rules
-- [ ] SKILL.md instructs the model to run the script as its first action
-- [ ] SKILL.md does not restate or duplicate the script's classification logic
-- [ ] Script output is structured JSON the model can present directly
-- [ ] Reference docs exist for maintainers but are never loaded at runtime
-- [ ] After building, verify the model is not doing any mechanical parsing or rule-application work
+- [ ] 数据处理能否表达为确定性逻辑（正则、关键词匹配、字段检查）？
+- [ ] 脚本是所有分类规则的唯一所有者
+- [ ] SKILL.md 指示模型将运行脚本作为其第一个动作
+- [ ] SKILL.md 不重述或重复脚本的分类逻辑
+- [ ] 脚本输出是模型可直接呈现的结构化 JSON
+- [ ] 参考文档仅用于维护者，运行时从不加载
+- [ ] 构建完成后，验证模型没有执行任何机械解析或规则应用工作
 
-## Related
+## 相关
 
-- [Reduce plugin context token usage](../../plans/2026-02-08-refactor-reduce-plugin-context-token-usage-plan.md) -- established the principle that descriptions are for discovery, detailed content belongs in the body
-- [Compound refresh skill improvements](compound-refresh-skill-improvements.md) -- patterns for autonomous skill execution and subagent architecture
-- [Beta skills framework](beta-skills-framework.md) -- skill organization and rollout conventions
+- [减少插件上下文 token 使用量](../../plans/2026-02-08-refactor-reduce-plugin-context-token-usage-plan.md) -- 确立了"描述用于发现，详细内容属于正文"的原则
+- [Compound refresh skill improvements](compound-refresh-skill-improvements.md) -- 自主 skill 执行和子智能体架构的模式
+- [Beta skills framework](beta-skills-framework.md) -- skill 组织和发布约定

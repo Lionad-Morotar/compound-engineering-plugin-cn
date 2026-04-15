@@ -30,16 +30,16 @@ export async function writeGeminiBundle(outputRoot: string, bundle: GeminiBundle
     const settingsPath = path.join(paths.geminiDir, "settings.json")
     const backupPath = await backupFile(settingsPath)
     if (backupPath) {
-      console.log(`Backed up existing settings.json to ${backupPath}`)
+      console.log(`已将现有的 settings.json 备份到 ${backupPath}`)
     }
 
-    // Merge mcpServers into existing settings if present
+    // 如果存在现有设置，则将 mcpServers 合并到其中
     let existingSettings: Record<string, unknown> = {}
     if (await pathExists(settingsPath)) {
       try {
         existingSettings = await readJson<Record<string, unknown>>(settingsPath)
       } catch {
-        console.warn("Warning: existing settings.json could not be parsed and will be replaced.")
+        console.warn("警告：现有的 settings.json 无法解析，将被替换。")
       }
     }
 
@@ -53,7 +53,7 @@ export async function writeGeminiBundle(outputRoot: string, bundle: GeminiBundle
 
 function resolveGeminiPaths(outputRoot: string) {
   const base = path.basename(outputRoot)
-  // If already pointing at .gemini, write directly into it
+  // 如果已经指向 .gemini，则直接写入其中
   if (base === ".gemini") {
     return {
       geminiDir: outputRoot,
@@ -61,7 +61,7 @@ function resolveGeminiPaths(outputRoot: string) {
       commandsDir: path.join(outputRoot, "commands"),
     }
   }
-  // Otherwise nest under .gemini
+  // 否则嵌套在 .gemini 下
   return {
     geminiDir: path.join(outputRoot, ".gemini"),
     skillsDir: path.join(outputRoot, ".gemini", "skills"),

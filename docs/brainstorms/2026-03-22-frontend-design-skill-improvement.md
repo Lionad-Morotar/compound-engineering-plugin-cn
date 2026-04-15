@@ -1,140 +1,138 @@
-# Frontend Design Skill Improvement
+# 前端设计 skill 改进
 
-**Date:** 2026-03-22
-**Status:** Design approved, pending implementation plan
-**Scope:** Rewrite `frontend-design` skill + surgical addition to `ce:work-beta`
+**日期：** 2026-03-22
+**状态：** 设计已批准，待实施计划
+**范围：** 重写 `frontend-design` skill + 对 `ce:work-beta` 进行微创手术式增补
 
-## Context
+## 背景
 
-The current `frontend-design` skill (43 lines) is a brief aesthetic manifesto forked from the Anthropic official skill. It emphasizes bold design and avoiding AI slop but lacks practical structure, concrete constraints, context-specific guidance, and any verification mechanism.
+当前的 `frontend-design` skill（43 行）是一份简短的美学宣言，从 Anthropic 官方 skill 分叉而来。它强调大胆设计和避免 AI 粗制滥造，但缺乏实用结构、具体约束、上下文相关的指导以及任何验证机制。
 
-Two external sources informed this redesign:
-- **Anthropic's official frontend-design skill** -- nearly identical to ours, same gaps
-- **OpenAI's frontend skill** (from their "Designing Delightful Frontends with GPT-5.4" article, March 2026) -- dramatically more comprehensive with composition rules, context modules, card philosophy, copy guidelines, motion specifics, and litmus checks
+本次重新设计参考了两个外部来源：
+- **Anthropic 官方 frontend-design skill** — 与我们的几乎相同，存在同样的空白
+- **OpenAI 的前端 skill**（来自其 2026 年 3 月文章《Designing Delightful Frontends with GPT-5.4》）—  dramatically 更全面，包含构图规则、上下文模块、卡片哲学、文案指南、动效细节和石蕊测试
 
-Additionally, the beta workflow (`ce:plan-beta` -> `deepen-plan-beta` -> `ce:work-beta`) has no mechanism to invoke the frontend-design skill. The old `deepen-plan` discovered and applied it dynamically; `deepen-plan-beta` uses deterministic agent mapping and skips skill discovery entirely. The skill is effectively orphaned in the beta workflow.
+此外，beta 工作流（`ce:plan-beta` -> `deepen-plan-beta` -> `ce:work-beta`）没有调用 frontend-design skill 的机制。旧的 `deepen-plan` 会动态发现并应用它；`deepen-plan-beta` 使用确定性的智能体映射，完全跳过了 skill 发现。该 skill 在 beta 工作流中实际上已被孤立。
 
-## Design Decisions
+## 设计决策
 
-### Authority Hierarchy
+### 权限层级
 
-Every rule in the skill is a default, not a mandate:
-1. **Existing design system / codebase patterns** -- highest priority, always respected
-2. **User's explicit instructions** -- override skill defaults
-3. **Skill defaults** -- only fully apply in greenfield or when user asks for design guidance
+skill 中的每条规则都是默认值，而非强制命令：
+1. **现有设计系统 / 代码库模式** — 最高优先级，始终尊重
+2. **用户的明确指令** — 覆盖 skill 默认值
+3. **Skill 默认值** — 仅在全新项目或用户主动寻求设计指导时完全适用
 
-This addresses a key weakness in OpenAI's approach: their rules read as absolutes ("No cards by default", "Full-bleed hero only") without escape hatches. Users who want cards in the hero shouldn't fight their own tooling.
+这解决了 OpenAI 方法的一个关键弱点：他们的规则读起来像绝对命令（“默认不用卡片”、“全出血 hero 唯一”），没有逃生舱。想要在 hero 中使用卡片的用户不应与自己的工具对抗。
 
-### Layered Architecture
+### 分层架构
 
-The skill is structured as layers:
+该 skill 按层结构化：
 
-- **Layer 0: Context Detection** -- examine codebase for existing design signals before doing anything. Short-circuits opinionated guidance when established patterns exist.
-- **Layer 1: Pre-Build Planning** -- visual thesis + content plan + interaction plan (3 short statements). Adapts to greenfield vs existing codebase.
-- **Layer 2: Design Guidance Core** -- always-applicable principles (typography, color, composition, motion, accessibility, imagery). All yield to existing systems.
-- **Context Modules** -- agent selects one based on what's being built:
-  - Module A: Landing pages & marketing (greenfield)
-  - Module B: Apps & dashboards (greenfield)
-  - Module C: Components & features (default when working inside an existing app, regardless of what's being built)
+- **Layer 0: 上下文检测** — 在采取任何行动之前检查代码库中已有的设计信号。当存在既定模式时，跳过带有主观色彩的指导。
+- **Layer 1: 构建前规划** — 视觉论点 + 内容计划 + 交互计划（3 条简短陈述）。适应全新项目与现有代码库。
+- **Layer 2: 设计指导核心** — 始终适用的原则（排版、颜色、构图、动效、无障碍、图像）。全部服从现有系统。
+- **上下文模块** — 智能体根据正在构建的内容选择一个：
+  - 模块 A：落地页与营销（全新项目）
+  - 模块 B：应用与仪表盘（全新项目）
+  - 模块 C：组件与功能（在现有应用中工作时的默认选项，无论正在构建什么）
 
-### Layer 0: Detection Signals (Concrete Checklist)
+### Layer 0：检测信号（具体检查清单）
 
-The agent looks for these specific signals when classifying the codebase:
+智能体在对代码库进行分类时寻找以下具体信号：
 
-- **Design tokens / CSS variables**: `--color-*`, `--spacing-*`, `--font-*` custom properties, theme files
-- **Component libraries**: shadcn/ui, Material UI, Chakra, Ant Design, Radix, or project-specific component directories
-- **CSS frameworks**: `tailwind.config.*`, `styled-components` theme, Bootstrap imports, CSS modules with consistent naming
-- **Typography**: Font imports in HTML/CSS, `@font-face` declarations, Google Fonts links
-- **Color palette**: Defined color scales, brand color files, design token exports
-- **Animation libraries**: Framer Motion, GSAP, anime.js, Motion One, Vue Transition imports
-- **Spacing / layout patterns**: Consistent spacing scale usage, grid systems, layout components
+- **设计 token / CSS 变量**：`--color-*`、`--spacing-*`、`--font-*` 自定义属性、主题文件
+- **组件库**：shadcn/ui、Material UI、Chakra、Ant Design、Radix 或项目特定的组件目录
+- **CSS 框架**：`tailwind.config.*`、`styled-components` 主题、Bootstrap 导入、具有统一命名规范的 CSS modules
+- **排版**：HTML/CSS 中的字体导入、`@font-face` 声明、Google Fonts 链接
+- **调色板**：已定义的颜色阶梯、品牌色文件、设计 token 导出
+- **动画库**：Framer Motion、GSAP、anime.js、Motion One、Vue Transition 导入
+- **间距 / 布局模式**：一致的间距阶梯使用、网格系统、布局组件
 
-**Mode classification:**
-- **Existing system**: 4+ signals detected across multiple categories. Defer to it.
-- **Partial system**: 1-3 signals detected. Apply skill defaults where no convention was detected; yield to detected conventions where they exist.
-- **Greenfield**: No signals detected. Full skill guidance applies.
-- **Ambiguous**: Signals are contradictory or unclear. Ask the user.
+**模式分类：**
+- **现有系统**：在多个类别中检测到 4 个以上信号。服从它。
+- **部分系统**：检测到 1-3 个信号。在未检测到约定的地方应用 skill 默认值；在已检测到约定的地方服从它。
+- **全新项目**：未检测到信号。完整应用 skill 指导。
+- **模糊**：信号相互矛盾或不清晰。询问用户。
 
-### Interaction Method for User Questions
+### 用户提问的交互方式
 
-When Layer 0 needs to ask the user (ambiguous detection), use the platform's blocking question tool:
+当 Layer 0 需要询问用户（检测模糊）时，使用平台的阻塞式提问工具：
 - Claude Code: `AskUserQuestion`
 - Codex: `request_user_input`
 - Gemini CLI: `ask_user`
-- Fallback: If no question tool is available, assume "partial" mode and proceed conservatively.
+- 回退：如果没有可用的提问工具，假设为“部分”模式并保守地继续。
 
-### Where We Improve Beyond OpenAI
+### 相对于 OpenAI 的改进之处
 
-1. **Accessibility as a first-class concern** -- OpenAI's skill is pure aesthetics. We include semantic HTML, contrast ratios, focus states as peers of typography and color.
+1. **将无障碍作为一等公民** — OpenAI 的 skill 纯粹是美学导向。我们将语义化 HTML、对比度比例、焦点状态与排版和颜色并列。
 
-2. **Existing codebase integration** -- OpenAI has one exception line buried in the rules. We make context detection the first step and add Module C specifically for "adding a feature to an existing app" -- the most common real-world case that both OpenAI and Anthropic ignore entirely.
+2. **现有代码库集成** — OpenAI 只在规则中埋了一条例外说明。我们将上下文检测作为第一步，并专门添加了模块 C 用于“为现有应用添加功能” — 这是 OpenAI 和 Anthropic 都完全忽略的最常见真实场景。
 
-3. **Defaults with escape hatches** -- Two-tier anti-pattern system: "default against" (overridable preferences) vs "always avoid" (genuine quality failures). OpenAI mixes these in a flat list.
+3. **带逃生舱的默认值** — 两层反模式系统：“默认反对”（可覆盖的偏好）vs “始终避免”（真正的质量失败）。OpenAI 将它们混在一个扁平列表中。
 
-4. **Framework-aware animation defaults** -- OpenAI assumes Framer Motion. We detect existing animation libraries first. When no existing library is found, the default is framework-conditional: CSS animations as the universal baseline, Framer Motion for React, Vue Transition / Motion One for Vue, Svelte transitions for Svelte.
+4. **框架感知的动画默认值** — OpenAI 假设使用 Framer Motion。我们先检测现有动画库。当未找到现有库时，默认值是框架条件式的：CSS 动画作为通用基线，React 用 Framer Motion，Vue 用 Vue Transition / Motion One，Svelte 用 Svelte transitions。
 
-5. **Visual self-verification** -- Neither OpenAI nor Anthropic have any verification. We add a browser-based screenshot + assessment step with a tool preference cascade:
-   1. Existing project browser tooling (Playwright, Puppeteer, etc.)
-   2. Browser MCP tools (claude-in-chrome, etc.)
-   3. agent-browser CLI (default when nothing else exists -- load the `agent-browser` skill for setup)
-   4. Mental review against litmus checks (last resort)
+5. **视觉自我验证** — OpenAI 和 Anthropic 都没有任何验证。我们增加了一个基于浏览器截图 + 评估的步骤，工具偏好级联如下：
+   1. 项目现有的浏览器工具（Playwright、Puppeteer 等）
+   2. 浏览器 MCP 工具（claude-in-chrome 等）
+   3. agent-browser CLI（当其他都不存在时的默认选项 — 加载 `agent-browser` skill 进行设置）
+   4. 针对石蕊测试的心智审查（最后手段）
 
-6. **Responsive guidance** -- kept light (trust smart models) but present, unlike OpenAI's single mention.
+6. **响应式指导** — 保持轻量（信任聪明的模型），但有所涉及，不像 OpenAI 只提到一次。
 
-7. **Performance awareness** -- careful balance, noting that heavy animations and multiple font imports have costs, without being prescriptive about specific thresholds.
+7. **性能意识** — 谨慎平衡，指出繁重动画和多种字体导入有成本，但不对具体阈值做规定。
 
-8. **Copy guidance without arbitrary thresholds** -- OpenAI says "if deleting 30% of the copy improves the page, keep deleting." We use: "Every sentence should earn its place. Default to less copy, not more."
+8. **没有任意阈值的文案指导** — OpenAI 说“如果删除 30% 的文案能改进页面，就继续删。”我们使用：“每一句话都应该有其存在的价值。默认少写，不要多写。”
 
-### Scope Control on Verification
+### 验证的范围控制
 
-Visual verification is a sanity check, not a pixel-perfect review. One pass. If there's a glaring issue, fix it. If it looks solid, move on. The goal is catching "this clearly doesn't work" before the user sees it.
+视觉验证是合理性检查，而非像素级审查。只过一遍。如果有明显问题，修复它。如果看起来不错，继续前进。目标是在用户看到之前抓住“这显然不行”的情况。
 
-### ce:work-beta Integration
+### ce:work-beta 集成
 
-A small addition to Phase 2 (Execute), after the existing Figma Design Sync section:
+在 Phase 2（执行）的现有 Figma 设计同步部分之后，进行少量增补：
 
-**UI task detection heuristic:** A task is a "UI task" if any of these are true:
-- The task's implementation files include view, template, component, layout, or page files
-- The task creates new user-visible routes or pages
-- The plan text contains explicit "UI", "frontend", "design", "layout", or "styling" language
-- The task references building or modifying something the user will see in a browser
+**UI 任务检测启发式：** 如果以下任一条件为真，则该任务是“UI 任务”：
+- 任务的实现文件包含 view、template、component、layout 或 page 文件
+- 任务创建新的用户可见路由或页面
+- 计划文本中明确包含 “UI”、“frontend”、“design”、“layout” 或 “styling” 等词汇
+- 任务涉及构建或修改用户将在浏览器中看到的内容
 
-The agent uses judgment -- these are heuristics, not a rigid classifier.
+智能体使用判断力 — 这些是启发式，不是僵硬的分类器。
 
-**What ce:work-beta adds:**
+**ce:work-beta 增补内容：**
 
-> For UI tasks without a Figma design, load the `frontend-design` skill before implementing. Follow its detection, guidance, and verification flow.
+> 对于没有 Figma 设计的 UI 任务，在实现前加载 `frontend-design` skill。遵循其检测、指导和验证流程。
 
-This is intentionally minimal:
-- Doesn't duplicate skill content into ce:work-beta
-- Doesn't load the skill for non-UI tasks
-- Doesn't load the skill when Figma designs exist (Figma sync covers that)
-- Doesn't change any other phase
+这是有意保持最小化的：
+- 不将 skill 内容复制到 ce:work-beta 中
+- 不为非 UI 任务加载该 skill
+- 当存在 Figma 设计时不加载该 skill（Figma 同步已覆盖）
+- 不改变其他任何阶段
 
-**Verification screenshot reuse:** The frontend-design skill's visual verification screenshot satisfies ce:work-beta Phase 4's screenshot requirement. The agent does not need to screenshot twice -- the skill's verification output is reused for the PR.
+**验证截图复用：** frontend-design skill 的视觉验证截图满足 ce:work-beta Phase 4 的截图要求。智能体无需截图两次 — skill 的验证输出被复用于 PR。
 
-**Relationship to design-iterator agent:** The frontend-design skill's verification is a single sanity-check pass. For iterative refinement beyond that (multiple rounds of screenshot-assess-fix), see the `design-iterator` agent. The skill does not invoke design-iterator automatically.
+**与 design-iterator 智能体的关系：** frontend-design skill 的验证是单遍合理性检查。如需进一步迭代优化（多轮截图-评估-修复），请参见 `design-iterator` 智能体。该 skill 不会自动调用 design-iterator。
 
-## Files Changed
+## 变更文件
 
-| File | Change |
+| 文件 | 变更 |
 |------|--------|
-| `plugins/compound-engineering/skills/frontend-design/SKILL.md` | Full rewrite |
-| `plugins/compound-engineering/skills/ce-work-beta/SKILL.md` | Add ~5 lines to Phase 2 |
+| `plugins/compound-engineering/skills/frontend-design/SKILL.md` | 完全重写 |
+| `plugins/compound-engineering/skills/ce-work-beta/SKILL.md` | 在 Phase 2 中增加约 5 行 |
 
-## Skill Description (Optimized)
+## Skill 描述（优化后）
 
 ```yaml
 name: frontend-design
-description: Build web interfaces with genuine design quality, not AI slop. Use for
-  any frontend work: landing pages, web apps, dashboards, admin panels, components,
-  interactive experiences. Activates for both greenfield builds and modifications to
-  existing applications. Detects existing design systems and respects them. Covers
-  composition, typography, color, motion, and copy. Verifies results via screenshots
-  before declaring done.
+description: 以真正的设计质量构建 Web 界面，而非 AI 粗制滥造。适用于
+  任何前端工作：落地页、Web 应用、仪表盘、管理后台、组件、
+  交互体验。在全新项目和现有应用修改中均可激活。检测现有设计系统并尊重它们。涵盖
+  构图、排版、颜色、动效和文案。在声明完成前通过截图验证结果。
 ```
 
-## Skill Structure (frontend-design/SKILL.md)
+## Skill 结构（frontend-design/SKILL.md）
 
 ```
 Frontmatter (name, description)
@@ -169,19 +167,19 @@ Visual Verification
   - Include screenshot in deliverable
 ```
 
-## What We Keep From Current Skill
+## 从当前 skill 保留的内容
 
-- Strong anti-AI-slop identity and messaging
-- Creative energy / encouragement to be bold in greenfield work
-- Tone-picking exercise (brutally minimal, maximalist chaos, retro-futuristic...)
-- "Differentiation" prompt: what makes this unforgettable?
-- Framework-agnostic approach (HTML/CSS/JS, React, Vue, etc.)
+- 强烈的反 AI 粗制滥造的身份认同和信息传递
+- 在全新项目工作中大胆创新的创意能量 / 鼓励
+- 色调选择练习（极简 brutalism、极繁 chaos、复古未来主义……）
+- “差异化”提示：是什么让这令人难忘？
+- 框架无关的方法（HTML/CSS/JS、React、Vue 等）
 
-## Cross-Agent Compatibility
+## 跨智能体兼容性
 
-Per AGENTS.md rules:
-- Describe tools by capability class with platform hints, not Claude-specific names alone
-- Use platform-agnostic question patterns (name known equivalents + fallback)
-- No shell recipes for routine exploration
-- Reference co-located scripts with relative paths
-- Skill is written once, copied as-is to other platforms
+根据 AGENTS.md 规则：
+- 按能力类别描述工具，并附带平台提示，而不是仅使用 Claude 特定的名称
+- 使用平台无关的提问模式（列出已知等效项 + 回退）
+- 不为常规探索提供 shell 配方
+- 使用相对路径引用同目录脚本
+- Skill 一次编写，原样复制到其他平台

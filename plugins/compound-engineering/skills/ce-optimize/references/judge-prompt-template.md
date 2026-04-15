@@ -1,17 +1,17 @@
-# Judge Evaluation Prompt Template
+# Judge 评估提示词模板
 
-This template is used by the orchestrator to dispatch batched LLM-as-judge evaluation calls. Each judge sub-agent evaluates a batch of sampled output items and returns structured JSON scores.
+此模板由编排器（orchestrator）用于分派批量的 LLM-as-judge 评估调用。每个 judge 子智能体评估一批采样输出项，并返回结构化的 JSON 分数。
 
-The orchestrator:
-1. Reads the experiment's output
-2. Selects samples per the stratification config (using fixed seed)
-3. Groups samples into batches of `judge.batch_size`
-4. Dispatches `ceil(sample_size / batch_size)` parallel sub-agents using this template
-5. Aggregates returned JSON scores
+编排器的工作流程：
+1. 读取实验输出
+2. 根据分层配置选择样本（使用固定种子）
+3. 将样本按 `judge.batch_size` 分组为批次
+4. 使用此模板分派 `ceil(sample_size / batch_size)` 个并行子智能体
+5. 聚合返回的 JSON 分数
 
 ---
 
-## Item Evaluation Template
+## 单项评估模板
 
 ```
 You are a quality judge evaluating output items for an optimization experiment.
@@ -50,7 +50,7 @@ Rules:
 </output-contract>
 ```
 
-## Singleton Evaluation Template
+## 单例评估模板
 
 ```
 You are a quality judge evaluating singleton items -- items that are currently NOT in any group/cluster.
@@ -91,20 +91,20 @@ Rules:
 </output-contract>
 ```
 
-## Variable Reference
+## 变量参考
 
 | Variable | Source | Description |
 |----------|--------|-------------|
-| `{rubric}` | Spec `metric.judge.rubric` | User-defined scoring rubric |
-| `{items_json}` | Sampled output items | JSON array of items to evaluate (one batch worth) |
-| `{singleton_rubric}` | Spec `metric.judge.singleton_rubric` | User-defined rubric for singleton evaluation |
-| `{singletons_json}` | Sampled singleton items | JSON array of singleton items to evaluate |
-| `{cluster_summaries}` | Experiment output | Summary of existing clusters (titles/themes) for singleton reference |
+| `{rubric}` | Spec `metric.judge.rubric` | 用户定义的评分标准 |
+| `{items_json}` | Sampled output items | 待评估项的 JSON 数组（一个批次） |
+| `{singleton_rubric}` | Spec `metric.judge.singleton_rubric` | 用户定义的单例评估评分标准 |
+| `{singletons_json}` | Sampled singleton items | 待评估单例项的 JSON 数组 |
+| `{cluster_summaries}` | Experiment output | 现有聚类的摘要（标题/主题），供单例评估参考 |
 
-## Notes
+## 备注
 
-- Designed for Haiku by default -- prompts are concise and well-structured for smaller models
-- The rubric is part of the immutable measurement harness -- the experiment agent cannot modify it
-- The `ambiguous` flag on items helps the orchestrator identify noisy evaluations without forcing bad scores
-- For singleton evaluation, the orchestrator provides cluster summaries (not full contents) to keep judge context lean
-- Each sub-agent evaluates one batch independently -- sub-agents do not see each other's results
+- 默认针对 Haiku 设计——提示词简洁且结构清晰，适合较小模型
+- 评分标准属于不可变的测量工具的一部分——实验智能体不能修改它
+- 项目上的 `ambiguous` 标记帮助编排器识别噪声评估，而无需强制给出糟糕的分数
+- 对于单例评估，编排器提供聚类摘要（而非完整内容），以保持 judge 上下文精简
+- 每个子智能体独立评估一个批次——子智能体之间不会看到彼此的结果

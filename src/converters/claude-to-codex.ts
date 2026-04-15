@@ -108,17 +108,17 @@ function convertAgent(
 ): CodexGeneratedSkill {
   const name = uniqueName(normalizeCodexName(agent.name), usedNames)
   const description = sanitizeDescription(
-    agent.description ?? `Converted from Claude agent ${agent.name}`,
+    agent.description ?? `从 Claude 智能体 ${agent.name} 转换而来`,
   )
   const frontmatter: Record<string, unknown> = { name, description }
 
   let body = transformContentForCodex(agent.body.trim(), invocationTargets)
   if (agent.capabilities && agent.capabilities.length > 0) {
     const capabilities = agent.capabilities.map((capability) => `- ${capability}`).join("\n")
-    body = `## Capabilities\n${capabilities}\n\n${body}`.trim()
+    body = `## 能力\n${capabilities}\n\n${body}`.trim()
   }
   if (body.length === 0) {
-    body = `Instructions converted from the ${agent.name} agent.`
+    body = `从 ${agent.name} 智能体转换而来的指令。`
   }
 
   const content = formatFrontmatter(frontmatter, body)
@@ -134,15 +134,15 @@ function convertCommandSkill(
   const frontmatter: Record<string, unknown> = {
     name,
     description: sanitizeDescription(
-      command.description ?? `Converted from Claude command ${command.name}`,
+      command.description ?? `从 Claude 命令 ${command.name} 转换而来`,
     ),
   }
   const sections: string[] = []
   if (command.argumentHint) {
-    sections.push(`## Arguments\n${command.argumentHint}`)
+    sections.push(`## 参数\n${command.argumentHint}`)
   }
   if (command.allowedTools && command.allowedTools.length > 0) {
-    sections.push(`## Allowed tools\n${command.allowedTools.map((tool) => `- ${tool}`).join("\n")}`)
+    sections.push(`## 允许的工具\n${command.allowedTools.map((tool) => `- ${tool}`).join("\n")}`)
   }
   const transformedBody = transformContentForCodex(command.body.trim(), invocationTargets)
   sections.push(transformedBody)
@@ -160,7 +160,7 @@ function renderPrompt(
     description: command.description,
     "argument-hint": command.argumentHint,
   }
-  const instructions = `Use the $${skillName} skill for this command and follow its instructions.`
+  const instructions = `对此命令使用 $${skillName} skill 并遵循其指令。`
   const transformedBody = transformContentForCodex(command.body, invocationTargets)
   const body = [instructions, "", transformedBody].join("\n").trim()
   return formatFrontmatter(frontmatter, body)
@@ -172,8 +172,8 @@ function renderWorkflowPrompt(skill: ClaudeSkill): string {
     "argument-hint": skill.argumentHint,
   }
   const body = [
-    `Use the ${skill.name} skill for this workflow and follow its instructions exactly.`,
-    "Treat any text after the prompt name as the workflow context to pass through.",
+    `对此工作流使用 ${skill.name} skill 并严格遵循其指令。`,
+    "将提示词名称之后的任何文本视为要透传的工作流上下文。",
   ].join("\n\n")
   return formatFrontmatter(frontmatter, body)
 }

@@ -2,4 +2,4 @@
 name: custom-agent
 ---
 
-Custom agent
+自定义智能体

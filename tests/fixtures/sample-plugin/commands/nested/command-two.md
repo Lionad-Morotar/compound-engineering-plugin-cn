@@ -1,6 +1,6 @@
 ---
 name: plan_review
-description: Review a plan with multiple agents
+description: 使用多个智能体审阅计划
 allowed-tools:
   - Read
   - Edit

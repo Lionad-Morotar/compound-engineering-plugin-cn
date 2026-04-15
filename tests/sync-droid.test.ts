@@ -6,7 +6,7 @@ import { syncToDroid } from "../src/sync/droid"
 import type { ClaudeHomeConfig } from "../src/parsers/claude-home"
 
 describe("syncToDroid", () => {
-  test("symlinks skills to factory skills dir and writes mcp.json", async () => {
+  test("将 skill 符号链接到 factory skills 目录并写入 mcp.json", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-droid-"))
     const fixtureSkillDir = path.join(import.meta.dir, "fixtures", "sample-plugin", "skills", "skill-one")
 
@@ -39,7 +39,7 @@ describe("syncToDroid", () => {
     expect(mcpConfig.mcpServers.context7?.disabled).toBe(false)
   })
 
-  test("merges existing mcp.json and overwrites same-named servers from Claude", async () => {
+  test("合并现有 mcp.json 并覆盖来自 Claude 的同名服务器", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-droid-merge-"))
     await fs.writeFile(
       path.join(tempRoot, "mcp.json"),
@@ -74,7 +74,7 @@ describe("syncToDroid", () => {
     expect(mcpConfig.mcpServers.shared?.disabled).toBe(false)
   })
 
-  test("skips skills with invalid names", async () => {
+  test("跳过名称无效的 skill", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-droid-invalid-"))
     const fixtureSkillDir = path.join(import.meta.dir, "fixtures", "sample-plugin", "skills", "skill-one")
 

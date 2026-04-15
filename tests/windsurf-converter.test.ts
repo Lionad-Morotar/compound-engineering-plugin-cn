@@ -47,7 +47,7 @@ const defaultOptions = {
 }
 
 describe("convertClaudeToWindsurf", () => {
-  test("converts agents to skills with correct name and description in SKILL.md", () => {
+  test("将智能体转换为 skill，并在 SKILL.md 中包含正确的名称和描述", () => {
     const bundle = convertClaudeToWindsurf(fixturePlugin, defaultOptions)
 
     const skill = bundle.agentSkills.find((s) => s.name === "security-reviewer")
@@ -57,15 +57,15 @@ describe("convertClaudeToWindsurf", () => {
     expect(skill!.content).toContain("Focus on vulnerabilities.")
   })
 
-  test("agent capabilities included in skill content", () => {
+  test("智能体能力包含在 skill 内容中", () => {
     const bundle = convertClaudeToWindsurf(fixturePlugin, defaultOptions)
     const skill = bundle.agentSkills.find((s) => s.name === "security-reviewer")
-    expect(skill!.content).toContain("## Capabilities")
+    expect(skill!.content).toContain("## 能力")
     expect(skill!.content).toContain("- Threat modeling")
     expect(skill!.content).toContain("- OWASP")
   })
 
-  test("agent with empty description gets default description", () => {
+  test("描述为空的智能体获得默认描述", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -83,13 +83,13 @@ describe("convertClaudeToWindsurf", () => {
     expect(bundle.agentSkills[0].content).toContain("description: Converted from Claude agent my-agent")
   })
 
-  test("agent model field silently dropped", () => {
+  test("智能体 model 字段被静默丢弃", () => {
     const bundle = convertClaudeToWindsurf(fixturePlugin, defaultOptions)
     const skill = bundle.agentSkills.find((s) => s.name === "security-reviewer")
     expect(skill!.content).not.toContain("model:")
   })
 
-  test("agent with empty body gets default body text", () => {
+  test("正文为空的智能体获得默认正文文本", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -105,10 +105,10 @@ describe("convertClaudeToWindsurf", () => {
     }
 
     const bundle = convertClaudeToWindsurf(plugin, defaultOptions)
-    expect(bundle.agentSkills[0].content).toContain("Instructions converted from the Empty Agent agent.")
+    expect(bundle.agentSkills[0].content).toContain("从 Empty Agent 智能体转换而来的指令。")
   })
 
-  test("converts commands to workflows with description", () => {
+  test("将命令转换为带有描述的工作流", () => {
     const bundle = convertClaudeToWindsurf(fixturePlugin, defaultOptions)
 
     expect(bundle.commandWorkflows).toHaveLength(1)
@@ -118,13 +118,13 @@ describe("convertClaudeToWindsurf", () => {
     expect(workflow.body).toContain("Plan the work.")
   })
 
-  test("command argumentHint preserved as note in body", () => {
+  test("命令 argumentHint 在正文中保留为注释", () => {
     const bundle = convertClaudeToWindsurf(fixturePlugin, defaultOptions)
     const workflow = bundle.commandWorkflows[0]
-    expect(workflow.body).toContain("> Arguments: [FOCUS]")
+    expect(workflow.body).toContain("> 参数: [FOCUS]")
   })
 
-  test("command with no description gets fallback", () => {
+  test("没有描述的命令获得回退描述", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -142,7 +142,7 @@ describe("convertClaudeToWindsurf", () => {
     expect(bundle.commandWorkflows[0].description).toBe("Converted from Claude command my-command")
   })
 
-  test("command with disableModelInvocation is still included", () => {
+  test("带有 disableModelInvocation 的命令仍然被包含", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -163,13 +163,13 @@ describe("convertClaudeToWindsurf", () => {
     expect(bundle.commandWorkflows[0].name).toBe("disabled-command")
   })
 
-  test("command allowedTools silently dropped", () => {
+  test("命令 allowedTools 被静默丢弃", () => {
     const bundle = convertClaudeToWindsurf(fixturePlugin, defaultOptions)
     const workflow = bundle.commandWorkflows[0]
     expect(workflow.body).not.toContain("allowedTools")
   })
 
-  test("skills pass through as directory references", () => {
+  test("skill 作为目录引用直接透传", () => {
     const bundle = convertClaudeToWindsurf(fixturePlugin, defaultOptions)
 
     expect(bundle.skillDirs).toHaveLength(1)
@@ -177,7 +177,7 @@ describe("convertClaudeToWindsurf", () => {
     expect(bundle.skillDirs[0].sourceDir).toBe("/tmp/plugin/skills/existing-skill")
   })
 
-  test("name normalization handles various inputs", () => {
+  test("名称规范化处理各种输入", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -195,7 +195,7 @@ describe("convertClaudeToWindsurf", () => {
     expect(bundle.agentSkills[2].name).toBe("agent-with-double-hyphens")
   })
 
-  test("name deduplication within agent skills", () => {
+  test("智能体 skill 内部去重", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -211,7 +211,7 @@ describe("convertClaudeToWindsurf", () => {
     expect(bundle.agentSkills[1].name).toBe("reviewer-2")
   })
 
-  test("agent skill name deduplicates against pass-through skill names", () => {
+  test("智能体 skill 名称与透传 skill 名称冲突时去重", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -232,7 +232,7 @@ describe("convertClaudeToWindsurf", () => {
     expect(bundle.agentSkills[0].name).toBe("existing-skill-2")
   })
 
-  test("agent skill and command with same normalized name are NOT deduplicated (separate sets)", () => {
+  test("智能体 skill 和命令具有相同规范化名称时不去重（属于不同集合）", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -249,7 +249,7 @@ describe("convertClaudeToWindsurf", () => {
     expect(bundle.commandWorkflows[0].name).toBe("review")
   })
 
-  test("large agent skill does not emit 12K character limit warning (skills have no limit)", () => {
+  test("大型智能体 skill 不发出 12K 字符限制警告（skill 没有限制）", () => {
     const warnings: string[] = []
     const originalWarn = console.warn
     console.warn = (msg: string) => warnings.push(msg)
@@ -274,7 +274,7 @@ describe("convertClaudeToWindsurf", () => {
     expect(warnings.some((w) => w.includes("12000") || w.includes("limit"))).toBe(false)
   })
 
-  test("hooks present emits console.warn", () => {
+  test("存在 hooks 时发出 console.warn", () => {
     const warnings: string[] = []
     const originalWarn = console.warn
     console.warn = (msg: string) => warnings.push(msg)
@@ -293,7 +293,7 @@ describe("convertClaudeToWindsurf", () => {
     expect(warnings.some((w) => w.includes("Windsurf"))).toBe(true)
   })
 
-  test("empty plugin produces empty bundle with null mcpConfig", () => {
+  test("空插件产生空 bundle 且 mcpConfig 为 null", () => {
     const plugin: ClaudePlugin = {
       root: "/tmp/empty",
       manifest: { name: "empty", version: "1.0.0" },
@@ -309,9 +309,9 @@ describe("convertClaudeToWindsurf", () => {
     expect(bundle.mcpConfig).toBeNull()
   })
 
-  // MCP config tests
+  // MCP 配置测试
 
-  test("stdio server produces correct mcpConfig JSON structure", () => {
+  test("stdio 服务器生成正确的 mcpConfig JSON 结构", () => {
     const bundle = convertClaudeToWindsurf(fixturePlugin, defaultOptions)
     expect(bundle.mcpConfig).not.toBeNull()
     expect(bundle.mcpConfig!.mcpServers.local).toEqual({
@@ -320,7 +320,7 @@ describe("convertClaudeToWindsurf", () => {
     })
   })
 
-  test("stdio server with env vars includes actual values (not redacted)", () => {
+  test("stdio 服务器的环境变量包含实际值（未脱敏）", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       mcpServers: {
@@ -344,7 +344,7 @@ describe("convertClaudeToWindsurf", () => {
     })
   })
 
-  test("HTTP/SSE server produces correct mcpConfig with serverUrl", () => {
+  test("HTTP/SSE 服务器生成带 serverUrl 的正确 mcpConfig", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       mcpServers: {
@@ -362,7 +362,7 @@ describe("convertClaudeToWindsurf", () => {
     })
   })
 
-  test("mixed stdio and HTTP servers both included", () => {
+  test("混合 stdio 和 HTTP 服务器都被包含", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       mcpServers: {
@@ -380,7 +380,7 @@ describe("convertClaudeToWindsurf", () => {
     expect(bundle.mcpConfig!.mcpServers.remote.serverUrl).toBe("https://example.com/mcp")
   })
 
-  test("hasPotentialSecrets emits console.warn for sensitive env keys", () => {
+  test("hasPotentialSecrets 对敏感环境键发出 console.warn", () => {
     const warnings: string[] = []
     const originalWarn = console.warn
     console.warn = (...msgs: unknown[]) => warnings.push(msgs.map(String).join(" "))
@@ -404,7 +404,7 @@ describe("convertClaudeToWindsurf", () => {
     expect(warnings.some((w) => w.includes("secrets") && w.includes("myserver"))).toBe(true)
   })
 
-  test("no secrets warning when env vars are safe", () => {
+  test("环境变量安全时不发出 secrets 警告", () => {
     const warnings: string[] = []
     const originalWarn = console.warn
     console.warn = (...msgs: unknown[]) => warnings.push(msgs.map(String).join(" "))
@@ -428,7 +428,7 @@ describe("convertClaudeToWindsurf", () => {
     expect(warnings.some((w) => w.includes("secrets"))).toBe(false)
   })
 
-  test("no MCP servers produces null mcpConfig", () => {
+  test("没有 MCP 服务器时 mcpConfig 为 null", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       mcpServers: undefined,
@@ -441,7 +441,7 @@ describe("convertClaudeToWindsurf", () => {
     expect(bundle.mcpConfig).toBeNull()
   })
 
-  test("server with no command and no URL is skipped with warning", () => {
+  test("既没有 command 也没有 URL 的服务器被跳过并发出警告", () => {
     const warnings: string[] = []
     const originalWarn = console.warn
     console.warn = (...msgs: unknown[]) => warnings.push(msgs.map(String).join(" "))
@@ -463,7 +463,7 @@ describe("convertClaudeToWindsurf", () => {
     expect(warnings.some((w) => w.includes("broken") && w.includes("no command or URL"))).toBe(true)
   })
 
-  test("server command without args omits args field", () => {
+  test("没有 args 的服务器命令省略 args 字段", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       mcpServers: {
@@ -481,19 +481,19 @@ describe("convertClaudeToWindsurf", () => {
 })
 
 describe("transformContentForWindsurf", () => {
-  test("transforms .claude/ paths to .windsurf/", () => {
+  test("将 .claude/ 路径转换为 .windsurf/", () => {
     const result = transformContentForWindsurf("Read .claude/settings.json for config.")
     expect(result).toContain(".windsurf/settings.json")
     expect(result).not.toContain(".claude/")
   })
 
-  test("transforms ~/.claude/ paths to ~/.codeium/windsurf/", () => {
+  test("将 ~/.claude/ 路径转换为 ~/.codeium/windsurf/", () => {
     const result = transformContentForWindsurf("Check ~/.claude/config for settings.")
     expect(result).toContain("~/.codeium/windsurf/config")
     expect(result).not.toContain("~/.claude/")
   })
 
-  test("transforms Task agent(args) to skill reference", () => {
+  test("将 Task agent(args) 转换为 skill 引用", () => {
     const input = `Run these:
 
 - Task repo-research-analyst(feature_description)
@@ -508,7 +508,7 @@ Task best-practices-researcher(topic)`
     expect(result).not.toContain("Task repo-research-analyst")
   })
 
-  test("transforms namespaced Task agent calls using final segment", () => {
+  test("使用最后一段转换带命名空间的 Task 智能体调用", () => {
     const input = `Run agents:
 
 - Task compound-engineering:research:repo-research-analyst(feature_description)
@@ -520,7 +520,7 @@ Task best-practices-researcher(topic)`
     expect(result).not.toContain("compound-engineering:")
   })
 
-  test("transforms zero-argument Task calls", () => {
+  test("转换无参数 Task 调用", () => {
     const input = `- Task compound-engineering:review:code-simplicity-reviewer()`
 
     const result = transformContentForWindsurf(input)
@@ -529,35 +529,35 @@ Task best-practices-researcher(topic)`
     expect(result).not.toContain("code-simplicity-reviewer skill:")
   })
 
-  test("keeps @agent references as-is for known agents (Windsurf skill invocation syntax)", () => {
+  test("对已知智能体保留 @agent 引用不变（Windsurf skill 调用语法）", () => {
     const result = transformContentForWindsurf("Ask @security-sentinel for a review.", ["security-sentinel"])
     expect(result).toContain("@security-sentinel")
     expect(result).not.toContain("/agents/")
   })
 
-  test("does not transform @unknown-name when not in known agents", () => {
+  test("不在已知智能体列表中的 @unknown-name 不转换", () => {
     const result = transformContentForWindsurf("Contact @someone-else for help.", ["security-sentinel"])
     expect(result).toContain("@someone-else")
   })
 
-  test("transforms slash command refs to /{workflow-name} (per spec)", () => {
+  test("将斜杠命令引用转换为 /{workflow-name}（按规范）", () => {
     const result = transformContentForWindsurf("Run /workflows:plan to start planning.")
     expect(result).toContain("/workflows-plan")
     expect(result).not.toContain("/commands/")
   })
 
-  test("does not transform partial .claude paths in middle of word", () => {
+  test("不转换单词中间的部分 .claude 路径", () => {
     const result = transformContentForWindsurf("Check some-package/.claude-config/settings")
     expect(result).toContain("some-package/")
   })
 
-  test("handles case sensitivity in @agent-name matching", () => {
+  test("@agent-name 匹配区分大小写", () => {
     const result = transformContentForWindsurf("Delegate to @My-Agent for help.", ["my-agent"])
-    // @My-Agent won't match my-agent since regex is case-sensitive on the known names
+    // @My-Agent 不会匹配 my-agent，因为正则对已知名称是区分大小写的
     expect(result).toContain("@My-Agent")
   })
 
-  test("handles multiple occurrences of same transform", () => {
+  test("处理同一转换的多次出现", () => {
     const result = transformContentForWindsurf(
       "Use .claude/foo and .claude/bar for config.",
     )
@@ -568,33 +568,33 @@ Task best-practices-researcher(topic)`
 })
 
 describe("normalizeName", () => {
-  test("lowercases and hyphenates spaces", () => {
+  test("小写并用连字符替换空格", () => {
     expect(normalizeName("Security Reviewer")).toBe("security-reviewer")
   })
 
-  test("replaces colons with hyphens", () => {
+  test("将冒号替换为连字符", () => {
     expect(normalizeName("workflows:plan")).toBe("workflows-plan")
   })
 
-  test("collapses consecutive hyphens", () => {
+  test("折叠连续连字符", () => {
     expect(normalizeName("agent--with--double-hyphens")).toBe("agent-with-double-hyphens")
   })
 
-  test("strips leading/trailing hyphens", () => {
+  test("去除首尾连字符", () => {
     expect(normalizeName("-leading-and-trailing-")).toBe("leading-and-trailing")
   })
 
-  test("empty string returns item", () => {
+  test("空字符串返回 item", () => {
     expect(normalizeName("")).toBe("item")
   })
 
-  test("non-letter start returns item", () => {
+  test("非字母开头返回 item", () => {
     expect(normalizeName("123-agent")).toBe("item")
   })
 })
 
 describe("convertClaudeToWindsurf dedupe", () => {
-  test("agent skill deduplicates against sanitized pass-through skill names", () => {
+  test("智能体 skill 与已清理的透传 skill 名称去重", () => {
     const { convertClaudeToWindsurf } = require("../src/converters/claude-to-windsurf")
     const plugin: import("../src/types/claude").ClaudePlugin = {
       root: "/tmp/plugin",
@@ -626,8 +626,8 @@ describe("convertClaudeToWindsurf dedupe", () => {
       permissions: "none" as const,
     })
 
-    // The agent skill should get a deduplicated name since "ce:plan" normalizes
-    // to "ce-plan" which collides with the pass-through skill on disk
+    // 智能体 skill 应该获得去重后的名称，因为 "ce:plan" 规范化为 "ce-plan"，
+    // 与磁盘上的透传 skill 发生冲突
     expect(bundle.agentSkills[0].name).not.toBe("ce-plan")
   })
 })

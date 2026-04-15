@@ -1,49 +1,49 @@
 ---
 name: git-commit-push-pr
-description: Commit, push, and open a PR with an adaptive, value-first description. Use when the user says "commit and PR", "push and open a PR", "ship this", "create a PR", "open a pull request", "commit push PR", or wants to go from working changes to an open pull request in one step. Also use when the user says "update the PR description", "refresh the PR description", "freshen the PR", or wants to rewrite an existing PR description. Produces PR descriptions that scale in depth with the complexity of the change, avoiding cookie-cutter templates.
+description: 提交、推送并创建 PR，附带自适应的、价值优先的描述。当用户说 "commit and PR"、"push and open a PR"、"ship this"、"create a PR"、"open a pull request"、"commit push PR" 或希望从工作变更一步到已打开的 pull request 时使用。也用于用户说 "update the PR description"、"refresh the PR description"、"freshen the PR" 或希望重写现有 PR 描述时。生成的 PR 描述会根据变更复杂度自动调整深度，避免千篇一律的模板。
 ---
 
-# Git Commit, Push, and PR
+# Git Commit、Push 与 PR
 
-Go from working changes to an open pull request, or rewrite an existing PR description.
+从工作变更到已打开的 pull request，或重写现有的 PR 描述。
 
-**Asking the user:** When this skill says "ask the user", use the platform's blocking question tool (`AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini). If unavailable, present the question and wait for a reply.
+**询问用户：** 当本 skill 说 "ask the user" 时，使用平台的阻塞式提问工具（Claude Code 中为 `AskUserQuestion`，Codex 中为 `request_user_input`，Gemini 中为 `ask_user`）。如果不可用，请展示问题并等待回复。
 
-## Mode detection
+## 模式检测
 
-If the user is asking to update, refresh, or rewrite an existing PR description (with no mention of committing or pushing), this is a **description-only update**. The user may also provide a focus (e.g., "update the PR description and add the benchmarking results"). Note any focus for DU-3.
+如果用户要求更新、刷新或重写现有的 PR 描述（且未提及提交或推送），则属于**仅描述更新**。用户可能还会提供侧重点（例如 "update the PR description and add the benchmarking results"）。请记录该侧重点，供 DU-3 使用。
 
-For description-only updates, follow the Description Update workflow below. Otherwise, follow the full workflow.
+对于仅描述更新，请遵循下方的"描述更新工作流"。否则，遵循完整工作流。
 
-## Context
+## 上下文
 
-**If you are not Claude Code**, skip to the "Context fallback" section below and run the command there to gather context.
+**如果你不是 Claude Code**，请跳到下方的"上下文回退"部分，运行其中的命令来收集上下文。
 
-**If you are Claude Code**, the six labeled sections below contain pre-populated data. Use them directly -- do not re-run these commands.
+**如果你是 Claude Code**，下面六个带标签的区块包含预填充的数据。请直接使用它们——不要重新运行这些命令。
 
-**Git status:**
+**Git 状态：**
 !`git status`
 
-**Working tree diff:**
+**工作区 diff：**
 !`git diff HEAD`
 
-**Current branch:**
+**当前分支：**
 !`git branch --show-current`
 
-**Recent commits:**
+**最近提交：**
 !`git log --oneline -10`
 
-**Remote default branch:**
+**远程默认分支：**
 !`git rev-parse --abbrev-ref origin/HEAD 2>/dev/null || echo 'DEFAULT_BRANCH_UNRESOLVED'`
 
-**Existing PR check:**
+**现有 PR 检查：**
 !`gh pr view --json url,title,state 2>/dev/null || echo 'NO_OPEN_PR'`
 
-### Context fallback
+### 上下文回退
 
-**If you are Claude Code, skip this section — the data above is already available.**
+**如果你是 Claude Code，跳过本节——上面的数据已经可用。**
 
-Run this single command to gather all context:
+运行以下单一命令收集所有上下文：
 
 ```bash
 printf '=== STATUS ===\n'; git status; printf '\n=== DIFF ===\n'; git diff HEAD; printf '\n=== BRANCH ===\n'; git branch --show-current; printf '\n=== LOG ===\n'; git log --oneline -10; printf '\n=== DEFAULT_BRANCH ===\n'; git rev-parse --abbrev-ref origin/HEAD 2>/dev/null || echo 'DEFAULT_BRANCH_UNRESOLVED'; printf '\n=== PR_CHECK ===\n'; gh pr view --json url,title,state 2>/dev/null || echo 'NO_OPEN_PR'
@@ -51,36 +51,36 @@ printf '=== STATUS ===\n'; git status; printf '\n=== DIFF ===\n'; git diff HEAD;
 
 ---
 
-## Description Update workflow
+## 描述更新工作流
 
-### DU-1: Confirm intent
+### DU-1：确认意图
 
-Ask the user: "Update the PR description for this branch?" If declined, stop.
+询问用户："Update the PR description for this branch?" 如果被拒绝，停止。
 
-### DU-2: Find the PR
+### DU-2：查找 PR
 
-Use the current branch and existing PR check from context. If the current branch is empty (detached HEAD), report no branch and stop. If the PR check returned `state: OPEN`, note the PR `url` from the context block — this is the unambiguous reference to pass downstream — and proceed to DU-3. Otherwise, report no open PR and stop.
+使用上下文中的当前分支和现有 PR 检查。如果当前分支为空（detached HEAD），报告无分支并停止。如果 PR 检查返回 `state: OPEN`，记录上下文中 PR 的 `url`——这是传递给下游的无歧义引用——然后继续到 DU-3。否则，报告没有打开的 PR 并停止。
 
-### DU-3: Write and apply the updated description
+### DU-3：编写并应用更新后的描述
 
-Read the current PR description to drive the compare-and-confirm step later:
+读取当前 PR 描述，为后续的对比确认步骤做准备：
 
 ```bash
 gh pr view --json body --jq '.body'
 ```
 
-**Generate the updated title and body** — load the `ce-pr-description` skill with the PR URL from DU-2 (e.g., `https://github.com/owner/repo/pull/123`). The URL preserves repo/PR identity even when invoked from a worktree or subdirectory where the current repo is ambiguous. If the user provided a focus (e.g., "include the benchmarking results"), append it as free-text steering after the URL. The skill returns a `{title, body}` block without applying or prompting.
+**生成更新后的标题和正文**——加载 `ce-pr-description` skill，并传入 DU-2 中的 PR URL（例如 `https://github.com/owner/repo/pull/123`）。即使从 worktree 或子目录调用，该 URL 也能保留仓库/PR 身份。如果用户提供了侧重点（例如 "include the benchmarking results"），将其作为自由文本的引导追加在 URL 之后。该 skill 会返回一个 `{title, body}` 块，不会直接应用或提示。
 
-If `ce-pr-description` returns a "not open" or other graceful-exit message instead of a `{title, body}` pair, report that message and stop.
+如果 `ce-pr-description` 返回 "not open" 或其他优雅退出消息，而非 `{title, body}` 对，请报告该消息并停止。
 
-**Evidence decision:** `ce-pr-description` preserves any existing `## Demo` or `## Screenshots` block from the current body by default. If the user's focus asks to refresh or remove evidence, pass that intent as steering text — the skill will honor it. If no evidence block exists and one would benefit the reader, invoke `ce-demo-reel` separately to capture, then re-invoke `ce-pr-description` with updated steering that references the captured evidence.
+**证据决策：** `ce-pr-description` 默认会保留正文中已有的 `## Demo` 或 `## Screenshots` 块。如果用户的侧重点要求刷新或移除证据，请将该意图作为引导文本传递——skill 会遵循。如果正文中不存在证据块，且添加后有利于读者，请单独调用 `ce-demo-reel` 进行捕获，然后重新调用 `ce-pr-description`，并在引导中引用已捕获的证据。
 
-**Compare and confirm** — briefly explain what the new description covers differently from the old one. This helps the user decide whether to apply; the description itself does not narrate these differences.
+**对比并确认**——简要解释新描述与旧描述相比覆盖了哪些不同的内容。这有助于用户决定是否应用；描述本身不应叙述这些差异。
 
-- If the user provided a focus, confirm it was addressed.
-- Ask the user to confirm before applying.
+- 如果用户提供了侧重点，确认它已被处理。
+- 在应用前询问用户确认。
 
-If confirmed, apply with the returned title and body:
+如果确认，使用返回的标题和正文进行应用：
 
 ```bash
 gh pr edit --title "<returned title>" --body "$(cat <<'EOF'
@@ -89,61 +89,61 @@ EOF
 )"
 ```
 
-Report the PR URL.
+报告 PR URL。
 
 ---
 
-## Full workflow
+## 完整工作流
 
-### Step 1: Gather context
+### Step 1：收集上下文
 
-Use the context above. All data needed for this step and Step 3 is already available -- do not re-run those commands.
+使用上方的上下文。本步骤和 Step 3 所需的所有数据都已可用——不要重新运行这些命令。
 
-The remote default branch value returns something like `origin/main`. Strip the `origin/` prefix. If it returned `DEFAULT_BRANCH_UNRESOLVED` or a bare `HEAD`, try:
+远程默认分支的值类似于 `origin/main`。去掉 `origin/` 前缀。如果返回 `DEFAULT_BRANCH_UNRESOLVED` 或裸 `HEAD`，尝试：
 
 ```bash
 gh repo view --json defaultBranchRef --jq '.defaultBranchRef.name'
 ```
 
-If both fail, fall back to `main`.
+如果两者都失败，回退到 `main`。
 
-If the current branch is empty (detached HEAD), explain that a branch is required. Ask whether to create a feature branch now.
-- If yes, derive a branch name from the change content, create with `git checkout -b <branch-name>`, and use that for the rest of the workflow.
-- If no, stop.
+如果当前分支为空（detached HEAD），说明需要分支。询问是否立即创建功能分支。
+- 如果是，根据变更内容推导分支名，使用 `git checkout -b <branch-name>` 创建，并在后续工作流中使用该分支。
+- 如果否，停止。
 
-If the working tree is clean (no staged, modified, or untracked files), determine the next action:
+如果工作区干净（无暂存、修改或未跟踪文件），决定下一步：
 
-1. Run `git rev-parse --abbrev-ref --symbolic-full-name @{u}` to check upstream.
-2. If upstream exists, run `git log <upstream>..HEAD --oneline` for unpushed commits.
+1. 运行 `git rev-parse --abbrev-ref --symbolic-full-name @{u}` 检查上游分支。
+2. 如果上游存在，运行 `git log <upstream>..HEAD --oneline` 查看未推送提交。
 
-Decision tree:
+决策树：
 
-- **On default branch, unpushed commits or no upstream** -- ask whether to create a feature branch (pushing default directly is not supported). If yes, create and continue from Step 5. If no, stop.
-- **On default branch, all pushed, no open PR** -- report no feature branch work. Stop.
-- **Feature branch, no upstream** -- skip Step 4, continue from Step 5.
-- **Feature branch, unpushed commits** -- skip Step 4, continue from Step 5.
-- **Feature branch, all pushed, no open PR** -- skip Steps 4-5, continue from Step 6.
-- **Feature branch, all pushed, open PR** -- report up to date. Stop.
+- **在默认分支上，有未推送提交或无上游**——询问是否创建功能分支（不支持直接推送到默认分支）。如果是，创建并从 Step 5 继续。如果否，停止。
+- **在默认分支上，全部已推送，无打开 PR**——报告无功能分支工作。停止。
+- **在功能分支上，无上游**——跳过 Step 4，从 Step 5 继续。
+- **在功能分支上，有未推送提交**——跳过 Step 4，从 Step 5 继续。
+- **在功能分支上，全部已推送，无打开 PR**——跳过 Steps 4-5，从 Step 6 继续。
+- **在功能分支上，全部已推送，有打开 PR**——报告已是最新。停止。
 
-### Step 2: Determine conventions
+### Step 2：确定约定
 
-Priority order for commit messages and PR titles:
+提交消息和 PR 标题的优先级：
 
-1. **Repo conventions in context** -- follow project instructions if they specify conventions. Do not re-read; they load at session start.
-2. **Recent commit history** -- match the pattern in the last 10 commits.
-3. **Default** -- `type(scope): description` (conventional commits).
+1. **上下文中的仓库约定**——遵循项目指令中指定的约定。不要重新读取；它们在会话开始时已加载。
+2. **最近提交历史**——匹配最近 10 次提交的模式。
+3. **默认**——`type(scope): description`（conventional commits）。
 
-### Step 3: Check for existing PR
+### Step 3：检查现有 PR
 
-Use the current branch and existing PR check from context. If the branch is empty, report detached HEAD and stop.
+使用上下文中的当前分支和现有 PR 检查。如果分支为空，报告 detached HEAD 并停止。
 
-If the PR check returned `state: OPEN`, note the URL -- this is the existing-PR flow. Continue to Step 4 and 5 (commit any pending work and push), then go to Step 7 to ask whether to rewrite the description. Only run Step 6 (which generates a new description via `ce-pr-description`) if the user confirms the rewrite; Step 7's existing-PR sub-path consumes the `{title, body}` that Step 6 produces. Otherwise (no open PR), continue through Steps 6, 7, and 8 in order.
+如果 PR 检查返回 `state: OPEN`，记录 URL——这是现有 PR 流程。继续到 Step 4 和 Step 5（提交任何待处理工作），然后跳到 Step 7 询问是否重写描述。仅在用户确认重写时才运行 Step 6（通过 `ce-pr-description` 生成新描述）；Step 7 的现有 PR 子路径会消费 Step 6 产生的 `{title, body}`。否则（没有打开 PR），按顺序继续 Steps 6、7、8。
 
-### Step 4: Branch, stage, and commit
+### Step 4：分支、暂存与提交
 
-1. If on the default branch, create a feature branch first with `git checkout -b <branch-name>`.
-2. Scan changed files for naturally distinct concerns. If files clearly group into separate logical changes, create separate commits (2-3 max). Group at the file level only (no `git add -p`). When ambiguous, one commit is fine.
-3. Stage and commit each group in a single call. Avoid `git add -A` or `git add .`. Follow conventions from Step 2:
+1. 如果在默认分支上，先使用 `git checkout -b <branch-name>` 创建功能分支。
+2. 扫描变更文件，查看是否存在自然可区分的关注点。如果文件明显分组为独立的逻辑变更，最多创建 2-3 个独立提交。仅在文件级别分组（不使用 `git add -p`）。如果不明确，一个提交即可。
+3. 在单次调用中暂存并提交每组。避免 `git add -A` 或 `git add .`。遵循 Step 2 的约定：
    ```bash
    git add file1 file2 file3 && git commit -m "$(cat <<'EOF'
    commit message here
@@ -151,38 +151,38 @@ If the PR check returned `state: OPEN`, note the URL -- this is the existing-PR 
    )"
    ```
 
-### Step 5: Push
+### Step 5：推送
 
 ```bash
 git push -u origin HEAD
 ```
 
-### Step 6: Generate the PR title and body
+### Step 6：生成 PR 标题和正文
 
-The working-tree diff from Step 1 only shows uncommitted changes at invocation time. The PR description must cover **all commits** in the PR.
+Step 1 中的工作区 diff 仅在调用时显示未提交变更。PR 描述必须覆盖 PR 中的**所有提交**。
 
-**Detect the base branch and remote.** Resolve both the base branch and the remote (fork-based PRs may use a remote other than `origin`). Stop at the first that succeeds:
+**检测基础分支和远程。** 按以下顺序解析基础分支和远程（基于 fork 的 PR 可能使用 `origin` 以外的远程）。停在第一个成功的：
 
-1. **PR metadata** (if existing PR found in Step 3):
+1. **PR 元数据**（如果在 Step 3 中找到现有 PR）：
    ```bash
    gh pr view --json baseRefName,url
    ```
-   Extract `baseRefName`. Match `owner/repo` from the PR URL against `git remote -v` fetch URLs to find the base remote. Fall back to `origin`.
-2. **Remote default branch from context** -- if resolved, strip `origin/` prefix. Use `origin`.
-3. **GitHub metadata:**
+   提取 `baseRefName`。从 PR URL 中匹配 `owner/repo`，并与 `git remote -v` 的 fetch URL 对比以找到基础远程。回退到 `origin`。
+2. **上下文中的远程默认分支**——如果已解析，去掉 `origin/` 前缀。使用 `origin`。
+3. **GitHub 元数据：**
    ```bash
    gh repo view --json defaultBranchRef --jq '.defaultBranchRef.name'
    ```
-   Use `origin`.
-4. **Common names** -- check `main`, `master`, `develop`, `trunk` in order:
+   使用 `origin`。
+4. **常用名称**——按顺序检查 `main`、`master`、`develop`、`trunk`：
    ```bash
    git rev-parse --verify origin/<candidate>
    ```
-   Use `origin`.
+   使用 `origin`。
 
-If none resolve, ask the user to specify the target branch.
+如果都未解析，请用户指定目标分支。
 
-**Gather the full branch diff (before evidence decision).** The working-tree diff from Step 1 only reflects uncommitted changes at invocation time — on the common "feature branch, all pushed, open PR" path, Step 1 skips the commit/push steps and the working-tree diff is empty. The evidence decision below needs the real branch diff to judge whether behavior is observable, so compute it explicitly against the base resolved above. Only fetch when the local ref isn't available — if `<base-remote>/<base-branch>` already resolves locally, run the diff from local state so offline / restricted-network / expired-auth environments don't hard-fail:
+**收集完整的分支 diff（在证据决策之前）。** Step 1 中的工作区 diff 仅反映调用时的未提交变更——在常见的"功能分支，全部已推送，有打开 PR"路径上，Step 1 会跳过提交/推送步骤，工作区 diff 为空。下方的证据决策需要真实的分支 diff 来判断行为是否可观察，因此针对上面解析出的基础分支显式计算：
 
 ```bash
 git rev-parse --verify <base-remote>/<base-branch> >/dev/null 2>&1 \
@@ -190,30 +190,30 @@ git rev-parse --verify <base-remote>/<base-branch> >/dev/null 2>&1 \
 git diff <base-remote>/<base-branch>...HEAD
 ```
 
-Use this branch diff (not the working-tree diff) for the evidence decision. If the branch diff is empty (e.g., HEAD is already merged into the base or the branch has no unique commits), skip the evidence prompt and continue to delegation.
+使用该分支 diff（而非工作区 diff）进行证据决策。如果分支 diff 为空（例如 HEAD 已合并到基础分支，或分支没有独特提交），跳过证据提示并继续委托。
 
-**Evidence decision (before delegation).** If the branch diff changes observable behavior (UI, CLI output, API behavior with runnable code, generated artifacts, workflow output) and evidence is not otherwise blocked (unavailable credentials, paid services, deploy-only infrastructure, hardware), ask: "This PR has observable behavior. Capture evidence for the PR description?"
+**证据决策（在委托之前）。** 如果分支 diff 改变了可观察行为（UI、CLI 输出、带有可运行代码的 API 行为、生成产物、工作流输出），且证据未被其他因素阻塞（凭据不可用、付费服务、仅部署基础设施、硬件），询问："This PR has observable behavior. Capture evidence for the PR description?"
 
-- **Capture now** -- load the `ce-demo-reel` skill with a target description inferred from the branch diff. ce-demo-reel returns `Tier`, `Description`, and `URL`. Note the captured evidence so it can be passed as free-text steering to `ce-pr-description` (e.g., "include the captured demo: <URL> as a `## Demo` section") or spliced into the returned body before apply. If capture returns `Tier: skipped` or `URL: "none"`, proceed with no evidence.
-- **Use existing evidence** -- ask for the URL or markdown embed, then pass it as free-text steering to `ce-pr-description` or splice in before apply.
-- **Skip** -- proceed with no evidence section.
+- **立即捕获**——加载 `ce-demo-reel` skill，并传入从分支 diff 推断出的目标描述。ce-demo-reel 返回 `Tier`、`Description` 和 `URL`。记录捕获的证据，以便作为自由文本引导传递给 `ce-pr-description`（例如 "include the captured demo: <URL> as a `## Demo` section"）或在应用前拼接到返回的正文中。如果捕获返回 `Tier: skipped` 或 `URL: "none"`，则不带证据继续。
+- **使用现有证据**——询问 URL 或 markdown 嵌入，然后作为自由文本引导传递给 `ce-pr-description` 或在应用前拼入。
+- **跳过**——不带证据部分继续。
 
-When evidence is not possible (docs-only, markdown-only, changelog-only, release metadata, CI/config-only, test-only, or pure internal refactors), skip without asking.
+当证据不可能时（仅文档、仅 markdown、仅 changelog、仅发布元数据、仅 CI/配置、仅测试，或纯内部重构），不问直接跳过。
 
-**Delegate title and body generation to `ce-pr-description`.** Load the `ce-pr-description` skill:
+**将标题和正文生成委托给 `ce-pr-description`。** 加载 `ce-pr-description` skill：
 
-- **For a new PR** (no existing PR found in Step 3): invoke with `base:<base-remote>/<base-branch>` using the already-resolved base from earlier in this step, so `ce-pr-description` describes the correct commit range even when the branch targets a non-default base (e.g., `develop`, `release/*`). Append any captured-evidence context or user focus as free-text steering (e.g., "include the captured demo: <URL> as a `## Demo` section").
-- **For an existing PR** (found in Step 3): invoke with the full PR URL from the Step 3 context (e.g., `https://github.com/owner/repo/pull/123`). The URL preserves repo/PR identity even when invoked from a worktree or subdirectory; the skill reads the PR's own `baseRefName` so no `base:` override is needed. Append any focus steering as free text after the URL.
+- **对于新 PR**（Step 3 中未找到现有 PR）：使用 `base:<base-remote>/<base-branch>` 调用，传入前面已解析的基础分支，这样即使分支指向非默认基础（例如 `develop`、`release/*`），`ce-pr-description` 也能描述正确的提交范围。将任何已捕获证据的上下文或用户侧重点作为自由文本引导追加（例如 "include the captured demo: <URL> as a `## Demo` section"）。
+- **对于现有 PR**（Step 3 中找到）：使用 Step 3 上下文中的完整 PR URL 调用（例如 `https://github.com/owner/repo/pull/123`）。即使从 worktree 或子目录调用，该 URL 也能保留仓库/PR 身份；skill 会读取 PR 自身的 `baseRefName`，因此不需要 `base:` 覆盖。将任何侧重点引导作为自由文本追加在 URL 之后。
 
-`ce-pr-description` returns a `{title, body}` block. It applies the value-first writing principles, commit classification, sizing, narrative framing, writing voice, visual communication, numbering rules, and the Compound Engineering badge footer internally. Use the returned values verbatim in Step 7; do not layer manual edits onto them unless a focused adjustment is required (e.g., splicing an evidence block captured in this step that was not passed as steering text).
+`ce-pr-description` 返回一个 `{title, body}` 块。它内部已应用价值优先的写作原则、提交分类、尺寸调整、叙事框架、写作语气、视觉传达、编号规则以及 Compound Engineering badge 页脚。在 Step 7 中逐字使用返回值；除非需要针对性调整（例如拼接本步骤捕获但未作为引导文本传递的证据块），否则不要手动叠加编辑。
 
-If `ce-pr-description` returns a graceful-exit message instead of `{title, body}` (e.g., closed PR, no commits to describe, base ref unresolved), report the message and stop — do not create or edit the PR.
+如果 `ce-pr-description` 返回优雅退出消息而非 `{title, body}`（例如 PR 已关闭、无提交可描述、基础引用未解析），请报告该消息并停止——不要创建或编辑 PR。
 
-### Step 7: Create or update the PR
+### Step 7：创建或更新 PR
 
-#### New PR (no existing PR from Step 3)
+#### 新 PR（Step 3 中无现有 PR）
 
-Using the `{title, body}` returned by `ce-pr-description`:
+使用 `ce-pr-description` 返回的 `{title, body}`：
 
 ```bash
 gh pr create --title "<returned title>" --body "$(cat <<'EOF'
@@ -222,13 +222,13 @@ EOF
 )"
 ```
 
-Keep the title under 72 characters; `ce-pr-description` already emits a conventional-commit title in that range.
+保持标题在 72 个字符以内；`ce-pr-description` 已 emit 该范围内的 conventional-commit 标题。
 
-#### Existing PR (found in Step 3)
+#### 现有 PR（Step 3 中找到）
 
-The new commits are already on the PR from Step 5. Report the PR URL, then ask whether to rewrite the description.
+新提交已通过 Step 5 推送到 PR。报告 PR URL，然后询问是否重写描述。
 
-- If **yes**, run Step 6 now to generate `{title, body}` via `ce-pr-description` (passing the existing PR URL as `pr:`), then apply the returned title and body:
+- 如果**是**，立即运行 Step 6 通过 `ce-pr-description` 生成 `{title, body}`（传入现有 PR URL 作为 `pr:`），然后应用返回的标题和正文：
 
   ```bash
   gh pr edit --title "<returned title>" --body "$(cat <<'EOF'
@@ -237,8 +237,8 @@ The new commits are already on the PR from Step 5. Report the PR URL, then ask w
   )"
   ```
 
-- If **no** -- skip Step 6 entirely and finish. Do not run delegation or evidence capture when the user declined the rewrite.
+- 如果**否**——完全跳过 Step 6 并结束。当用户拒绝重写时，不要运行委托或证据捕获。
 
-### Step 8: Report
+### Step 8：报告
 
-Output the PR URL.
+输出 PR URL。

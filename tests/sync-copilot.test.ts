@@ -6,7 +6,7 @@ import { syncToCopilot } from "../src/sync/copilot"
 import type { ClaudeHomeConfig } from "../src/parsers/claude-home"
 
 describe("syncToCopilot", () => {
-  test("symlinks skills to .github/skills/", async () => {
+  test("将 skill 符号链接到 .github/skills/", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-copilot-"))
     const fixtureSkillDir = path.join(import.meta.dir, "fixtures", "sample-plugin", "skills", "skill-one")
 
@@ -28,7 +28,7 @@ describe("syncToCopilot", () => {
     expect(linkedStat.isSymbolicLink()).toBe(true)
   })
 
-  test("converts personal commands into Copilot skills", async () => {
+  test("将个人命令转换为 Copilot skill", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-copilot-cmd-"))
 
     const config: ClaudeHomeConfig = {
@@ -53,10 +53,10 @@ describe("syncToCopilot", () => {
     )
     expect(skillContent).toContain("name: workflows-plan")
     expect(skillContent).toContain("Planning command")
-    expect(skillContent).toContain("## Arguments")
+    expect(skillContent).toContain("## 参数")
   })
 
-  test("skips skills with invalid names", async () => {
+  test("跳过名称无效的 skill", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-copilot-invalid-"))
 
     const config: ClaudeHomeConfig = {
@@ -77,7 +77,7 @@ describe("syncToCopilot", () => {
     expect(entries).toHaveLength(0)
   })
 
-  test("merges MCP config with existing file", async () => {
+  test("与现有文件合并 MCP 配置", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-copilot-merge-"))
     const mcpPath = path.join(tempRoot, "mcp-config.json")
 
@@ -108,7 +108,7 @@ describe("syncToCopilot", () => {
     expect(merged.mcpServers.context7?.type).toBe("http")
   })
 
-  test("transforms MCP env var names to COPILOT_MCP_ prefix", async () => {
+  test("将 MCP 环境变量名称转换为 COPILOT_MCP_ 前缀", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-copilot-env-"))
 
     const config: ClaudeHomeConfig = {
@@ -135,7 +135,7 @@ describe("syncToCopilot", () => {
     })
   })
 
-  test("writes MCP config with restricted permissions", async () => {
+  test("以受限权限写入 MCP 配置", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-copilot-perms-"))
 
     const config: ClaudeHomeConfig = {
@@ -149,12 +149,12 @@ describe("syncToCopilot", () => {
 
     const mcpPath = path.join(tempRoot, "mcp-config.json")
     const stat = await fs.stat(mcpPath)
-    // Check owner read+write permission (0o600 = 33216 in decimal, masked to file perms)
+    // 检查所有者读写权限（0o600 的十进制为 33216，掩码后得到文件权限）
     const perms = stat.mode & 0o777
     expect(perms).toBe(0o600)
   })
 
-  test("does not write MCP config when no MCP servers", async () => {
+  test("没有 MCP 服务器时不写入 MCP 配置", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-copilot-nomcp-"))
     const fixtureSkillDir = path.join(import.meta.dir, "fixtures", "sample-plugin", "skills", "skill-one")
 
@@ -175,7 +175,7 @@ describe("syncToCopilot", () => {
     expect(mcpExists).toBe(false)
   })
 
-  test("preserves explicit SSE transport for legacy remote servers", async () => {
+  test("为旧版远程服务器保留显式 SSE 传输", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-copilot-sse-"))
 
     const config: ClaudeHomeConfig = {

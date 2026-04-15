@@ -15,7 +15,7 @@ async function exists(filePath: string): Promise<boolean> {
 }
 
 describe("writeGeminiBundle", () => {
-  test("writes skills, commands, and settings.json", async () => {
+  test("写入 skill、命令和 settings.json", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "gemini-test-"))
     const bundle: GeminiBundle = {
       generatedSkills: [
@@ -66,7 +66,7 @@ describe("writeGeminiBundle", () => {
     expect(settingsContent.mcpServers.playwright.command).toBe("npx")
   })
 
-  test("transforms Task calls in copied SKILL.md files", async () => {
+  test("在复制的 SKILL.md 文件中转换 Task 调用", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "gemini-skill-transform-"))
     const sourceSkillDir = path.join(tempRoot, "source-skill")
     await fs.mkdir(sourceSkillDir, { recursive: true })
@@ -98,13 +98,13 @@ Run these research agents:
       "utf8",
     )
 
-    expect(installedSkill).toContain("Use the repo-research-analyst skill to: feature_description")
-    expect(installedSkill).toContain("Use the learnings-researcher skill to: feature_description")
-    expect(installedSkill).toContain("Use the code-simplicity-reviewer skill")
+    expect(installedSkill).toContain("使用 repo-research-analyst skill 来: feature_description")
+    expect(installedSkill).toContain("使用 learnings-researcher skill 来: feature_description")
+    expect(installedSkill).toContain("使用 code-simplicity-reviewer skill")
     expect(installedSkill).not.toContain("Task compound-engineering:")
   })
 
-  test("namespaced commands create subdirectories", async () => {
+  test("命名空间命令创建子目录", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "gemini-ns-"))
     const bundle: GeminiBundle = {
       generatedSkills: [],
@@ -122,7 +122,7 @@ Run these research agents:
     expect(await exists(path.join(tempRoot, ".gemini", "commands", "workflows", "plan.toml"))).toBe(true)
   })
 
-  test("does not double-nest when output root is .gemini", async () => {
+  test("当输出根目录为 .gemini 时不进行双重嵌套", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "gemini-home-"))
     const geminiRoot = path.join(tempRoot, ".gemini")
     const bundle: GeminiBundle = {
@@ -139,11 +139,11 @@ Run these research agents:
 
     expect(await exists(path.join(geminiRoot, "skills", "reviewer", "SKILL.md"))).toBe(true)
     expect(await exists(path.join(geminiRoot, "commands", "plan.toml"))).toBe(true)
-    // Should NOT double-nest under .gemini/.gemini
+    // 不应在 .gemini/.gemini 下进行双重嵌套
     expect(await exists(path.join(geminiRoot, ".gemini"))).toBe(false)
   })
 
-  test("handles empty bundles gracefully", async () => {
+  test("优雅处理空 bundle", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "gemini-empty-"))
     const bundle: GeminiBundle = {
       generatedSkills: [],
@@ -155,12 +155,12 @@ Run these research agents:
     expect(await exists(tempRoot)).toBe(true)
   })
 
-  test("backs up existing settings.json before overwrite", async () => {
+  test("覆盖前备份现有的 settings.json", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "gemini-backup-"))
     const geminiRoot = path.join(tempRoot, ".gemini")
     await fs.mkdir(geminiRoot, { recursive: true })
 
-    // Write existing settings.json
+    // 写入现有的 settings.json
     const settingsPath = path.join(geminiRoot, "settings.json")
     await fs.writeFile(settingsPath, JSON.stringify({ mcpServers: { old: { command: "old-cmd" } } }))
 
@@ -175,22 +175,22 @@ Run these research agents:
 
     await writeGeminiBundle(geminiRoot, bundle)
 
-    // New settings.json should have the new content
+    // 新的 settings.json 应包含新内容
     const newContent = JSON.parse(await fs.readFile(settingsPath, "utf8"))
     expect(newContent.mcpServers.newServer.command).toBe("new-cmd")
 
-    // A backup file should exist
+    // 应存在备份文件
     const files = await fs.readdir(geminiRoot)
     const backupFiles = files.filter((f) => f.startsWith("settings.json.bak."))
     expect(backupFiles.length).toBeGreaterThanOrEqual(1)
   })
 
-  test("merges mcpServers into existing settings.json without clobbering other keys", async () => {
+  test("将 mcpServers 合并到现有的 settings.json 中而不覆盖其他键", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "gemini-merge-"))
     const geminiRoot = path.join(tempRoot, ".gemini")
     await fs.mkdir(geminiRoot, { recursive: true })
 
-    // Write existing settings.json with other keys
+    // 写入包含其他键的现有 settings.json
     const settingsPath = path.join(geminiRoot, "settings.json")
     await fs.writeFile(settingsPath, JSON.stringify({
       model: "gemini-2.5-pro",
@@ -209,11 +209,11 @@ Run these research agents:
     await writeGeminiBundle(geminiRoot, bundle)
 
     const content = JSON.parse(await fs.readFile(settingsPath, "utf8"))
-    // Should preserve existing model key
+    // 应保留现有的 model 键
     expect(content.model).toBe("gemini-2.5-pro")
-    // Should preserve existing MCP server
+    // 应保留现有的 MCP 服务器
     expect(content.mcpServers.old.command).toBe("old-cmd")
-    // Should add new MCP server
+    // 应添加新的 MCP 服务器
     expect(content.mcpServers.newServer.command).toBe("new-cmd")
   })
 })

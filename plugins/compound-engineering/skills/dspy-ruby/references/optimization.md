@@ -1,10 +1,10 @@
-# DSPy.rb Optimization
+# DSPy.rb 优化
 
 ## MIPROv2
 
-MIPROv2 (Multi-prompt Instruction Proposal with Retrieval Optimization) is the primary instruction tuner in DSPy.rb. It proposes new instructions and few-shot demonstrations per predictor, evaluates them on mini-batches, and retains candidates that improve the metric. It ships as a separate gem to keep the Gaussian Process dependency tree out of apps that do not need it.
+MIPROv2（Multi-prompt Instruction Proposal with Retrieval Optimization）是 DSPy.rb 中主要的指令调优器。它为每个 predictor 提出新的指令和 few-shot 演示，在 mini-batches 上评估它们，并保留提升指标的候选。它作为单独的 gem 提供，以避免将高斯过程依赖树引入不需要它的应用。
 
-### Installation
+### 安装
 
 ```ruby
 # Gemfile
@@ -12,11 +12,11 @@ gem "dspy"
 gem "dspy-miprov2"
 ```
 
-Bundler auto-requires `dspy/miprov2`. No additional `require` statement is needed.
+Bundler 会自动 require `dspy/miprov2`。不需要额外的 `require` 语句。
 
-### AutoMode presets
+### AutoMode 预设
 
-Use `DSPy::Teleprompt::MIPROv2::AutoMode` for preconfigured optimizers:
+使用 `DSPy::Teleprompt::MIPROv2::AutoMode` 获取预配置的优化器：
 
 ```ruby
 light  = DSPy::Teleprompt::MIPROv2::AutoMode.light(metric: metric)   # 6 trials, greedy
@@ -24,17 +24,17 @@ medium = DSPy::Teleprompt::MIPROv2::AutoMode.medium(metric: metric)  # 12 trials
 heavy  = DSPy::Teleprompt::MIPROv2::AutoMode.heavy(metric: metric)   # 18 trials, Bayesian
 ```
 
-| Preset   | Trials | Strategy   | Use case                                            |
+| 预设   | 试验次数 | 策略   | 使用场景                                            |
 |----------|--------|------------|-----------------------------------------------------|
-| `light`  | 6      | `:greedy`  | Quick wins on small datasets or during prototyping. |
-| `medium` | 12     | `:adaptive`| Balanced exploration vs. runtime for most pilots.   |
-| `heavy`  | 18     | `:bayesian`| Highest accuracy targets or multi-stage programs.   |
+| `light`  | 6      | `:greedy`  | 小数据集上的快速优化或原型设计阶段。 |
+| `medium` | 12     | `:adaptive`| 大多数试点项目中平衡探索与运行时间。   |
+| `heavy`  | 18     | `:bayesian`| 最高精度目标或多阶段程序。   |
 
-### Manual configuration with dry-configurable
+### 使用 dry-configurable 手动配置
 
-`DSPy::Teleprompt::MIPROv2` includes `Dry::Configurable`. Configure at the class level (defaults for all instances) or instance level (overrides class defaults).
+`DSPy::Teleprompt::MIPROv2` 包含 `Dry::Configurable`。可在类级别（所有实例的默认值）或实例级别（覆盖类默认值）进行配置。
 
-**Class-level defaults:**
+**类级别默认值：**
 
 ```ruby
 DSPy::Teleprompt::MIPROv2.configure do |config|
@@ -44,7 +44,7 @@ DSPy::Teleprompt::MIPROv2.configure do |config|
 end
 ```
 
-**Instance-level overrides:**
+**实例级别覆盖：**
 
 ```ruby
 optimizer = DSPy::Teleprompt::MIPROv2.new(metric: metric)
@@ -63,13 +63,13 @@ optimizer.configure do |config|
 end
 ```
 
-The `optimization_strategy` setting accepts symbols (`:greedy`, `:adaptive`, `:bayesian`) and coerces them internally to `DSPy::Teleprompt::OptimizationStrategy` T::Enum values.
+`optimization_strategy` 设置接受符号（`:greedy`、`:adaptive`、`:bayesian`），并在内部强制转换为 `DSPy::Teleprompt::OptimizationStrategy` T::Enum 值。
 
-The old `config:` constructor parameter is removed. Passing `config:` raises `ArgumentError`.
+旧的 `config:` 构造函数参数已被移除。传入 `config:` 会抛出 `ArgumentError`。
 
-### Auto presets via configure
+### 通过 configure 使用自动预设
 
-Instead of `AutoMode`, set the preset through the configure block:
+除了 `AutoMode`，还可以通过 configure 块设置预设：
 
 ```ruby
 optimizer = DSPy::Teleprompt::MIPROv2.new(metric: metric)
@@ -78,7 +78,7 @@ optimizer.configure do |config|
 end
 ```
 
-### Compile and inspect
+### 编译和检查
 
 ```ruby
 program = DSPy::Predict.new(MySignature)
@@ -93,36 +93,36 @@ optimized_program = result.optimized_program
 puts "Best score: #{result.best_score_value}"
 ```
 
-The `result` object exposes:
-- `optimized_program` -- ready-to-use predictor with updated instruction and demos.
-- `optimization_trace[:trial_logs]` -- per-trial record of instructions, demos, and scores.
-- `metadata[:optimizer]` -- `"MIPROv2"`, useful when persisting experiments from multiple optimizers.
+`result` 对象暴露：
+- `optimized_program` -- 可直接使用的 predictor，带有更新后的指令和 demos。
+- `optimization_trace[:trial_logs]` -- 每次试验的指令、demos 和分数记录。
+- `metadata[:optimizer]` -- `"MIPROv2"`，在持久化来自多个优化器的实验时很有用。
 
-### Multi-stage programs
+### 多阶段程序
 
-MIPROv2 generates dataset summaries for each predictor and proposes per-stage instructions. For a ReAct agent with `thought_generator` and `observation_processor` predictors, the optimizer handles credit assignment internally. The metric only needs to evaluate the final output.
+MIPROv2 为每个 predictor 生成数据集摘要并提出每阶段的指令。对于包含 `thought_generator` 和 `observation_processor` predictors 的 ReAct 智能体，优化器在内部处理信用分配。指标只需评估最终输出。
 
-### Bootstrap sampling
+### Bootstrap 采样
 
-During the bootstrap phase MIPROv2:
-1. Generates dataset summaries from the training set.
-2. Bootstraps few-shot demonstrations by running the baseline program.
-3. Proposes candidate instructions grounded in the summaries and bootstrapped examples.
-4. Evaluates each candidate on mini-batches drawn from the validation set.
+在 bootstrap 阶段，MIPROv2 会：
+1. 从训练集生成数据集摘要。
+2. 通过运行 baseline program 来 bootstrap few-shot 演示。
+3. 基于摘要和 bootstrapped 示例提出候选指令。
+4. 在从验证集抽取的 mini-batches 上评估每个候选。
 
-Control the bootstrap phase with `bootstrap_sets`, `max_bootstrapped_examples`, and `max_labeled_examples`.
+使用 `bootstrap_sets`、`max_bootstrapped_examples` 和 `max_labeled_examples` 控制 bootstrap 阶段。
 
-### Bayesian optimization
+### 贝叶斯优化
 
-When `optimization_strategy` is `:bayesian` (or when using the `heavy` preset), MIPROv2 fits a Gaussian Process surrogate over past trial scores to select the next candidate. This replaces random search with informed exploration, reducing the number of trials needed to find high-scoring instructions.
+当 `optimization_strategy` 为 `:bayesian`（或使用 `heavy` 预设）时，MIPROv2 会在过去试验分数上拟合一个高斯过程代理模型来选择下一个候选。这将随机搜索替换为有信息的探索，减少找到高分指令所需的试验次数。
 
 ---
 
 ## GEPA
 
-GEPA (Genetic-Pareto Reflective Prompt Evolution) is a feedback-driven optimizer. It runs the program on a small batch, collects scores and textual feedback, and asks a reflection LM to rewrite the instruction. Improved candidates are retained on a Pareto frontier.
+GEPA（Genetic-Pareto Reflective Prompt Evolution）是一个反馈驱动的优化器。它在一个小批次上运行程序，收集分数和文本反馈，并要求一个 reflection 大语言模型重写指令。改进的候选被保留在 Pareto 前沿上。
 
-### Installation
+### 安装
 
 ```ruby
 # Gemfile
@@ -130,11 +130,11 @@ gem "dspy"
 gem "dspy-gepa"
 ```
 
-The `dspy-gepa` gem depends on the `gepa` core optimizer gem automatically.
+`dspy-gepa` gem 自动依赖 `gepa` 核心优化器 gem。
 
-### Metric contract
+### 指标契约
 
-GEPA metrics return `DSPy::Prediction` with both a numeric score and a feedback string. Do not return a plain boolean.
+GEPA 指标返回带有数值分数和反馈字符串的 `DSPy::Prediction`。不要返回纯布尔值。
 
 ```ruby
 metric = lambda do |example, prediction|
@@ -152,11 +152,11 @@ metric = lambda do |example, prediction|
 end
 ```
 
-Keep the score in `[0, 1]`. Always include a short feedback message explaining what happened -- GEPA hands this text to the reflection model so it can reason about failures.
+保持分数在 `[0, 1]` 范围内。始终包含一个简短的反馈消息解释发生了什么 -- GEPA 会将这段文本交给 reflection 模型，使其能够对失败进行推理。
 
 ### Feedback maps
 
-`feedback_map` targets individual predictors inside a composite module. Each entry receives keyword arguments and returns a `DSPy::Prediction`:
+`feedback_map` 针对复合 module 内部的单个 predictor。每个条目接收 keyword 参数并返回一个 `DSPy::Prediction`：
 
 ```ruby
 feedback_map = {
@@ -172,9 +172,9 @@ feedback_map = {
 }
 ```
 
-For single-predictor programs, key the map with `'self'`. For multi-predictor chains, add entries per component so the reflection LM sees localized context at each step. Omit `feedback_map` entirely if the top-level metric already covers the basics.
+对于单 predictor 程序，使用 `'self'` 作为键。对于多 predictor 链，为每个组件添加条目，使 reflection 大语言模型在每一步都能看到局部上下文。如果顶层指标已经覆盖了基础，可以完全省略 `feedback_map`。
 
-### Configuring the teleprompter
+### 配置 teleprompter
 
 ```ruby
 teleprompter = DSPy::Teleprompt::GEPA.new(
@@ -189,23 +189,23 @@ teleprompter = DSPy::Teleprompt::GEPA.new(
 )
 ```
 
-Key configuration knobs:
+关键配置旋钮：
 
-| Knob                 | Purpose                                                                                   |
+| 旋钮                 | 用途                                                                                   |
 |----------------------|-------------------------------------------------------------------------------------------|
-| `max_metric_calls`   | Hard budget on evaluation calls. Set to at least the validation set size plus a few minibatches. |
-| `minibatch_size`     | Examples per reflective replay batch. Smaller = cheaper iterations, noisier scores.       |
-| `skip_perfect_score` | Set `true` to stop early when a candidate reaches score `1.0`.                            |
+| `max_metric_calls`   | 评估调用的硬预算。至少设置为验证集大小加上几个 mini-batches。 |
+| `minibatch_size`     | 每次 reflective replay 批次的示例数。更小 = 更便宜的迭代，更嘈杂的分数。       |
+| `skip_perfect_score` | 设为 `true` 可在候选达到分数 `1.0` 时提前停止。                            |
 
-### Minibatch sizing
+### Minibatch 大小
 
-| Goal                                            | Suggested size | Rationale                                                  |
+| 目标                                            | 建议大小 | 原因                                                  |
 |-------------------------------------------------|----------------|------------------------------------------------------------|
-| Explore many candidates within a tight budget   | 3--6           | Cheap iterations, more prompt variants, noisier metrics.   |
-| Stable metrics when each rollout is costly      | 8--12          | Smoother scores, fewer candidates unless budget is raised. |
-| Investigate specific failure modes              | 3--4 then 8+   | Start with breadth, increase once patterns emerge.         |
+| 在紧张预算内探索大量候选   | 3--6           | 便宜的迭代，更多的 prompt 变体，更嘈杂的指标。   |
+| 每次 rollout 代价高昂时获得稳定指标      | 8--12          | 更平滑的分数，除非提高预算否则候选更少。 |
+| 调查特定的失败模式              | 3--4 then 8+   | 先用广度开始，一旦模式出现就增加。         |
 
-### Compile and evaluate
+### 编译和评估
 
 ```ruby
 program = DSPy::Predict.new(MySignature)
@@ -216,18 +216,18 @@ optimized_program = result.optimized_program
 test_metrics = evaluate(optimized_program, test)
 ```
 
-The `result` object exposes:
-- `optimized_program` -- predictor with updated instruction and few-shot examples.
-- `best_score_value` -- validation score for the best candidate.
-- `metadata` -- candidate counts, trace hashes, and telemetry IDs.
+`result` 对象暴露：
+- `optimized_program` -- 带有更新后指令和 few-shot 示例的 predictor。
+- `best_score_value` -- 最佳候选的验证分数。
+- `metadata` -- 候选数量、trace hashes 和遥测 ID。
 
 ### Reflection LM
 
-Swap `DSPy::ReflectionLM` for any callable object that accepts the reflection prompt hash and returns a string. The default reflection signature extracts the new instruction from triple backticks in the response.
+将 `DSPy::ReflectionLM` 替换为任何可调用对象，该对象接受 reflection prompt hash 并返回字符串。默认的 reflection signature 从响应中的三重反引号内提取新指令。
 
-### Experiment tracking
+### 实验追踪
 
-Plug `GEPA::Logging::ExperimentTracker` into a persistence layer:
+将 `GEPA::Logging::ExperimentTracker` 插入持久层：
 
 ```ruby
 tracker = GEPA::Logging::ExperimentTracker.new
@@ -241,13 +241,13 @@ teleprompter = DSPy::Teleprompt::GEPA.new(
 )
 ```
 
-The tracker emits Pareto update events, merge decisions, and candidate evolution records as JSONL.
+tracker 以 JSONL 形式发射 Pareto 更新事件、合并决策和候选进化记录。
 
-### Pareto frontier
+### Pareto 前沿
 
-GEPA maintains a diverse candidate pool and samples from the Pareto frontier instead of mutating only the top-scoring program. This balances exploration and prevents the search from collapsing onto a single lineage.
+GEPA 维护一个多样化的候选池，并从 Pareto 前沿采样，而不是只变异得分最高的程序。这平衡了探索并防止搜索坍缩到单一谱系。
 
-Enable the merge proposer after multiple strong lineages emerge:
+在多个强谱系出现后启用 merge proposer：
 
 ```ruby
 config: {
@@ -256,20 +256,20 @@ config: {
 }
 ```
 
-Premature merges eat budget without meaningful gains. Gate merge on having several validated candidates first.
+过早的合并会消耗预算而没有实质性收益。在启用 merge 之前，先确保拥有几个经过验证的候选。
 
-### Advanced options
+### 高级选项
 
-- `acceptance_strategy:` -- plug in bespoke Pareto filters or early-stop heuristics.
-- Telemetry spans emit via `GEPA::Telemetry`. Enable global observability with `DSPy.configure { |c| c.observability = true }` to stream spans to an OpenTelemetry exporter.
+- `acceptance_strategy:` -- 插入自定义 Pareto 过滤器或提前停止启发式。
+- 遥测 spans 通过 `GEPA::Telemetry` 发射。启用全局可观测性 `DSPy.configure { |c| c.observability = true }` 以将 spans 流式传输到 OpenTelemetry 导出器。
 
 ---
 
-## Evaluation Framework
+## 评估框架
 
-`DSPy::Evals` provides batch evaluation of predictors against test datasets with built-in and custom metrics.
+`DSPy::Evals` 提供使用内置和自定义指标对 predictor 进行批量评估的功能。
 
-### Basic usage
+### 基本用法
 
 ```ruby
 metric = proc do |example, prediction|
@@ -290,7 +290,7 @@ puts "Passed: #{result.passed_examples}/#{result.total_examples}"
 
 ### DSPy::Example
 
-Convert raw data into `DSPy::Example` instances before passing to optimizers or evaluators. Each example carries `input_values` and `expected_values`:
+在传递给优化器或评估器之前，将原始数据转换为 `DSPy::Example` 实例。每个示例携带 `input_values` 和 `expected_values`：
 
 ```ruby
 examples = rows.map do |row|
@@ -303,28 +303,28 @@ end
 train, val, test = split_examples(examples, train_ratio: 0.6, val_ratio: 0.2, seed: 42)
 ```
 
-Hold back a test set from the optimization loop. Optimizers work on train/val; only the test set proves generalization.
+从优化循环中保留一个测试集。优化器在 train/val 上工作；只有测试集才能证明泛化能力。
 
-### Built-in metrics
+### 内置指标
 
 ```ruby
-# Exact match -- prediction must exactly equal expected value
+# 精确匹配 -- prediction 必须完全等于 expected value
 metric = DSPy::Metrics.exact_match(field: :answer, case_sensitive: true)
 
-# Contains -- prediction must contain expected substring
+# 包含 -- prediction 必须包含 expected 子串
 metric = DSPy::Metrics.contains(field: :answer, case_sensitive: false)
 
-# Numeric difference -- numeric output within tolerance
+# 数值差异 -- 数值输出在容差范围内
 metric = DSPy::Metrics.numeric_difference(field: :answer, tolerance: 0.01)
 
-# Composite AND -- all sub-metrics must pass
+# 复合 AND -- 所有子指标必须通过
 metric = DSPy::Metrics.composite_and(
   DSPy::Metrics.exact_match(field: :answer),
   DSPy::Metrics.contains(field: :reasoning)
 )
 ```
 
-### Custom metrics
+### 自定义指标
 
 ```ruby
 quality_metric = lambda do |example, prediction|
@@ -340,11 +340,11 @@ end
 evaluator = DSPy::Evals.new(predictor, metric: quality_metric)
 ```
 
-Access prediction fields with dot notation (`prediction.answer`), not hash notation.
+使用点符号访问 prediction 字段（`prediction.answer`），而不是 hash 符号。
 
-### Observability hooks
+### 可观测性钩子
 
-Register callbacks without editing the evaluator:
+无需编辑评估器即可注册回调：
 
 ```ruby
 DSPy::Evals.before_example do |payload|
@@ -365,44 +365,44 @@ DSPy::Evals.after_batch do |payload|
 end
 ```
 
-Available hooks: `before_example`, `after_example`, `before_batch`, `after_batch`.
+可用钩子：`before_example`、`after_example`、`before_batch`、`after_batch`。
 
-### Langfuse score export
+### Langfuse 分数导出
 
-Enable `export_scores: true` to emit `score.create` events for each evaluated example and a batch score at the end:
+启用 `export_scores: true` 为每个评估的示例和最后的批次分数发射 `score.create` 事件：
 
 ```ruby
 evaluator = DSPy::Evals.new(
   predictor,
   metric: metric,
   export_scores: true,
-  score_name: 'qa_accuracy'   # default: 'evaluation'
+  score_name: 'qa_accuracy'   # 默认: 'evaluation'
 )
 
 result = evaluator.evaluate(test_examples)
-# Emits per-example scores + overall batch score via DSPy::Scores::Exporter
+# 通过 DSPy::Scores::Exporter 发射每个示例的分数 + 整体批次分数
 ```
 
-Scores attach to the current trace context automatically and flow to Langfuse asynchronously.
+分数自动附加到当前 trace 上下文并异步流向 Langfuse。
 
-### Evaluation results
+### 评估结果
 
 ```ruby
 result = evaluator.evaluate(test_examples)
 
-result.score            # Overall score (0.0 to 1.0)
-result.passed_count     # Examples that passed
-result.failed_count     # Examples that failed
-result.error_count      # Examples that errored
+result.score            # 总分 (0.0 到 1.0)
+result.passed_count     # 通过的示例数
+result.failed_count     # 失败的示例数
+result.error_count      # 出错的示例数
 
 result.results.each do |r|
-  r.passed              # Boolean
-  r.score               # Numeric score
-  r.error               # Error message if the example errored
+  r.passed              # 布尔值
+  r.score               # 数值分数
+  r.error               # 如果示例出错则为错误消息
 end
 ```
 
-### Integration with optimizers
+### 与优化器集成
 
 ```ruby
 metric = proc do |example, prediction|
@@ -426,16 +426,16 @@ puts "Test accuracy: #{(test_result.pass_rate * 100).round(2)}%"
 
 ---
 
-## Storage System
+## 存储系统
 
-`DSPy::Storage` persists optimization results, tracks history, and manages multiple versions of optimized programs.
+`DSPy::Storage` 持久化优化结果、追踪历史并管理优化程序的多版本。
 
-### ProgramStorage (low-level)
+### ProgramStorage（底层）
 
 ```ruby
 storage = DSPy::Storage::ProgramStorage.new(storage_path: "./dspy_storage")
 
-# Save
+# 保存
 saved = storage.save_program(
   result.optimized_program,
   result,
@@ -447,30 +447,30 @@ saved = storage.save_program(
 )
 puts "Stored with ID: #{saved.program_id}"
 
-# Load
+# 加载
 saved = storage.load_program(program_id)
 predictor = saved.program
 score = saved.optimization_result[:best_score_value]
 
-# List
+# 列出
 storage.list_programs.each do |p|
   puts "#{p[:program_id]} -- score: #{p[:best_score]} -- saved: #{p[:saved_at]}"
 end
 ```
 
-### StorageManager (recommended)
+### StorageManager（推荐）
 
 ```ruby
 manager = DSPy::Storage::StorageManager.new
 
-# Save with tags
+# 带标签保存
 saved = manager.save_optimization_result(
   result,
   tags: ['production', 'sentiment-analysis'],
   description: 'Optimized sentiment classifier v2'
 )
 
-# Find programs
+# 查找程序
 programs = manager.find_programs(
   optimizer: 'MIPROv2',
   min_score: 0.85,
@@ -482,12 +482,12 @@ recent = manager.find_programs(
   signature_class: 'ClassifyText'
 )
 
-# Get best program for a signature
+# 获取某个 signature 的最佳程序
 best = manager.get_best_program('ClassifyText')
 predictor = best.program
 ```
 
-Global shorthand:
+全局简写：
 
 ```ruby
 DSPy::Storage::StorageManager.save(result, metadata: { version: '2.0' })
@@ -497,42 +497,42 @@ DSPy::Storage::StorageManager.best('ClassifyText')
 
 ### Checkpoints
 
-Create and restore checkpoints during long-running optimizations:
+在长时间运行的优化期间创建和恢复 checkpoints：
 
 ```ruby
-# Save a checkpoint
+# 保存 checkpoint
 manager.create_checkpoint(
   current_result,
   'iteration_50',
   metadata: { iteration: 50, current_score: 0.87 }
 )
 
-# Restore
+# 恢复
 restored = manager.restore_checkpoint('iteration_50')
 program = restored.program
 
-# Auto-checkpoint every N iterations
+# 每 N 次迭代自动 checkpoint
 if iteration % 10 == 0
   manager.create_checkpoint(current_result, "auto_checkpoint_#{iteration}")
 end
 ```
 
-### Import and export
+### 导入和导出
 
-Share programs between environments:
+在环境之间共享程序：
 
 ```ruby
 storage = DSPy::Storage::ProgramStorage.new
 
-# Export
+# 导出
 storage.export_programs(['abc123', 'def456'], './export_backup.json')
 
-# Import
+# 导入
 imported = storage.import_programs('./export_backup.json')
 puts "Imported #{imported.size} programs"
 ```
 
-### Optimization history
+### 优化历史
 
 ```ruby
 history = manager.get_optimization_history
@@ -547,7 +547,7 @@ end
 history[:trends][:improvement_percentage]
 ```
 
-### Program comparison
+### 程序比较
 
 ```ruby
 comparison = manager.compare_programs(id_a, id_b)
@@ -556,7 +556,7 @@ comparison[:comparison][:better_program]
 comparison[:comparison][:age_difference_hours]
 ```
 
-### Storage configuration
+### 存储配置
 
 ```ruby
 config = DSPy::Storage::StorageManager::StorageConfig.new
@@ -568,22 +568,22 @@ config.max_stored_programs = 100
 manager = DSPy::Storage::StorageManager.new(config: config)
 ```
 
-### Cleanup
+### 清理
 
-Remove old programs. Cleanup retains the best performing and most recent programs using a weighted score (70% performance, 30% recency):
+移除旧程序。清理使用加权分数（70% 性能，30% 新近度）保留表现最佳和最近的程序：
 
 ```ruby
 deleted_count = manager.cleanup_old_programs
 ```
 
-### Storage events
+### 存储事件
 
-The storage system emits structured log events for monitoring:
-- `dspy.storage.save_start`, `dspy.storage.save_complete`, `dspy.storage.save_error`
-- `dspy.storage.load_start`, `dspy.storage.load_complete`, `dspy.storage.load_error`
-- `dspy.storage.delete`, `dspy.storage.export`, `dspy.storage.import`, `dspy.storage.cleanup`
+存储系统为监控发射结构化日志事件：
+- `dspy.storage.save_start`、`dspy.storage.save_complete`、`dspy.storage.save_error`
+- `dspy.storage.load_start`、`dspy.storage.load_complete`、`dspy.storage.load_error`
+- `dspy.storage.delete`、`dspy.storage.export`、`dspy.storage.import`、`dspy.storage.cleanup`
 
-### File layout
+### 文件布局
 
 ```
 dspy_storage/
@@ -595,9 +595,9 @@ dspy_storage/
 
 ---
 
-## API rules
+## API 规则
 
-- Call predictors with `.call()`, not `.forward()`.
-- Access prediction fields with dot notation (`result.answer`), not hash notation (`result[:answer]`).
-- GEPA metrics return `DSPy::Prediction.new(score:, feedback:)`, not a boolean.
-- MIPROv2 metrics may return `true`/`false`, a numeric score, or `DSPy::Prediction`.
+- 使用 `.call()` 调用 predictors，而不是 `.forward()`。
+- 使用点符号访问 prediction 字段（`result.answer`），而不是 hash 符号（`result[:answer]`）。
+- GEPA 指标返回 `DSPy::Prediction.new(score:, feedback:)`，而不是布尔值。
+- MIPROv2 指标可以返回 `true`/`false`、数值分数或 `DSPy::Prediction`。

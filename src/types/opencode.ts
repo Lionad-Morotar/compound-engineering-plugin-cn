@@ -46,7 +46,7 @@ export type OpenCodeCommandFile = {
 export type OpenCodeBundle = {
   config: OpenCodeConfig
   agents: OpenCodeAgentFile[]
-  // Commands are written as individual .md files, not in opencode.json. See ADR-001.
+  // 命令以独立的 .md 文件形式写入，而不是写入 opencode.json。参见 ADR-001。
   commandFiles: OpenCodeCommandFile[]
   plugins: OpenCodePluginFile[]
   skillDirs: { sourceDir: string; name: string }[]

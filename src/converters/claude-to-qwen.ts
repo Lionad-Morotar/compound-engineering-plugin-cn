@@ -66,8 +66,8 @@ function convertAgent(agent: ClaudeAgent, options: ClaudeToQwenOptions): QwenAge
     }
   }
 
-  // Qwen supports both YAML and Markdown for agents
-  // Using YAML format for structured config
+  // Qwen 支持 YAML 和 Markdown 两种格式作为智能体配置
+  // 使用 YAML 格式以获得结构化配置
   const content = formatFrontmatter(frontmatter, rewriteQwenPaths(agent.body))
 
   return {
@@ -109,7 +109,7 @@ function convertMcp(servers: Record<string, ClaudeMcpServer>): Record<string, Qw
     }
 
     if (server.url) {
-      // Qwen only supports stdio (command-based) MCP servers — skip remote servers
+      // Qwen 仅支持 stdio（基于命令的）MCP 服务器 — 跳过远程服务器
       console.warn(
         `Warning: Remote MCP server '${name}' (URL: ${server.url}) is not supported in Qwen format. Qwen only supports stdio MCP servers. Skipping.`,
       )
@@ -125,7 +125,7 @@ function extractSettings(mcpServers?: Record<string, ClaudeMcpServer>): QwenSett
   for (const [name, server] of Object.entries(mcpServers)) {
     if (server.env) {
       for (const [envVar, value] of Object.entries(server.env)) {
-        // Only add settings for environment variables that look like placeholders
+        // 只为看起来像占位符的环境变量添加设置
         if (value.startsWith("${") || value.includes("YOUR_") || value.includes("XXX")) {
           settings.push({
             name: formatSettingName(envVar),
@@ -151,7 +151,7 @@ function formatSettingName(envVar: string): string {
 function generateContextFile(plugin: ClaudePlugin): string {
   const sections: string[] = []
 
-  // Plugin description
+  // 插件描述
   sections.push(`# ${plugin.manifest.name}`)
   sections.push("")
   if (plugin.manifest.description) {
@@ -159,7 +159,7 @@ function generateContextFile(plugin: ClaudePlugin): string {
     sections.push("")
   }
 
-  // Agents section
+  // 智能体部分
   if (plugin.agents.length > 0) {
     sections.push("## Agents")
     sections.push("")
@@ -169,7 +169,7 @@ function generateContextFile(plugin: ClaudePlugin): string {
     sections.push("")
   }
 
-  // Commands section
+  // 命令部分
   if (plugin.commands.length > 0) {
     sections.push("## Commands")
     sections.push("")
@@ -181,7 +181,7 @@ function generateContextFile(plugin: ClaudePlugin): string {
     sections.push("")
   }
 
-  // Skills section
+  // skill 部分
   const qwenSkills = filterSkillsByPlatform(plugin.skills, "qwen")
   if (qwenSkills.length > 0) {
     sections.push("## Skills")

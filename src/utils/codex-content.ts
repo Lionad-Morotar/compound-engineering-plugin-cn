@@ -8,16 +8,16 @@ export type CodexTransformOptions = {
 }
 
 /**
- * Transform Claude Code content to Codex-compatible content.
+ * 将 Claude Code 内容转换为 Codex 兼容内容。
  *
- * Handles multiple syntax differences:
- * 1. Task agent calls: Task agent-name(args) -> Use the $agent-name skill to: args
- * 2. Slash command references:
- *    - known prompt entrypoints -> /prompts:prompt-name
- *    - known skills -> the exact skill name
- *    - unknown slash refs -> /prompts:command-name
- * 3. Agent references: @agent-name -> $agent-name skill
- * 4. Claude config paths: .claude/ -> .codex/
+ * 处理多种语法差异：
+ * 1. Task 智能体调用：Task agent-name(args) -> 使用 $agent-name skill 来：args
+ * 2. 斜杠命令引用：
+ *    - 已知的 prompt 入口 -> /prompts:prompt-name
+ *    - 已知的 skill -> 精确的 skill 名称
+ *    - 未知的斜杠引用 -> /prompts:command-name
+ * 3. 智能体引用：@agent-name -> $agent-name skill
+ * 4. Claude 配置路径：.claude/ -> .codex/
  */
 export function transformContentForCodex(
   body: string,
@@ -31,8 +31,8 @@ export function transformContentForCodex(
 
   const taskPattern = /^(\s*-?\s*)Task\s+([a-z][a-z0-9:-]*)\(([^)]*)\)/gm
   result = result.replace(taskPattern, (_match, prefix: string, agentName: string, args: string) => {
-    // For namespaced calls like "compound-engineering:research:repo-research-analyst",
-    // use only the final segment as the skill name.
+    // 对于带命名空间的调用如 "compound-engineering:research:repo-research-analyst"，
+    // 仅使用最后一段作为 skill 名称。
     const finalSegment = agentName.includes(":") ? agentName.split(":").pop()! : agentName
     const skillName = normalizeCodexName(finalSegment)
     const trimmedArgs = args.trim()

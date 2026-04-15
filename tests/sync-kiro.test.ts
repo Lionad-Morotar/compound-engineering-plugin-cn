@@ -6,7 +6,7 @@ import type { ClaudeHomeConfig } from "../src/parsers/claude-home"
 import { syncToKiro } from "../src/sync/kiro"
 
 describe("syncToKiro", () => {
-  test("writes user-scope settings/mcp.json with local and remote servers", async () => {
+  test("将用户级 settings/mcp.json 写入本地和远程服务器", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-kiro-"))
     const fixtureSkillDir = path.join(import.meta.dir, "fixtures", "sample-plugin", "skills", "skill-one")
 
@@ -47,7 +47,7 @@ describe("syncToKiro", () => {
     expect(content.mcpServers.remote?.headers).toEqual({ Authorization: "Bearer token" })
   })
 
-  test("merges existing settings/mcp.json", async () => {
+  test("合并现有 settings/mcp.json", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sync-kiro-merge-"))
     await fs.mkdir(path.join(tempRoot, "settings"), { recursive: true })
     await fs.writeFile(

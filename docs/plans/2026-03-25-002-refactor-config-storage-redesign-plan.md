@@ -1,5 +1,5 @@
 ---
-title: "refactor: Redesign config and worktree-safe storage for compound-engineering"
+title: "refactor: 为 compound-engineering 重新设计配置与工作树安全存储"
 type: refactor
 status: active
 date: 2026-03-25
@@ -7,97 +7,97 @@ deepened: 2026-03-25
 origin: docs/brainstorms/2026-03-25-config-storage-redesign-requirements.md
 ---
 
-# Redesign Config and Worktree-Safe Storage for Compound Engineering
+# 重新设计 Config 与工作树安全存储
 
-## Overview
+## 概述
 
-Replace the legacy repo-local config and storage assumptions with a two-scope state model:
+用双作用域状态模型替换旧版仓库本地配置和存储假设：
 
-- `user_state_dir` for user-level CE state and per-project durable storage
-- `repo_state_dir` for repo-local CE config
+- `user_state_dir` 用于用户级 CE 状态和每个项目的持久存储
+- `repo_state_dir` 用于仓库本地 CE 配置
 
-The work preserves the new `/ce-doctor` + `/ce-setup` dependency flow already added on this branch, but repoints it at the new state contract and migrates durable plugin state out of `.context/compound-engineering/...` and `todos/`.
+本工作保留已在该分支上添加的新 `/ce-doctor` + `/ce-setup` 依赖流程，但将其指向新的状态契约，并将持久插件状态从 `.context/compound-engineering/...` 和 `todos/` 中迁移出来。
 
-## Problem Frame
+## 问题框架
 
-The current plugin still treats repo-local `.context/compound-engineering/...` and legacy `compound-engineering.local.md` as stable runtime contracts. That breaks across git worktrees, leaves setup migration undefined, and leaks old assumptions into docs, tests, and converter fixtures. Main has also removed setup-managed reviewer selection, so this refactor must not recreate that model in a new config file. (see origin: `docs/brainstorms/2026-03-25-config-storage-redesign-requirements.md`)
+当前插件仍将仓库本地的 `.context/compound-engineering/...` 和旧版 `compound-engineering.local.md` 视为稳定的运行时契约。这在 git worktree 中会失效，使设置迁移未定义，并将旧假设泄漏到文档、测试和转换器 fixture 中。Main 分支也已移除了设置管理的审阅者选择，因此本次重构不能在新配置文件中重新创建该模式。（参见来源：`docs/brainstorms/2026-03-25-config-storage-redesign-requirements.md`）
 
-## Requirements Trace
+## 需求追溯
 
-- R1-R10. Introduce YAML config under `repo_state_dir`, keep compatibility metadata minimal, and make `/ce-setup` the sole migration owner for legacy config.
-- R11-R16. Codify the standard config/storage contract section in `AGENTS.md`, keep it cross-agent and low-friction, and centralize migration warnings in core entry skills plus `/ce-doctor`.
-- R17-R23. Resolve durable CE state under `user_state_dir/projects/<project-slug>/`, preserve legacy todo reads, and move future durable writes there.
-- R24-R31. Expand `/ce-doctor` and `/ce-setup` around the new config/storage contract while preserving the registry-driven dependency flow and fresh scans.
-- R32-R33. Remove the old config/storage contract from skills, tests, and converter surfaces without introducing provider-specific paths.
+- R1-R10. 在 `repo_state_dir` 下引入 YAML 配置，保持兼容性元数据最小化，并让 `/ce-setup` 成为旧配置唯一迁移所有者。
+- R11-R16. 在 `AGENTS.md` 中将标准配置/存储契约部分成文化，保持跨智能体和低摩擦，并将迁移警告集中在核心入口 skill 和 `/ce-doctor` 中。
+- R17-R23. 在 `user_state_dir/projects/<project-slug>/` 下解析持久 CE 状态，保留旧版 todo 读取，并将未来的持久写入移至该处。
+- R24-R31. 围绕新的配置/存储契约扩展 `/ce-doctor` 和 `/ce-setup`，同时保留注册表驱动的依赖流程和全新扫描。
+- R32-R33. 从 skill、测试和转换器表面移除旧配置/存储契约，不引入提供商特定的路径。
 
-## Scope Boundaries
+## 范围边界
 
-- Do not reintroduce review-agent selection or review-context storage into plugin-managed config.
-- Do not actively migrate historical per-run scratch directories out of repo-local `.context/compound-engineering/...`.
-- Do not add garbage collection or pruning for orphaned per-project directories.
-- Do not keep `compound-engineering.local.md` as a long-term dual-write format; treat it as legacy migration input only.
-- Do not expand this work into project dependency management such as `bundle install`, app setup, or team-authored config workflows beyond laying the repo-local config structure.
+- 不要将审阅智能体选择或审阅上下文存储重新引入插件管理的配置。
+- 不要主动将历史每次运行的临时目录从仓库本地 `.context/compound-engineering/...` 迁移出去。
+- 不要为孤立的项目目录添加垃圾回收或修剪机制。
+- 不要将 `compound-engineering.local.md` 长期保留为双写格式；仅将其视为旧版迁移输入。
+- 不要将工作扩展到项目依赖管理（如 `bundle install`）、应用设置或团队编写的配置工作流之外，仅限于铺设仓库本地配置结构。
 
-## Context & Research
+## 背景与研究
 
-### Relevant Code and Patterns
+### 相关代码和模式
 
-- [plugins/compound-engineering/skills/ce-setup/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-setup/SKILL.md) now focuses on dependency setup only; review-agent configuration is already gone on main.
-- [plugins/compound-engineering/skills/ce-doctor/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-doctor/SKILL.md) and [plugins/compound-engineering/skills/ce-doctor/scripts/check-health](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-doctor/scripts/check-health) already provide the shared diagnostic surface and script-first dependency checks.
-- [plugins/compound-engineering/skills/ce-brainstorm/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-brainstorm/SKILL.md), [plugins/compound-engineering/skills/ce-plan/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-plan/SKILL.md), and [plugins/compound-engineering/skills/ce-work/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-work/SKILL.md) are the concrete core entry skills that currently lack any shared migration-warning contract.
-- [plugins/compound-engineering/skills/todo-create/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/todo-create/SKILL.md), [plugins/compound-engineering/skills/todo-triage/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/todo-triage/SKILL.md), and [plugins/compound-engineering/skills/todo-resolve/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/todo-resolve/SKILL.md) encode the current todo path contract and legacy-drain semantics.
-- [plugins/compound-engineering/skills/ce-review/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-review/SKILL.md), [plugins/compound-engineering/skills/feature-video/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/feature-video/SKILL.md), and [plugins/compound-engineering/skills/deepen-plan/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/deepen-plan/SKILL.md) are the highest-signal per-run artifact consumers still hardcoding `.context/compound-engineering/...`.
-- Converter/test surfaces still encode the old contract in [tests/converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/converter.test.ts), [tests/codex-converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/codex-converter.test.ts), [tests/copilot-converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/copilot-converter.test.ts), [tests/pi-converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/pi-converter.test.ts), [tests/review-skill-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/review-skill-contract.test.ts), [src/utils/codex-agents.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/src/utils/codex-agents.ts), and [src/converters/claude-to-pi.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/src/converters/claude-to-pi.ts).
-- [docs/solutions/skill-design/beta-skills-framework.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/docs/solutions/skill-design/beta-skills-framework.md) is an active solution doc that still references the old config contract, so the doc sweep cannot be limited to tests and plugin README alone.
-- Repo-level instruction surfaces live in [AGENTS.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/AGENTS.md) and [plugins/compound-engineering/AGENTS.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/AGENTS.md).
+- [plugins/compound-engineering/skills/ce-setup/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-setup/SKILL.md) 现在仅专注于依赖设置；审阅智能体配置已在 main 上移除。
+- [plugins/compound-engineering/skills/ce-doctor/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-doctor/SKILL.md) 和 [plugins/compound-engineering/skills/ce-doctor/scripts/check-health](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-doctor/scripts/check-health) 已提供共享诊断表面和脚本优先依赖检查。
+- [plugins/compound-engineering/skills/ce-brainstorm/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-brainstorm/SKILL.md)、[plugins/compound-engineering/skills/ce-plan/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-plan/SKILL.md) 和 [plugins/compound-engineering/skills/ce-work/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-work/SKILL.md) 是目前缺少任何共享迁移警告契约的具体核心入口 skill。
+- [plugins/compound-engineering/skills/todo-create/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/todo-create/SKILL.md)、[plugins/compound-engineering/skills/todo-triage/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/todo-triage/SKILL.md) 和 [plugins/compound-engineering/skills/todo-resolve/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/todo-resolve/SKILL.md) 编码了当前 todo 路径契约和旧版排空语义。
+- [plugins/compound-engineering/skills/ce-review/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-review/SKILL.md)、[plugins/compound-engineering/skills/feature-video/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/feature-video/SKILL.md) 和 [plugins/compound-engineering/skills/deepen-plan/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/deepen-plan/SKILL.md) 仍是硬编码 `.context/compound-engineering/...` 的最高信号每次运行产物消费者。
+- 转换器/测试表面仍在 [tests/converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/converter.test.ts)、[tests/codex-converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/codex-converter.test.ts)、[tests/copilot-converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/copilot-converter.test.ts)、[tests/pi-converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/pi-converter.test.ts)、[tests/review-skill-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/review-skill-contract.test.ts)、[src/utils/codex-agents.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/src/utils/codex-agents.ts) 和 [src/converters/claude-to-pi.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/src/converters/claude-to-pi.ts) 中编码旧契约。
+- [docs/solutions/skill-design/beta-skills-framework.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/docs/solutions/skill-design/beta-skills-framework.md) 是一篇活跃的解决方案文档，仍引用旧配置契约，因此文档清理不能仅限于测试和插件 README。
+- 仓库级指令表面位于 [AGENTS.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/AGENTS.md) 和 [plugins/compound-engineering/AGENTS.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/AGENTS.md)。
 
-### Institutional Learnings
+### 机构经验
 
-- [docs/solutions/skill-design/compound-refresh-skill-improvements.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/docs/solutions/skill-design/compound-refresh-skill-improvements.md): keep skill instructions platform-agnostic, avoid hardcoded tool names, and prefer dedicated file tools over shell exploration to reduce prompts.
-- [docs/solutions/workflow/todo-status-lifecycle.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/docs/solutions/workflow/todo-status-lifecycle.md): todo status is load-bearing; any path migration must preserve the pending/ready/complete pipeline rather than flattening it.
-- [docs/solutions/codex-skill-prompt-entrypoints.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/docs/solutions/codex-skill-prompt-entrypoints.md): copied `SKILL.md` content is often passed through mostly as-is, so skill wording must remain meaningful without target-specific rewriting assumptions.
+- [docs/solutions/skill-design/compound-refresh-skill-improvements.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/docs/solutions/skill-design/compound-refresh-skill-improvements.md)：保持 skill 指令平台无关，避免硬编码工具名，优先使用专用文件工具而非 shell 探索以减少提示词。
+- [docs/solutions/workflow/todo-status-lifecycle.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/docs/solutions/workflow/todo-status-lifecycle.md)：todo 状态是负载承载的；任何路径迁移都必须保留 pending/ready/complete 流程，而不是扁平化它。
+- [docs/solutions/codex-skill-prompt-entrypoints.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/docs/solutions/codex-skill-prompt-entrypoints.md)：复制的 `SKILL.md` 内容通常大部分原样传递，因此 skill 措辞必须在无需目标特定重写假设的情况下保持有意义。
 
-### External References
+### 外部参考
 
-- None. The repo already contains sufficient current patterns for this planning pass.
+- 无。仓库已包含本次规划所需的足够当前模式。
 
-## Key Technical Decisions
+## 关键技术决策
 
-- **Keep the state vocabulary to two named directories.** Use `user_state_dir` and `repo_state_dir`, and treat the per-project storage path as the derived subpath `<user_state_dir>/projects/<project-slug>/` rather than naming a third root.
-- **Standardize on header plus selective preamble.** Every skill carries one compact config/storage header so the vocabulary and fallback behavior stay consistent. Only independently invocable skills that diagnose config state or read/write durable CE state carry the full config-resolution preamble. Parent skills pass resolved values to spawned agents unless the child is itself independently invocable.
-- **Do not revive legacy review config.** `compound-engineering.local.md` is obsolete cleanup input only. Any surviving YAML config should store only real persisted CE state such as minimal compatibility metadata, not values that the runtime can derive deterministically.
-- **Keep migration state user-action oriented.** The runtime only needs to distinguish four practical states: no new config yet, legacy/conflicting config that needs migration, stale compatibility contract that requires rerunning `/ce-setup`, and current config. Do not split “migration version” and “setup version” unless execution discovers a real user-visible difference in remediation.
-- **Make `/ce-setup` the only writer of migration state.** `/ce-doctor` diagnoses and entry skills warn, but only `/ce-setup` reconciles legacy and new config.
-- **Treat path derivation as runtime contract, not persisted config.** Independently invocable config/storage consumers should derive `user_state_dir`, `repo_state_dir`, and the per-project path directly from the standard preamble. `/ce-setup` should not pre-write the derived per-project path just to make later skills work.
-- **Treat project identity as a shared-storage guarantee.** The per-project path must resolve from shared repo identity, not current checkout identity. Use `git rev-parse --path-format=absolute --git-common-dir` as the primary identity source so linked worktrees map to the same CE project. Derive the directory slug as `<sanitized-repo-name>-<short-hash>`, where the repo name comes from the basename of `${git_common_dir%/.git}` and the hash comes from the full absolute `git_common_dir`. If git identity cannot be resolved, execution may use a deterministic absolute-path fallback, but the worktree-safe path must be the default contract.
-- **Degrade instead of blocking on missing CE state.** Core entry skills should emit a short migration warning and point to `/ce-setup`, but missing CE config or storage should not block the main workflow by default. Full-preamble skills should derive canonical paths when possible and otherwise degrade locally: do not write to legacy or guessed fallback paths, report what could not be persisted, and continue when the main task is still safe to complete.
-- **Preserve todo migration semantics, not per-run artifact history.** Todos retain dual-read compatibility during the drain period; per-run artifact directories only change future writes.
-- **Keep one active planning chain.** Current operational surfaces should adopt the new contract directly, and earlier setup/todo requirements and plan docs should be folded into this plan rather than left as competing active guidance.
-- **Use contract tests for prompt surfaces that now matter operationally.** Existing converter and review contract tests already validate prompt text; add setup/ce-doctor or storage-focused contract coverage rather than relying only on manual inspection.
+- **状态词汇保留两个命名目录。** 使用 `user_state_dir` 和 `repo_state_dir`，将每个项目的存储路径视为派生子路径 `<user_state_dir>/projects/<project-slug>/`，而不是命名第三个根目录。
+- **所有 skill 统一使用标题加选择性前言。** 每个 skill 都带有一个紧凑的配置/存储标题，使词汇和回退行为保持一致。只有独立可调用、诊断配置状态或读/写持久 CE 状态的 skill 才携带完整的配置解析前言。父 skill 将解析后的值传递给派生的子智能体，除非子智能体本身也是独立可调用的。
+- **不恢复旧版审阅配置。** `compound-engineering.local.md` 仅是废弃的清理输入。任何幸存的 YAML 配置应仅存储真正的持久 CE 状态，如最小兼容性元数据，而不是运行时可以确定性推导的值。
+- **迁移状态以用户行动为导向。** 运行时只需要区分四种实际状态：尚无新配置、存在需要迁移的旧版/冲突配置、需要重新运行 `/ce-setup` 的过时兼容性契约、当前配置。除非执行发现用户可见差异需要不同的修复，否则不要拆分 "迁移版本" 和 "设置版本"。
+- **让 `/ce-setup` 成为迁移状态的唯一写入者。** `/ce-doctor` 诊断，入口 skill 警告，但只有 `/ce-setup` 协调旧版和新配置。
+- **将路径推导视为运行时契约，而非持久配置。** 独立可调用的配置/存储消费者应直接从标准前言推导 `user_state_dir`、`repo_state_dir` 和每个项目路径。`/ce-setup` 不应预写派生的每个项目路径以使后续 skill 工作。
+- **将项目身份视为共享存储保证。** 每个项目路径必须从共享的仓库身份解析，而不是当前 checkout 身份。使用 `git rev-parse --path-format=absolute --git-common-dir` 作为主要身份来源，以便链接的 worktree 映射到同一个 CE 项目。将目录 slug 推导为 `<sanitized-repo-name>-<short-hash>`，其中仓库名来自 `${git_common_dir%/.git}` 的 basename，哈希来自完整绝对路径 `git_common_dir`。如果无法解析 git 身份，执行可以使用确定性绝对路径回退，但 worktree 安全路径必须是默认契约。
+- **缺失 CE 状态时降级而非阻塞。** 核心入口 skill 应发出简短的迁移警告并指向 `/ce-setup`，但默认情况下缺失的 CE 配置或存储不应阻塞主工作流。完整前言 skill 应在可能时推导规范路径，否则本地降级：不要写入旧版或猜测的回退路径，报告无法持久化的内容，并在主任务仍然安全可完成时继续。
+- **保留 todo 迁移语义，而非每次运行产物历史。** Todo 在排空期间保留双读兼容性；每次运行产物目录仅改变未来的写入。
+- **保持一条活跃的规划链。** 当前操作表面应直接采用新契约，早期的设置/todo 需求和规划文档应并入本计划，而不是作为相互竞争的活跃指导留下。
+- **对现在具有操作重要性的提示词表面使用契约测试。** 现有转换器和审阅契约测试已经验证提示文本；添加 setup/ce-doctor 或存储聚焦的契约覆盖，而不是仅依赖手动检查。
 
-## Open Questions
+## 待解决问题
 
-### Resolved During Planning
+### 规划中已解决
 
-- **Should this plan assume review-agent config still exists?** No. Main has already removed setup-managed reviewer selection, so this refactor must not recreate it.
-- **Should the storage vocabulary keep a named project root variable?** No. Use `user_state_dir` and `repo_state_dir`; refer to `<user_state_dir>/projects/<project-slug>/` directly.
-- **How is the per-project slug derived?** Use the shared git identity from `git rev-parse --path-format=absolute --git-common-dir`, then derive a human-friendly directory-safe slug as `<sanitized-repo-name>-<short-hash>`. This is intentionally stable across linked worktrees of the same repo and intentionally different across separate clones.
-- **Which skills should carry migration warnings?** The concrete warning surfaces are [plugins/compound-engineering/skills/ce-setup/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-setup/SKILL.md), [plugins/compound-engineering/skills/ce-doctor/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-doctor/SKILL.md), [plugins/compound-engineering/skills/ce-brainstorm/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-brainstorm/SKILL.md), [plugins/compound-engineering/skills/ce-plan/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-plan/SKILL.md), [plugins/compound-engineering/skills/ce-work/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-work/SKILL.md), and [plugins/compound-engineering/skills/ce-review/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-review/SKILL.md). Non-core skills should inherit the contract only when they are independently invocable and actually need config or durable storage.
-- **Should every old reference be rewritten?** No. Active docs and tests should adopt the new contract. Historical requirements/plans should be preserved for traceability and only annotated when they could plausibly be mistaken for current runtime guidance.
-- **Is external research needed?** No. The repo already contains the relevant prompt, converter, and lifecycle patterns.
+- **本计划是否应假设审阅智能体配置仍然存在？** 否。Main 已经移除了设置管理的审阅者选择，因此本次重构不能重新创建它。
+- **存储词汇是否应保留命名的项目根变量？** 否。使用 `user_state_dir` 和 `repo_state_dir`；直接引用 `<user_state_dir>/projects/<project-slug>/`。
+- **每个项目的 slug 如何推导？** 使用 `git rev-parse --path-format=absolute --git-common-dir` 的共享 git 身份，然后推导一个人类可读的目录安全 slug 为 `<sanitized-repo-name>-<short-hash>`。这有意在同一个仓库的链接 worktree 之间保持稳定，在不同克隆之间有意不同。
+- **哪些 skill 应携带迁移警告？** 具体警告表面为 [plugins/compound-engineering/skills/ce-setup/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-setup/SKILL.md)、[plugins/compound-engineering/skills/ce-doctor/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-doctor/SKILL.md)、[plugins/compound-engineering/skills/ce-brainstorm/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-brainstorm/SKILL.md)、[plugins/compound-engineering/skills/ce-plan/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-plan/SKILL.md)、[plugins/compound-engineering/skills/ce-work/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-work/SKILL.md) 和 [plugins/compound-engineering/skills/ce-review/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-review/SKILL.md)。非核心 skill 仅在独立可调用且确实需要配置或持久存储时才继承该契约。
+- **每个旧引用都应重写吗？** 否。活跃文档和测试应采用新契约。历史需求/计划应保留以维持可追溯性，仅在其可能被误认为当前运行时指导时才添加注释。
+- **需要外部研究吗？** 否。仓库已包含相关的提示词、转换器和生命周期模式。
 
-### Deferred to Implementation
+### 推迟到实施阶段
 
-- **Compatibility metadata shape:** The plan assumes a minimal compatibility contract, but execution should finalize whether that is a single revision key or a small structured object once the surrounding prompt text is updated.
-- **Shared reference artifact vs. AGENTS-only wording:** The plan assumes `AGENTS.md` is the primary source of truth for the config/storage contract section. Execution can decide whether a separate reference file materially reduces duplication.
+- **兼容性元数据形状：** 本计划假设最小兼容性契约，但执行应最终确定这是单个修订键还是小型结构化对象，一旦周围的提示文本更新完成。
+- **共享引用产物 vs. 仅 AGENTS 措辞：** 本计划假设 `AGENTS.md` 是配置/存储契约部分的主要来源。执行可以决定是否单独的引用文件能实质减少重复。
 
-## High-Level Technical Design
+## 高层技术设计
 
-> *This illustrates the intended approach and is directional guidance for review, not implementation specification. The implementing agent should treat it as context, not code to reproduce.*
+> *这说明了预期方法，是供审阅的方向性指导，而非实施规范。实施智能体应将其视为上下文，而非要复制的代码。*
 
 ```text
 user_state_dir/
-  config.yaml                      # optional global defaults / compatibility state if needed
+  config.yaml                      # 可选的全局默认值 / 兼容性状态（如需要）
   projects/
     <project-slug>/
       todos/
@@ -107,261 +107,261 @@ user_state_dir/
       ...
 
 <repo>/repo_state_dir/
-  config.yaml                      # optional tracked repo-level CE config (reserved / future)
-  config.local.yaml                # optional machine-local CE config; gitignore this file, not the whole directory
+  config.yaml                      # 可选的跟踪仓库级 CE 配置（预留/未来）
+  config.local.yaml                # 可选的机本机 CE 配置；gitignore 此文件，而非整个目录
 
-Resolution flow:
-1. Resolve repo_state_dir as `<repo>/.compound-engineering`
-2. Resolve user_state_dir from the documented fallback chain
-3. Derive the per-project path under user_state_dir/projects/<project-slug>/
-4. Read config layers only when they exist and the skill needs persisted CE values
-5. If compatibility or migration state is stale, route the user to /ce-setup
+解析流程：
+1. 将 repo_state_dir 解析为 `<repo>/.compound-engineering`
+2. 从记录的回退链解析 user_state_dir
+3. 在 user_state_dir/projects/<project-slug>/ 下推导每个项目路径
+4. 仅在需要且存在时读取配置层
+5. 如果兼容性或迁移状态过时，将用户路由到 /ce-setup
 
-Project slug:
-- identity source: `git rev-parse --path-format=absolute --git-common-dir`
-- readable prefix: sanitized basename of `${git_common_dir%/.git}`
-- stable suffix: short hash of the full absolute `git_common_dir`
-- format: `<sanitized-repo-name>-<short-hash>`
+项目 slug：
+- 身份来源：`git rev-parse --path-format=absolute --git-common-dir`
+- 可读前缀：`${git_common_dir%/.git}` 的净化 basename
+- 稳定后缀：完整绝对 `git_common_dir` 的短哈希
+- 格式：`<sanitized-repo-name>-<short-hash>`
 
-Action model:
-- no repo-local CE file yet -> warn only when relevant, `/ce-doctor` explains current state, `/ce-setup` initializes or refreshes if needed
-- legacy `compound-engineering.local.md` present -> warn in core entry skills, `/ce-doctor` explains that it is obsolete, `/ce-setup` deletes it after explanation
-- new config below required contract -> warn in core entry skills, `/ce-doctor` explains rerun requirement, `/ce-setup` refreshes
-- current config -> proceed with no migration warning
-- canonical storage can be derived but CE state is incomplete -> proceed using canonical paths and warn when relevant
-- canonical storage cannot be derived safely -> do not write to legacy or guessed fallback paths; degrade locally, report what could not be persisted, and direct the user to `/ce-setup`
+行动模型：
+- 尚无仓库本地 CE 文件 -> 仅在相关时警告，`/ce-doctor` 解释当前状态，`/ce-setup` 在需要时初始化或刷新
+- 存在旧版 `compound-engineering.local.md` -> 核心入口 skill 中警告，`/ce-doctor` 解释其已过时，`/ce-setup` 在解释后删除它
+- 新配置低于所需契约 -> 核心入口 skill 中警告，`/ce-doctor` 解释需重新运行，`/ce-setup` 刷新
+- 当前配置 -> 继续，无迁移警告
+- 可推导规范存储但 CE 状态不完整 -> 使用规范路径继续，并在相关时警告
+- 无法安全推导规范存储 -> 不写入旧版或猜测的回退路径；本地降级，报告无法持久化的内容，并将用户指向 `/ce-setup`
 ```
 
-## Implementation Units
+## 实施单元
 
-- [ ] **Unit 1: Codify the state contract and authoring rules**
+- [ ] **单元 1：将状态契约和编写规则成文化**
 
-**Goal:** Establish `user_state_dir` / `repo_state_dir` terminology and the standard config/storage contract section as a single prompt-authoring contract before touching individual skills.
+**目标：** 在触及单个 skill 之前，先将 `user_state_dir` / `repo_state_dir` 术语和标准配置/存储契约部分确立为单一的提示词编写契约。
 
-**Requirements:** R1-R5, R11-R14, R31-R32
+**需求：** R1-R5、R11-R14、R31-R32
 
-**Dependencies:** None
+**依赖：** 无
 
-**Files:**
-- Modify: [AGENTS.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/AGENTS.md)
-- Modify: [plugins/compound-engineering/AGENTS.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/AGENTS.md)
-- Modify: [plugins/compound-engineering/README.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/README.md)
+**文件：**
+- 修改：[AGENTS.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/AGENTS.md)
+- 修改：[plugins/compound-engineering/AGENTS.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/AGENTS.md)
+- 修改：[plugins/compound-engineering/README.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/README.md)
 
-**Approach:**
-- Update the repo and plugin instruction surfaces so skill authors have one stable vocabulary and one two-tier authoring contract to copy:
-  - compact header required in every skill
-  - full config-resolution preamble required only in independently invocable config/storage consumers
-- Clarify that `repo_state_dir` is for repo-local CE config, `user_state_dir` is for user-level CE state, and the per-project path derives from the latter.
-- Define the compact header contents explicitly: state vocabulary, whether the skill resolves config itself or expects caller-passed values, and the rule to warn or route to `/ce-setup` when required config/storage cannot be resolved safely.
-- Define the full preamble trigger explicitly: use it only in independently invocable skills that diagnose migration/config state or that read/write durable CE-owned state.
-- Define the full preamble contents explicitly:
-  - prefer caller-passed resolved values
-  - resolve `repo_state_dir`, `user_state_dir`, and the per-project path deterministically
-  - read config layers only when needed and when present
-  - warn and route to `/ce-setup` when migration or rerun is needed
-  - do not write to legacy or guessed fallback paths when canonical storage cannot be derived
-  - degrade locally and report what could not be persisted instead of blocking the main task by default
-- Keep the guidance capability-first and cross-platform, following current plugin AGENTS conventions.
+**方法：**
+- 更新仓库和插件指令表面，使 skill 作者拥有一个稳定的词汇和一个两层编写契约可复制：
+  - 每个 skill 都需要紧凑标题
+  - 仅独立可调用的配置/存储消费者需要完整配置解析前言
+- 明确 `repo_state_dir` 用于仓库本地 CE 配置，`user_state_dir` 用于用户级 CE 状态，每个项目路径从后者派生。
+- 明确定义紧凑标题内容：状态词汇、skill 自行解析配置还是期望调用者传递值、在所需配置/存储无法安全解析时警告或路由到 `/ce-setup` 的规则。
+- 明确定义完整前言触发条件：仅在独立可调用、诊断迁移/配置状态或读/写持久 CE 所属状态的 skill 中使用。
+- 明确定义完整前言内容：
+  - 优先使用调用者传递的解析值
+  - 确定性解析 `repo_state_dir`、`user_state_dir` 和每个项目路径
+  - 仅在需要且存在时读取配置层
+  - 需要迁移或重新运行时警告并路由到 `/ce-setup`
+  - 当无法推导规范存储时，不写入旧版或猜测的回退路径
+  - 默认情况下本地降级并报告无法持久化的内容，而非阻塞主任务
+- 遵循当前插件 AGENTS 惯例，保持能力优先和跨平台。
 
-**Patterns to follow:**
+**参考模式：**
 - [plugins/compound-engineering/AGENTS.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/AGENTS.md)
 - [docs/solutions/skill-design/compound-refresh-skill-improvements.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/docs/solutions/skill-design/compound-refresh-skill-improvements.md)
 
-**Test scenarios:**
-- New skill author can determine where config is read from and where durable project state lives without inferring hidden terminology.
-- A skill author can tell from the contract whether a skill needs only the compact header or the full config-resolution preamble.
-- A spawned helper/delegate skill can rely on caller-passed resolved values rather than re-reading the config layers.
-- The documented config section still makes sense in Claude Code, Codex, Gemini, and copied-skill targets.
+**测试场景：**
+- 新 skill 作者无需推断隐藏术语即可确定配置从何处读取、持久项目状态位于何处。
+- skill 作者能从契约中判断 skill 只需要紧凑标题还是完整配置解析前言。
+- 派生的辅助/委托 skill 可以依赖调用者传递的解析值，而非重新读取配置层。
+- 记录的配置部分在 Claude Code、Codex、Gemini 和复制 skill 目标中仍然有意义。
 
-**Verification:**
-- Both AGENTS files describe the same contract without conflicting path terminology.
-- The plan no longer leaves “header vs full preamble” as an implementation-time choice.
-- README no longer implies that CE runtime state belongs in repo-local `.context/compound-engineering/...`.
+**验证：**
+- 两个 AGENTS 文件描述相同的契约，路径术语无冲突。
+- 本计划不再将 "标题 vs 完整前言" 作为实施时的选择留下。
+- README 不再暗示 CE 运行时状态属于仓库本地 `.context/compound-engineering/...`。
 
-- [ ] **Unit 2: Move `/ce-setup` and `/ce-doctor` to the new config and migration contract**
+- [ ] **单元 2：将 `/ce-setup` 和 `/ce-doctor` 移至新配置和迁移契约**
 
-**Goal:** Make `/ce-setup` own obsolete-file cleanup plus any surviving compatibility migration work, make `/ce-doctor` diagnose compatibility, storage state, and gitignore safety in addition to dependencies, and give core entry skills one consistent migration-warning contract.
+**目标：** 让 `/ce-setup` 拥有废弃文件清理加任何幸存兼容性迁移工作，让 `/ce-doctor` 除了依赖项外还诊断兼容性、存储状态和 gitignore 安全性，并为核心入口 skill 提供一致的迁移警告契约。
 
-**Requirements:** R6-R10, R15-R16, R20, R24-R31
+**需求：** R6-R10、R15-R16、R20、R24-R31
 
-**Dependencies:** Unit 1
+**依赖：** 单元 1
 
-**Files:**
-- Modify: [plugins/compound-engineering/skills/ce-setup/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-setup/SKILL.md)
-- Modify: [plugins/compound-engineering/skills/ce-doctor/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-doctor/SKILL.md)
-- Modify: [plugins/compound-engineering/skills/ce-brainstorm/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-brainstorm/SKILL.md)
-- Modify: [plugins/compound-engineering/skills/ce-plan/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-plan/SKILL.md)
-- Modify: [plugins/compound-engineering/skills/ce-work/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-work/SKILL.md)
-- Modify: [plugins/compound-engineering/skills/ce-review/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-review/SKILL.md)
-- Modify: [plugins/compound-engineering/skills/ce-doctor/scripts/check-health](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-doctor/scripts/check-health)
-- Modify: [plugins/compound-engineering/skills/ce-doctor/references/dependency-registry.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-doctor/references/dependency-registry.md)
-- Create: [tests/ce-setup-skill-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/ce-setup-skill-contract.test.ts)
-- Create: [tests/ce-doctor-skill-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/ce-doctor-skill-contract.test.ts)
-- Create: [tests/entry-skill-config-warning-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/entry-skill-config-warning-contract.test.ts)
+**文件：**
+- 修改：[plugins/compound-engineering/skills/ce-setup/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-setup/SKILL.md)
+- 修改：[plugins/compound-engineering/skills/ce-doctor/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-doctor/SKILL.md)
+- 修改：[plugins/compound-engineering/skills/ce-brainstorm/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-brainstorm/SKILL.md)
+- 修改：[plugins/compound-engineering/skills/ce-plan/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-plan/SKILL.md)
+- 修改：[plugins/compound-engineering/skills/ce-work/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-work/SKILL.md)
+- 修改：[plugins/compound-engineering/skills/ce-review/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-review/SKILL.md)
+- 修改：[plugins/compound-engineering/skills/ce-doctor/scripts/check-health](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-doctor/scripts/check-health)
+- 修改：[plugins/compound-engineering/skills/ce-doctor/references/dependency-registry.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-doctor/references/dependency-registry.md)
+- 创建：[tests/ce-setup-skill-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/ce-setup-skill-contract.test.ts)
+- 创建：[tests/ce-doctor-skill-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/ce-doctor-skill-contract.test.ts)
+- 创建：[tests/entry-skill-config-warning-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/entry-skill-config-warning-contract.test.ts)
 
-**Approach:**
-- Replace the current “dependency-only setup” language with a flow that also removes obsolete `compound-engineering.local.md` files after explaining why they are no longer used, and writes machine-local config only if the surviving CE contract truly requires persisted state.
-- Extend the doctor script and wrapper skill to report resolved config layers when present, the derived per-project storage path, whether a legacy file still needs cleanup, and repo-local gitignore safety for `.compound-engineering/config.local.yaml` when that file exists or is expected.
-- Make `/ce-setup` the remediation path for gitignore safety as well as diagnostics: if `.compound-engineering/config.local.yaml` should exist and is not ignored, `/ce-setup` should explain why the file is machine-local and offer to add the `.gitignore` entry.
-- Add a short shared warning contract to the core entry skills so they all route users toward `/ce-setup` from the same states, while full-preamble skills degrade locally rather than blocking or writing to stale paths when canonical CE storage cannot be resolved.
-- Keep dependency detection registry-driven and MCP-aware, but update the output model so dependency gaps and config/storage gaps share one diagnostic report.
+**方法：**
+- 将当前 "仅依赖设置" 语言替换为同时移除已废弃的 `compound-engineering.local.md` 文件（在解释为何不再使用后），并仅在幸存的 CE 契约真正需要持久状态时才写入机本机配置。
+- 扩展 doctor 脚本和包装 skill，在存在时报告解析的配置层、推导的每个项目存储路径、是否仍有旧版文件需要清理，以及当该文件存在或预期存在时，仓库本地 gitignore 对 `.compound-engineering/config.local.yaml` 的安全性。
+- 让 `/ce-setup` 也成为 gitignore 安全性的修复路径：如果 `.compound-engineering/config.local.yaml` 应该存在且未被忽略，`/ce-setup` 应解释为何该文件是机本机的，并提供添加 `.gitignore` 条目的选项。
+- 为核心入口 skill 添加简短的共享警告契约，使它们都从相同状态将用户路由到 `/ce-setup`，而完整前言 skill 在无法解析规范 CE 存储时本地降级，而非阻塞或写入过时路径。
+- 保持依赖检测为注册表驱动和 MCP 感知，但更新输出模型，使依赖缺口和配置/存储缺口共享一份诊断报告。
 
-**Patterns to follow:**
+**参考模式：**
 - [plugins/compound-engineering/skills/ce-doctor/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-doctor/SKILL.md)
 - [plugins/compound-engineering/skills/ce-doctor/scripts/check-health](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-doctor/scripts/check-health)
 - [tests/review-skill-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/review-skill-contract.test.ts)
 
-**Test scenarios:**
-- Legacy `compound-engineering.local.md` exists; `/ce-doctor` reports obsolete-file cleanup needed and `/ce-setup` becomes the next action.
-- Legacy file and new repo-local CE files both exist; `/ce-doctor` reports that the legacy file is obsolete and `/ce-setup` deletes it without attempting a semantic merge.
-- New config exists but compatibility metadata is stale; `/ce-doctor` asks for rerun without relying on raw plugin semver.
-- `.compound-engineering/config.local.yaml` is required but not gitignored; `/ce-doctor` reports the issue and `/ce-setup` offers to add the `.gitignore` entry.
-- `ce:brainstorm` and `ce:plan` warn and continue because they can still read or write durable docs safely without project-state writes.
-- `ce:work` and `ce:review` share the same warning vocabulary, derive canonical paths when possible, and otherwise report degraded persistence instead of writing to legacy paths.
-- Dependency checks still distinguish CLI-present, MCP-present, and missing states.
+**测试场景：**
+- 旧版 `compound-engineering.local.md` 存在；`/ce-doctor` 报告需要清理过时文件，`/ce-setup` 成为下一个动作。
+- 旧版文件和新仓库本地 CE 文件同时存在；`/ce-doctor` 报告旧版文件已过时，`/ce-setup` 删除它而不尝试语义合并。
+- 新配置存在但兼容性元数据过时；`/ce-doctor` 要求重新运行，不依赖原始插件 semver。
+- `.compound-engineering/config.local.yaml` 是必需的但未被 gitignore；`/ce-doctor` 报告问题，`/ce-setup` 提供添加 `.gitignore` 条目的选项。
+- `ce:brainstorm` 和 `ce:plan` 警告并继续，因为它们仍然可以安全地读/写持久文档，无需项目状态写入。
+- `ce:work` 和 `ce:review` 共享相同的警告词汇，尽可能推导规范路径，否则报告降级持久化，而非写入旧版路径。
+- 依赖检查仍然区分 CLI 存在、MCP 存在和缺失状态。
 
-**Verification:**
-- `/ce-setup` prompt no longer implies a legacy markdown config target.
-- `/ce-doctor` output contract covers config/storage state in addition to dependency health.
-- `/ce-doctor` checks `.compound-engineering/config.local.yaml` gitignore safety rather than the old repo-local storage paths.
-- `/ce-setup` can remediate `.compound-engineering/config.local.yaml` gitignore safety instead of only surfacing the problem.
-- Core entry skills no longer invent their own migration wording or remediation instructions.
-- Canonical per-project storage is derivable without `/ce-setup` having to pre-write that path into config.
-- New contract tests pin the migration/reporting language so future edits do not regress it.
+**验证：**
+- `/ce-setup` 提示词不再暗示旧版 markdown 配置目标。
+- `/ce-doctor` 输出契约除了依赖健康外还覆盖配置/存储状态。
+- `/ce-doctor` 检查 `.compound-engineering/config.local.yaml` 的 gitignore 安全性，而非旧版仓库本地存储路径。
+- `/ce-setup` 可以修复 `.compound-engineering/config.local.yaml` 的 gitignore 安全性，而非仅暴露问题。
+- 核心入口 skill 不再发明自己的迁移措辞或修复指令。
+- 规范的项目存储无需 `/ce-setup` 预写该路径到配置中即可推导。
+- 新契约测试固定迁移/报告语言，防止未来编辑回归。
 
-- [ ] **Unit 3: Move the todo system to per-project durable storage with legacy reads**
+- [ ] **单元 3：将 todo 系统移至每个项目的持久存储并保留旧版读取**
 
-**Goal:** Re-home the durable todo lifecycle under `<user_state_dir>/projects/<project-slug>/todos/` while preserving the existing legacy-drain behavior from `todos/` and `.context/compound-engineering/todos/`.
+**目标：** 将持久 todo 生命周期重新安置到 `<user_state_dir>/projects/<project-slug>/todos/`，同时保留从 `todos/` 和 `.context/compound-engineering/todos/` 的现有旧版排空行为。
 
-**Requirements:** R17-R23, R31-R32
+**需求：** R17-R23、R31-R32
 
-**Dependencies:** Unit 2
+**依赖：** 单元 2
 
-**Files:**
-- Modify: [plugins/compound-engineering/skills/todo-create/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/todo-create/SKILL.md)
-- Modify: [plugins/compound-engineering/skills/todo-triage/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/todo-triage/SKILL.md)
-- Modify: [plugins/compound-engineering/skills/todo-resolve/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/todo-resolve/SKILL.md)
-- Modify: [plugins/compound-engineering/skills/ce-review/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-review/SKILL.md)
-- Modify: [plugins/compound-engineering/skills/test-browser/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/test-browser/SKILL.md)
-- Modify: [plugins/compound-engineering/skills/test-xcode/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/test-xcode/SKILL.md)
-- Create: [tests/todo-storage-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/todo-storage-contract.test.ts)
+**文件：**
+- 修改：[plugins/compound-engineering/skills/todo-create/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/todo-create/SKILL.md)
+- 修改：[plugins/compound-engineering/skills/todo-triage/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/todo-triage/SKILL.md)
+- 修改：[plugins/compound-engineering/skills/todo-resolve/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/todo-resolve/SKILL.md)
+- 修改：[plugins/compound-engineering/skills/ce-review/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-review/SKILL.md)
+- 修改：[plugins/compound-engineering/skills/test-browser/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/test-browser/SKILL.md)
+- 修改：[plugins/compound-engineering/skills/test-xcode/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/test-xcode/SKILL.md)
+- 创建：[tests/todo-storage-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/todo-storage-contract.test.ts)
 
-**Approach:**
-- Update `todo-create` to treat the per-project path under `user_state_dir` as canonical, but keep both legacy directories in the read/ID-generation story until the drain period ends.
-- Keep the status lifecycle unchanged: `pending` and `ready` remain load-bearing, only the storage location changes.
-- Update all todo-producing skills to defer to `todo-create` conventions instead of hardcoding canonical paths inline.
+**方法：**
+- 更新 `todo-create`，将 `user_state_dir` 下的每个项目路径视为规范路径，但在排空期结束前，两个旧版目录仍保留在读取/ID 生成故事中。
+- 保持状态生命周期不变：`pending` 和 `ready` 仍然是负载承载的，只有存储位置改变。
+- 更新所有产生 todo 的 skill，使其遵循 `todo-create` 约定，而非内联硬编码规范路径。
 
-**Patterns to follow:**
+**参考模式：**
 - [docs/solutions/workflow/todo-status-lifecycle.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/docs/solutions/workflow/todo-status-lifecycle.md)
 - [plugins/compound-engineering/skills/todo-create/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/todo-create/SKILL.md)
 
-**Test scenarios:**
-- New todo creation writes to the per-project path under `user_state_dir`.
-- Next-ID generation avoids collisions when IDs exist across both legacy directories and the new canonical path.
-- `todo-triage` and `todo-resolve` still find pending/ready items from both legacy locations.
-- `ce:review`, `test-browser`, and `test-xcode` continue to create actionable todos without embedding stale paths.
+**测试场景：**
+- 新 todo 创建写入 `user_state_dir` 下的每个项目路径。
+- 下一个 ID 生成在 ID 跨两个旧版目录和新规范路径存在时避免冲突。
+- `todo-triage` 和 `todo-resolve` 仍然从两个旧版位置找到 pending/ready 项。
+- `ce:review`、`test-browser` 和 `test-xcode` 继续创建可操作的 todo，而不嵌入过时路径。
 
-**Verification:**
-- Todo contract tests prove canonical-write + legacy-read behavior.
-- No todo-producing skill still claims `.context/compound-engineering/todos/` is the long-term canonical location.
+**验证：**
+- Todo 契约测试证明规范写入 + 旧版读取行为。
+- 没有产生 todo 的 skill 仍然声称 `.context/compound-engineering/todos/` 是长期规范位置。
 
-- [ ] **Unit 4: Move per-run artifact skills to derived per-project paths**
+- [ ] **单元 4：将每次运行产物 skill 移至派生的每个项目路径**
 
-**Goal:** Repoint per-run artifact instructions from repo-local `.context/compound-engineering/...` to `<user_state_dir>/projects/<project-slug>/<workflow>/...` without attempting historical migration.
+**目标：** 将每次运行产物指令从仓库本地 `.context/compound-engineering/...` 重新指向 `<user_state_dir>/projects/<project-slug>/<workflow>/...`，不尝试历史迁移。
 
-**Requirements:** R17-R23, R31-R32
+**需求：** R17-R23、R31-R32
 
-**Dependencies:** Unit 2
+**依赖：** 单元 2
 
-**Files:**
-- Modify: [plugins/compound-engineering/skills/ce-review/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-review/SKILL.md)
-- Modify: [plugins/compound-engineering/skills/deepen-plan/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/deepen-plan/SKILL.md)
-- Modify: [plugins/compound-engineering/skills/feature-video/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/feature-video/SKILL.md)
-- Modify: [tests/review-skill-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/review-skill-contract.test.ts)
-- Create: [tests/storage-skill-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/storage-skill-contract.test.ts)
+**文件：**
+- 修改：[plugins/compound-engineering/skills/ce-review/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-review/SKILL.md)
+- 修改：[plugins/compound-engineering/skills/deepen-plan/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/deepen-plan/SKILL.md)
+- 修改：[plugins/compound-engineering/skills/feature-video/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/feature-video/SKILL.md)
+- 修改：[tests/review-skill-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/review-skill-contract.test.ts)
+- 创建：[tests/storage-skill-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/storage-skill-contract.test.ts)
 
-**Approach:**
-- Update the run-artifact instructions to use the derived per-project path terminology rather than hardcoded `.context/compound-engineering/...`.
-- Keep report-only prohibitions path-agnostic where possible so the policy survives future directory changes.
-- Do not add active migration logic for old artifact directories; simply change future-write instructions.
+**方法：**
+- 更新运行产物指令，使用派生的每个项目路径术语，而非硬编码的 `.context/compound-engineering/...`。
+- 尽可能使仅报告禁止路径无关，以便该策略在未来目录变更中幸存。
+- 不要为旧产物目录添加主动迁移逻辑；只需更改未来写入指令。
 
-**Patterns to follow:**
+**参考模式：**
 - [plugins/compound-engineering/skills/ce-review/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-review/SKILL.md)
 - [tests/review-skill-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/review-skill-contract.test.ts)
 
-**Test scenarios:**
-- `ce:review` contract tests still enforce artifact-writing rules, but against the new path vocabulary.
-- `feature-video` and `deepen-plan` examples no longer require repo-local `.context/compound-engineering/...`.
-- Report-only guidance still forbids externalized writes regardless of exact path wording.
+**测试场景：**
+- `ce:review` 契约测试仍然强制执行产物写入规则，但针对新的路径词汇。
+- `feature-video` 和 `deepen-plan` 示例不再要求仓库本地 `.context/compound-engineering/...`。
+- 仅报告指导仍然禁止外部化写入，无论确切路径措辞如何。
 
-**Verification:**
-- The highest-signal per-run artifact skills no longer treat `.context/compound-engineering/...` as their runtime contract.
-- Storage contract tests pin the new path expectations for future edits.
+**验证：**
+- 最高信号的每次运行产物 skill 不再将 `.context/compound-engineering/...` 视为其运行时契约。
+- 存储契约测试固定新的路径期望，供未来编辑参考。
 
-- [ ] **Unit 5: Remove the old contract from converter and compatibility surfaces**
+- [ ] **单元 5：从转换器和兼容性表面移除旧契约**
 
-**Goal:** Update converter instructions, fixtures, and contract tests so installed targets no longer assert `compound-engineering.local.md`, `todos/`, or `.context/compound-engineering/...` as the stable CE contract.
+**目标：** 更新转换器指令、fixture 和契约测试，使安装后的目标不再将 `compound-engineering.local.md`、`todos/` 或 `.context/compound-engineering/...` 断言为稳定的 CE 契约。
 
-**Requirements:** R31-R32
+**需求：** R31-R32
 
-**Dependencies:** Units 1-4
+**依赖：** 单元 1-4
 
-**Files:**
-- Modify: [src/utils/codex-agents.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/src/utils/codex-agents.ts)
-- Modify: [src/converters/claude-to-pi.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/src/converters/claude-to-pi.ts)
-- Modify: [docs/solutions/skill-design/beta-skills-framework.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/docs/solutions/skill-design/beta-skills-framework.md)
-- Modify: [tests/converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/converter.test.ts)
-- Modify: [tests/codex-converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/codex-converter.test.ts)
-- Modify: [tests/copilot-converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/copilot-converter.test.ts)
-- Modify: [tests/pi-converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/pi-converter.test.ts)
+**文件：**
+- 修改：[src/utils/codex-agents.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/src/utils/codex-agents.ts)
+- 修改：[src/converters/claude-to-pi.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/src/converters/claude-to-pi.ts)
+- 修改：[docs/solutions/skill-design/beta-skills-framework.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/docs/solutions/skill-design/beta-skills-framework.md)
+- 修改：[tests/converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/converter.test.ts)
+- 修改：[tests/codex-converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/codex-converter.test.ts)
+- 修改：[tests/copilot-converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/copilot-converter.test.ts)
+- 修改：[tests/pi-converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/pi-converter.test.ts)
 
-**Approach:**
-- Replace literal assertions about legacy config/todo paths with assertions about the new state vocabulary or about skill text that remains platform-agnostic after conversion.
-- Update PI/Codex helper text so converted skill guidance does not teach stale todo/config locations.
-- Update active solution docs that still present the old runtime contract as current guidance, while leaving clearly historical plan/requirements docs intact unless they need a brief superseded note.
-- Keep path rewriting logic minimal; if the new wording is sufficiently target-agnostic, prefer updating fixtures/tests over adding new target-specific rewriting behavior.
+**方法：**
+- 将关于旧版配置/todo 路径的文字断言替换为关于新状态词汇或转换后仍保持平台无关的 skill 文本的断言。
+- 更新 PI/Codex 辅助文本，使转换后的 skill 指导不再教授过时的 todo/配置位置。
+- 更新仍将旧运行时契约作为当前指导呈现的活跃解决方案文档，同时保留明确的历史规划/需求文档，除非它们需要简短的已取代注释。
+- 保持路径重写逻辑最小化；如果新措辞足够目标无关，优先更新 fixture/测试，而非添加新的目标特定重写行为。
 
-**Patterns to follow:**
+**参考模式：**
 - [docs/solutions/codex-skill-prompt-entrypoints.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/docs/solutions/codex-skill-prompt-entrypoints.md)
-- Existing converter tests in [tests/converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/converter.test.ts)
+- [tests/converter.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/converter.test.ts) 中的现有转换器测试
 
-**Test scenarios:**
-- Converted command/skill bodies no longer assert `compound-engineering.local.md` as the canonical config target.
-- PI conversion no longer describes todo workflows as `todos/ + /skill:todo-create`.
-- Copilot/Codex tests still prove target-specific rewriting where that target genuinely owns a path transformation.
+**测试场景：**
+- 转换后的命令/skill 主体不再将 `compound-engineering.local.md` 断言为规范配置目标。
+- PI 转换不再将 todo 工作流描述为 `todos/ + /skill:todo-create`。
+- Copilot/Codex 测试仍然证明目标在真正拥有路径转换时的特定重写。
 
-**Verification:**
-- `bun test` passes for converter and skill-contract suites.
-- Active docs that describe current CE runtime behavior no longer teach `compound-engineering.local.md` or repo-local durable storage as the live contract.
-- No test fixture still encodes the old CE runtime contract as expected behavior.
+**验证：**
+- 转换器和 skill 契约套件的 `bun test` 通过。
+- 描述当前 CE 运行时行为的活跃文档不再将 `compound-engineering.local.md` 或仓库本地持久存储教授为实时契约。
+- 没有测试 fixture 仍将旧 CE 运行时契约编码为预期行为。
 
-## System-Wide Impact
+## 系统级影响
 
-- **Interaction graph:** `/ce-setup` becomes the only migration writer; `/ce-doctor` and core workflow skills become migration-state readers; todo/review/media/planning skills become consumers of the derived per-project storage path.
-- **Error propagation:** Incorrect compatibility metadata or repo-identity resolution can cause stale-path fallbacks, false “rerun setup” warnings, or storage fragmentation across worktrees.
-- **State lifecycle risks:** Todo ID collisions, stale obsolete-file cleanup behavior, and accidental commits of `.compound-engineering/config.local.yaml` are the main durable-state hazards.
-- **User-experience risks:** If warning wording drifts between entry skills, users will receive contradictory guidance about whether they can proceed or must rerun `/ce-setup`.
-- **API surface parity:** Converter outputs and copied skills must continue to make sense across Claude Code, Codex, Copilot, PI, and other pass-through targets without assuming one platform’s shell/tool naming.
-- **Integration coverage:** Unit tests alone will not prove prompt-contract correctness; contract tests plus the converter suite need to cover the text surfaces that now encode the runtime model.
+- **交互图：** `/ce-setup` 成为唯一的迁移写入者；`/ce-doctor` 和核心工作流 skill 成为迁移状态读取者；todo/审阅/媒体/规划 skill 成为派生的每个项目存储路径的消费者。
+- **错误传播：** 错误的兼容性元数据或仓库身份解析可能导致旧路径回退、错误的"重新运行设置"警告，或 worktree 之间的存储碎片化。
+- **状态生命周期风险：** Todo ID 冲突、过时的废弃文件清理行为，以及意外提交 `.compound-engineering/config.local.yaml` 是主要的持久状态风险。
+- **用户体验风险：** 如果入口 skill 之间的警告措辞发生漂移，用户将收到关于是否可以继续或必须重新运行 `/ce-setup` 的矛盾指导。
+- **API 表面对等性：** 转换器输出和复制的 skill 必须继续在 Claude Code、Codex、Copilot、PI 和其他透传目标中有意义，不假设某一平台的 shell/工具命名。
+- **集成覆盖：** 仅靠单元测试无法证明提示词契约的正确性；契约测试加上转换器套件需要覆盖现在编码运行时模型的文本表面。
 
-## Risks & Dependencies
+## 风险与依赖
 
-- Legacy `compound-engineering.local.md` cleanup is intentionally destructive; the setup messaging has to be explicit so users understand the file is obsolete and no longer carries supported CE state.
-- The path derivation contract depends on stable project slug resolution across worktrees; if that is underspecified, users can end up with split project state.
-- The entry-skill warning contract spans multiple high-traffic workflows; if the copy is not kept deliberately short, this refactor could add prompt bloat to the plugin's most-used surfaces.
-- Root and plugin AGENTS changes are part of the runtime contract now; if they drift from skill bodies, future skills will regress into mixed terminology and shell-heavy config loading.
-- The converter/test cleanup depends on the final wording chosen for the new state vocabulary. Churn here is likely if execution changes the vocabulary again.
+- 旧版 `compound-engineering.local.md` 清理是有意破坏性的；设置消息必须明确，以便用户理解该文件已过时，不再承载受支持的 CE 状态。
+- 路径推导契约依赖于跨 worktree 的稳定项目 slug 解析；如果该规范不足，用户可能最终得到分裂的项目状态。
+- 入口 skill 警告契约跨越多个高流量工作流；如果文案没有刻意保持简短，本次重构可能为插件最常用的表面增加提示词膨胀。
+- 根和插件 AGENTS 更改现在是运行时契约的一部分；如果它们与 skill 主体发生漂移，未来的 skill 将退化为混合术语和 shell 繁重的配置加载。
+- 转换器/测试清理依赖于新状态词汇的最终措辞。如果执行再次更改词汇，此处很可能发生变动。
 
-## Documentation / Operational Notes
+## 文档/操作说明
 
-- Update [plugins/compound-engineering/README.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/README.md) when setup/ce-doctor/storage behavior changes.
-- Run `bun test` because the converter and contract-test surfaces are directly affected.
-- Run `bun run release:validate` because skill descriptions and plugin docs are being updated.
-- Do not hand-edit release-owned versions or changelogs.
+- 当 setup/ce-doctor/存储行为变更时，更新 [plugins/compound-engineering/README.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/README.md)。
+- 运行 `bun test`，因为转换器和契约测试表面直接受影响。
+- 运行 `bun run release:validate`，因为 skill 描述和插件文档正在更新。
+- 不要手动编辑发布拥有的版本或变更日志。
 
-## Sources & References
+## 来源与参考
 
-- **Origin document:** [docs/brainstorms/2026-03-25-config-storage-redesign-requirements.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/docs/brainstorms/2026-03-25-config-storage-redesign-requirements.md)
-- Related code: [plugins/compound-engineering/skills/ce-doctor/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-doctor/SKILL.md)
-- Related code: [plugins/compound-engineering/skills/ce-setup/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-setup/SKILL.md)
-- Related tests: [tests/review-skill-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/review-skill-contract.test.ts)
+- **来源文档：** [docs/brainstorms/2026-03-25-config-storage-redesign-requirements.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/docs/brainstorms/2026-03-25-config-storage-redesign-requirements.md)
+- 相关代码：[plugins/compound-engineering/skills/ce-doctor/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-doctor/SKILL.md)
+- 相关代码：[plugins/compound-engineering/skills/ce-setup/SKILL.md](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/plugins/compound-engineering/skills/ce-setup/SKILL.md)
+- 相关测试：[tests/review-skill-contract.test.ts](/Users/tmchow/conductor/workspaces/compound-engineering-plugin/freetown-v1/tests/review-skill-contract.test.ts)

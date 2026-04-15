@@ -3,99 +3,99 @@ date: 2026-04-02
 topic: slack-researcher-agent
 ---
 
-# Slack Analyst Agent
+# Slack 分析师智能体
 
-## Problem Frame
+## 问题框架
 
-Coding agents operating within compound-engineering workflows (ideate, plan, brainstorm) have no visibility into organizational knowledge that lives in Slack. Decisions, constraints, ongoing discussions, and context about projects are often undocumented anywhere except Slack conversations. When a developer is about to make a change, relevant Slack context -- a discussion about why something was designed a certain way, a decision to deprecate a feature, constraints mentioned by another team -- is invisible to the agent assisting them.
+在 compound-engineering 工作流（ideate、plan、brainstorm）中运行的编码智能体无法访问存在于 Slack 中的组织知识。决策、约束、正在进行的讨论以及项目上下文通常只在 Slack 对话中有记录。当开发者即将进行更改时，相关的 Slack 上下文——关于某事为何以某种方式设计的讨论、弃用某个功能的决定、其他团队提到的约束——对协助他们的智能体来说是不可见的。
 
-The official Slack plugin provides user-facing commands (`/slack:find-discussions`, `/slack:summarize-channel`), but these are standalone and manual. There is no research agent that compound-engineering workflows can dispatch programmatically to surface Slack context as part of their normal research phase.
+官方 Slack 插件提供了面向用户的命令（`/slack:find-discussions`、`/slack:summarize-channel`），但这些都是独立且手动的。没有研究智能体可以让 compound-engineering 工作流以编程方式调度，以便在研究阶段正常地提取 Slack 上下文。
 
-## Requirements
+## 需求
 
-**Agent Identity and Placement**
+**智能体身份与定位**
 
-- R1. Create a research-category agent at `agents/research/slack-researcher.md` following the established research agent pattern (frontmatter with name, description, model:inherit; examples block; phased execution).
-- R2. The agent's role is analytical: it searches Slack for context relevant to the task at hand and returns a concise, structured digest. It does not send messages, create canvases, or take any write actions in Slack.
-
----
-
-**Precondition and Short-Circuit Design**
-
-- R3. Two-level short-circuit to minimize token waste:
-  - **Caller level:** Calling workflows check whether the Slack MCP server is connected before dispatching the agent. If unavailable, skip dispatch entirely. Detection should check for MCP availability (not specific tool names, which may change).
-  - **Agent level:** The agent performs its own precondition check on entry. If Slack MCP tools are not accessible, return a short message ("Slack MCP not connected -- skipping Slack analysis") and exit immediately.
-- R4. The agent should also short-circuit if the caller provides no meaningful search context (e.g., an empty or overly generic topic). Return a message indicating insufficient context rather than running broad, low-value searches.
+- R1. 按照既定的研究智能体模式，在 `agents/research/slack-researcher.md` 创建一个研究类别智能体（frontmatter 包含 name、description、model:inherit；examples 块；分阶段执行）。
+- R2. 该智能体的角色是分析性的：搜索与当前任务相关的 Slack 上下文，并返回简洁、结构化的摘要。它不在 Slack 中发送消息、创建画布或执行任何写入操作。
 
 ---
 
-**Search Strategy**
+**前置条件与短路设计**
 
-- R5. Default behavior is search-first: run 2-3 targeted searches using `slack_search_public_and_private` based on keywords derived from the task topic. Search both public and private channels by default (user has already authed the Slack MCP).
-- R6. Read threads (`slack_read_thread`) only for high-relevance search hits -- not speculatively. Limit thread reads to avoid runaway token consumption (cap at ~3-5 thread reads per invocation).
-- R7. Accept an optional channel hint from the caller. When provided, also read recent history from the specified channel(s) using `slack_read_channel` with appropriate time bounds. Without a channel hint, do not read channel history -- search results are sufficient.
-- R8. Future consideration (not in scope): a user preference/setting for channels that should always be searched. Defer to a later iteration.
-
----
-
-**Output Format**
-
-- R9. Return a concise summary digest organized by topic/theme. Each finding should include:
-  - The topic or theme
-  - A brief summary of what was discussed/decided
-  - Source attribution (channel name, approximate date, participants if notable)
-  - Relevance to the current task
-- R10. When no relevant Slack context is found, return a short explicit statement ("No relevant Slack discussions found for [topic]") rather than generating filler.
-- R11. Keep output compact enough to be useful context without dominating the calling workflow's token budget. Target roughly 200-500 tokens for typical results.
+- R3. 两级短路以最小化 token 浪费：
+  - **调用方级别：** 调用工作流在调度智能体之前检查 Slack MCP 服务器是否已连接。如果不可用，完全跳过调度。检测应检查 MCP 可用性（而非具体的工具名称，因为工具名称可能会变）。
+  - **智能体级别：** 智能体在入口处执行自己的前置条件检查。如果无法访问 Slack MCP 工具，立即返回简短消息（"Slack MCP 未连接 -- 跳过 Slack 分析"）并退出。
+- R4. 如果调用方未提供有意义的搜索上下文（例如空泛或过于通用的主题），智能体也应短路。返回一条指示上下文不足的消息，而不是运行宽泛、低价值的搜索。
 
 ---
 
-**Workflow Integration**
+**搜索策略**
 
-- R12. Integrate into three calling workflows:
-  - **ce:ideate** -- dispatch during Phase 1 (Codebase Scan), alongside learnings-researcher. Slack context enriches ideation by surfacing org discussions about the focus area.
-  - **ce:plan** -- dispatch during the research/context-gathering phase. Slack context surfaces constraints, prior decisions, and ongoing discussions relevant to the implementation.
-  - **ce:brainstorm** -- dispatch during Phase 1.1 (Existing Context Scan). Brainstorming especially benefits from knowing what the org has already discussed about the topic.
-- R13. In all calling workflows, dispatch the Slack analyst agent in parallel with other research agents (learnings-researcher, etc.) to avoid adding latency. Callers wait for all parallel agents to return before consolidating results (this is the existing pattern for parallel research dispatch). The Slack analyst's dispatch condition is MCP availability (R3). The agent itself handles the meaningful-context check (R4) internally.
-- R14. Callers should incorporate the Slack analyst's output into their existing context summary alongside other research results, not as a separate section.
+- R5. 默认行为是搜索优先：基于任务主题提取的关键词，运行 2-3 次针对性搜索，使用 `slack_search_public_and_private`。默认同时搜索公共和私有频道（用户已完成 Slack MCP 授权）。
+- R6. 仅对高相关度的搜索结果读取线程（`slack_read_thread`）——不做推测性读取。限制线程读取数量以避免 token 消耗失控（每次调用上限约 3-5 个线程）。
+- R7. 接受来自调用方的可选频道提示。提供时，使用 `slack_read_channel` 配合适当的时间范围读取指定频道的近期历史。没有频道提示时，不读取频道历史——搜索结果已足够。
+- R8. 未来考虑（不在本次范围内）：用户偏好/设置中指定应始终搜索的频道。推迟到后续迭代。
 
 ---
 
-**Dependency on External Plugin**
+**输出格式**
 
-- R15. The Slack MCP server is owned by the official Slack plugin, not compound-engineering. The agent uses MCP tools that the Slack plugin configures. This creates a soft dependency: the agent is useful only when the Slack plugin is installed and authenticated, but compound-engineering must not require it.
-- R16. Do not bundle or reference the Slack plugin's `.mcp.json` or configuration from within compound-engineering. The agent relies solely on MCP tools being available at runtime.
+- R9. 返回按主题/主题组织的简洁摘要摘要。每条发现应包括：
+  - 主题或主题
+  - 讨论/决策内容的简要总结
+  - 来源归属（频道名称、大致日期、若参与者值得注意则列出）
+  - 与当前任务的相关性
+- R10. 当未找到相关 Slack 上下文时，返回简短的明确声明（"未找到与 [主题] 相关的 Slack 讨论"），而不是生成填充内容。
+- R11. 保持输出足够紧凑，使其作为有用上下文而不会主导调用工作流的 token 预算。典型结果目标约为 200-500 个 token。
 
-## Success Criteria
+---
 
-- When Slack MCP is connected, the agent surfaces relevant org context that would not have been available from codebase analysis alone, enriching the output of ideate/plan/brainstorm workflows.
-- When Slack MCP is not connected, the agent adds zero token overhead (caller-level short-circuit prevents dispatch).
-- The agent completes within a reasonable time budget (~10-15 seconds) and returns compact output that doesn't bloat calling workflows.
+**工作流集成**
 
-## Scope Boundaries
+- R12. 集成到三个调用工作流中：
+  - **ce:ideate** -- 在第 1 阶段（代码库扫描）期间调度，与 learnings-researcher 并行。Slack 上下文通过提取关于关注领域的组织讨论来丰富构思过程。
+  - **ce:plan** -- 在研究/上下文收集阶段调度。Slack 上下文提取与实现相关的约束、先前决策和正在进行的讨论。
+  - **ce:brainstorm** -- 在阶段 1.1（现有上下文扫描）期间调度。头脑风暴尤其受益于了解组织已经讨论过该主题的哪些内容。
+- R13. 在所有调用工作流中，与其他研究智能体（learnings-researcher 等）并行调度 Slack 分析师智能体以避免增加延迟。调用方等待所有并行智能体返回后再整合结果（这是并行研究调度的现有模式）。Slack 分析师的调度条件是 MCP 可用性（R3）。智能体自身在内部处理有意义上下文检查（R4）。
+- R14. 调用方应将 Slack 分析师的输出与现有上下文摘要中的其他研究结果一起整合，而不是作为单独的部分。
 
-- No write actions to Slack (no sending messages, no creating canvases).
-- No channel history reads unless the caller provides an explicit channel hint.
-- No user preference/settings system for default channels (deferred).
-- No replacement of existing Slack plugin commands -- this agent is complementary, not competitive.
-- No installation or configuration of the Slack MCP -- that remains the Slack plugin's responsibility.
+---
 
-## Key Decisions
+**对外部插件的依赖**
 
-- **Agent, not skill:** This is a sub-agent invoked programmatically by workflows, not a user-facing slash command. It lives in `agents/research/`.
-- **Public + private search by default:** The user already authed the Slack MCP, so searching private channels avoids missing the richest context.
-- **Search-first, reads on demand:** Avoids the token cost of speculatively reading channel history. Thread reads are limited to high-relevance hits.
-- **Concise digest output:** Callers are responsible for interpreting the output for their specific context. The agent returns useful summaries, not raw message dumps.
-- **MCP availability check, not tool-name check:** Callers check if the Slack MCP is connected, not for specific tool names (which may change in future Slack MCP versions).
+- R15. Slack MCP 服务器由官方 Slack 插件拥有，而非 compound-engineering。智能体使用 Slack 插件配置好的 MCP 工具。这形成了软依赖：该智能体仅在 Slack 插件已安装并认证时才有用，但 compound-engineering 不能强制要求它。
+- R16. 不要在 compound-engineering 内部捆绑或引用 Slack 插件的 `.mcp.json` 或配置。智能体仅依赖运行时可用的 MCP 工具。
 
-## Outstanding Questions
+## 成功标准
 
-### Deferred to Planning
+- 当 Slack MCP 已连接时，智能体能够提取仅通过代码库分析无法获得的 relevant 组织上下文，丰富 ideate/plan/brainstorm 工作流的输出。
+- 当 Slack MCP 未连接时，智能体增加零 token 开销（调用方级短路阻止调度）。
+- 智能体在合理的时间预算内完成（约 10-15 秒），并返回不会膨胀调用工作流的紧凑输出。
 
-- [Affects R3][Technical] How exactly should callers detect Slack MCP availability? Claude Code's tool list inspection, checking for any `slack_*` tool prefix, or another mechanism?
-- [Affects R5][Needs research] What is the optimal number of search queries per invocation to balance coverage vs. token cost? Start with 2-3 and tune based on real usage.
-- [Affects R12][Technical] What modifications are needed in ce:ideate, ce:plan, and ce:brainstorm skill files to add the conditional dispatch? Review each skill's research phase to find the right insertion point.
+## 范围边界
 
-## Next Steps
+- 不对 Slack 执行写入操作（不发送消息、不创建画布）。
+- 除非调用方提供明确的频道提示，否则不读取频道历史。
+- 没有默认频道的用户偏好/设置系统（已推迟）。
+- 不替代现有的 Slack 插件命令——这个智能体是补充，不是竞争。
+- 不安装或配置 Slack MCP——这仍然是 Slack 插件的职责。
 
--> `/ce:plan` for structured implementation planning
+## 关键决策
+
+- **智能体而非 skill：** 这是一个由工作流以编程方式调用的子智能体，不是面向用户的斜杠命令。它位于 `agents/research/`。
+- **默认搜索公共+私有频道：** 用户已完成 Slack MCP 授权，因此搜索私有频道可避免遗漏最丰富的上下文。
+- **搜索优先，按需读取：** 避免了推测性读取频道历史的 token 成本。线程读取仅限于高相关度命中。
+- **简洁摘要输出：** 调用方负责针对其特定上下文解读输出。智能体返回有用的摘要，而不是原始消息转储。
+- **检查 MCP 可用性而非工具名称：** 调用方检查 Slack MCP 是否已连接，而不是检查特定工具名称（因为未来 Slack MCP 版本中工具名称可能会变）。
+
+## 待解决问题
+
+### 推迟到规划阶段
+
+- [影响 R3][技术] 调用方应如何准确检测 Slack MCP 可用性？是通过 Claude Code 的工具列表检查、检查任何 `slack_*` 工具前缀，还是其他机制？
+- [影响 R5][需要研究] 每次调用的最优搜索查询数量是多少，以平衡覆盖率与 token 成本？从 2-3 开始，根据实际使用情况进行调优。
+- [影响 R12][技术] 在 ce:ideate、ce:plan 和 ce:brainstorm 的 skill 文件中需要哪些修改才能添加条件调度？审查每个 skill 的研究阶段以找到合适的插入点。
+
+## 下一步
+
+-> `/ce:plan` 进行结构化实现规划

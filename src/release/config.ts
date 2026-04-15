@@ -20,7 +20,7 @@ export function validateReleasePleaseConfig(config: ReleasePleaseConfig): string
     const segments = normalized.split("/")
     if (segments.includes("..")) {
       errors.push(
-        `Package "${packagePath}" uses an unsupported changelog-path "${changelogPath}". release-please does not allow upward-relative paths like "../".`,
+        `包 "${packagePath}" 使用了不支持的 changelog-path "${changelogPath}"。release-please 不允许使用向上相对路径，如 "../"。`,
       )
     }
   }

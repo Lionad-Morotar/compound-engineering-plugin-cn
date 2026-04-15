@@ -13,7 +13,7 @@ export async function syncToOpenCode(
   await syncSkills(config.skills, path.join(outputRoot, "skills"))
   await syncOpenCodeCommands(config, outputRoot)
 
-  // Merge MCP servers into opencode.json
+  // 将 MCP 服务器合并到 opencode.json
   if (Object.keys(config.mcpServers).length > 0) {
     const configPath = path.join(outputRoot, "opencode.json")
     const mcpConfig = convertMcpForOpenCode(config.mcpServers)

@@ -1,203 +1,203 @@
 # Compounding Engineering Plugin
 
-AI-powered development tools that get smarter with every use. Make each unit of engineering work easier than the last.
+由 AI 驱动的开发工具，越用越聪明。让每一单位的工程工作都比上一次更轻松。
 
-## Getting Started
+## 快速开始
 
-After installing, run `/ce-setup` in any project. It diagnoses your environment, installs missing tools, and bootstraps project config in one interactive flow.
+安装后，在任何项目中运行 `/ce-setup`。它会诊断你的环境、安装缺失的工具，并在一个交互式流程中引导项目配置。
 
-## Components
+## 组件
 
-| Component | Count |
+| 组件 | 数量 |
 |-----------|-------|
-| Agents | 50+ |
-| Skills | 42+ |
+| 智能体 | 50+ |
+| skill | 42+ |
 
 ## Skills
 
-### Core Workflow
+### 核心工作流
 
-The primary entry points for engineering work, invoked as slash commands:
+工程工作的主要入口点，以斜杠命令形式调用：
 
-| Skill | Description |
+| Skill | 描述 |
 |-------|-------------|
-| `/ce:ideate` | Discover high-impact project improvements through divergent ideation and adversarial filtering |
-| `/ce:brainstorm` | Explore requirements and approaches before planning |
-| `/ce:plan` | Create structured plans for any multi-step task -- software features, research workflows, events, study plans -- with automatic confidence checking |
-| `/ce:review` | Structured code review with tiered persona agents, confidence gating, and dedup pipeline |
-| `/ce:work` | Execute work items systematically |
-| `/ce-debug` | Systematically find root causes and fix bugs -- traces causal chains, forms testable hypotheses, and implements test-first fixes |
-| `/ce:compound` | Document solved problems to compound team knowledge |
-| `/ce:compound-refresh` | Refresh stale or drifting learnings and decide whether to keep, update, replace, or archive them |
-| `/ce-optimize` | Run iterative optimization loops with parallel experiments, measurement gates, and LLM-as-judge quality scoring |
+| `/ce:ideate` | 通过发散性创意和对抗性筛选，发现高影响力的项目改进点 |
+| `/ce:brainstorm` | 在制定计划前探索需求和方法 |
+| `/ce:plan` | 为任何多步骤任务创建结构化计划 —— 软件功能、研究工作流、活动、学习计划 —— 并自动进行置信度检查 |
+| `/ce:review` | 结构化代码审查，采用分层角色智能体、置信度门槛和去重流水线 |
+| `/ce:work` | 系统地执行工作项 |
+| `/ce-debug` | 系统地找到根本原因并修复 bug —— 追踪因果链，形成可测试的假设，并实施测试优先的修复 |
+| `/ce:compound` | 记录已解决的问题，以复利方式积累团队知识 |
+| `/ce:compound-refresh` | 刷新陈旧或偏离的学习记录，并决定保留、更新、替换或归档它们 |
+| `/ce-optimize` | 运行迭代优化循环，包含并行实验、测量门槛和基于大语言模型评判的质量评分 |
 
-For `/ce-optimize`, see [`skills/ce-optimize/README.md`](./skills/ce-optimize/README.md) for usage guidance, example specs, and links to the schema and workflow docs.
+关于 `/ce-optimize`，请参阅 [`skills/ce-optimize/README.md`](./skills/ce-optimize/README.md) 了解使用指南、示例规格说明以及 schema 和工作流文档的链接。
 
-### Research & Context
+### 研究与上下文
 
-| Skill | Description |
+| Skill | 描述 |
 |-------|-------------|
-| `/ce-sessions` | Ask questions about session history across Claude Code, Codex, and Cursor |
-| `/ce-slack-research` | Search Slack for interpreted organizational context -- decisions, constraints, and discussion arcs |
+| `/ce-sessions` | 跨 Claude Code、Codex 和 Cursor 询问会话历史相关问题 |
+| `/ce-slack-research` | 搜索 Slack 以获取可解读的组织上下文 —— 决策、约束和讨论脉络 |
 
-### Git Workflow
+### Git 工作流
 
-| Skill | Description |
+| Skill | 描述 |
 |-------|-------------|
-| `ce-pr-description` | Write or regenerate a value-first PR title and body from the current branch or a specified PR; used directly or by other skills |
-| `git-clean-gone-branches` | Clean up local branches whose remote tracking branch is gone |
-| `git-commit` | Create a git commit with a value-communicating message |
-| `git-commit-push-pr` | Commit, push, and open a PR with an adaptive description; also update an existing PR description (delegates title/body generation to `ce-pr-description`) |
-| `git-worktree` | Manage Git worktrees for parallel development |
+| `ce-pr-description` | 根据当前分支或指定的 PR 撰写或重新生成以价值优先的 PR 标题和正文；可直接使用或由其他 skill 调用 |
+| `git-clean-gone-branches` | 清理远程跟踪分支已不存在的本地分支 |
+| `git-commit` | 创建一条能够传达价值的 git 提交信息 |
+| `git-commit-push-pr` | 提交、推送并打开 PR，附带自适应描述；也可更新现有 PR 描述（将标题/正文生成委托给 `ce-pr-description`） |
+| `git-worktree` | 管理 Git worktree 以进行并行开发 |
 
-### Workflow Utilities
+### 工作流工具
 
-| Skill | Description |
+| Skill | 描述 |
 |-------|-------------|
-| `/changelog` | Create engaging changelogs for recent merges |
-| `/ce-demo-reel` | Capture a visual demo reel (GIF demos, terminal recordings, screenshots) for PRs with project-type-aware tier selection |
-| `/report-bug-ce` | Report a bug in the compound-engineering plugin |
-| `/resolve-pr-feedback` | Resolve PR review feedback in parallel |
-| `/sync` | Sync Claude Code config across machines |
-| `/test-browser` | Run browser tests on PR-affected pages |
-| `/test-xcode` | Build and test iOS apps on simulator using XcodeBuildMCP |
-| `/onboarding` | Generate `ONBOARDING.md` to help new contributors understand the codebase |
-| `/ce-setup` | Diagnose environment, install missing tools, and bootstrap project config |
-| `/ce-update` | Check compound-engineering plugin version and fix stale cache (Claude Code only) |
-| `/todo-resolve` | Resolve todos in parallel |
-| `/todo-triage` | Triage and prioritize pending todos |
+| `/changelog` | 为最近的合并创建引人入胜的变更日志 |
+| `/ce-demo-reel` | 为 PR 捕获视觉演示集锦（GIF 演示、终端录屏、截图），支持基于项目类型的层级选择 |
+| `/report-bug-ce` | 报告 compound-engineering 插件中的 bug |
+| `/resolve-pr-feedback` | 并行解决 PR 审查反馈 |
+| `/sync` | 跨机器同步 Claude Code 配置 |
+| `/test-browser` | 对 PR 影响的页面运行浏览器测试 |
+| `/test-xcode` | 使用 XcodeBuildMCP 在模拟器上构建和测试 iOS 应用 |
+| `/onboarding` | 生成 `ONBOARDING.md`，帮助新贡献者理解代码库 |
+| `/ce-setup` | 诊断环境、安装缺失工具并引导项目配置 |
+| `/ce-update` | 检查 compound-engineering 插件版本并修复过期缓存（仅 Claude Code） |
+| `/todo-resolve` | 并行解决待办事项 |
+| `/todo-triage` | 对未处理的待办事项进行分类和优先级排序 |
 
-### Development Frameworks
+### 开发框架
 
-| Skill | Description |
+| Skill | 描述 |
 |-------|-------------|
-| `agent-native-architecture` | Build AI agents using prompt-native architecture |
-| `andrew-kane-gem-writer` | Write Ruby gems following Andrew Kane's patterns |
-| `dhh-rails-style` | Write Ruby/Rails code in DHH's 37signals style |
-| `dspy-ruby` | Build type-safe LLM applications with DSPy.rb |
-| `frontend-design` | Create production-grade frontend interfaces |
+| `agent-native-architecture` | 使用面向提示词的原生架构构建 AI 智能体 |
+| `andrew-kane-gem-writer` | 遵循 Andrew Kane 的模式编写 Ruby gem |
+| `dhh-rails-style` | 以 DHH 的 37signals 风格编写 Ruby/Rails 代码 |
+| `dspy-ruby` | 使用 DSPy.rb 构建类型安全的大语言模型应用 |
+| `frontend-design` | 创建生产级前端界面 |
 
-### Review & Quality
+### 审查与质量
 
-| Skill | Description |
+| Skill | 描述 |
 |-------|-------------|
-| `claude-permissions-optimizer` | Optimize Claude Code permissions from session history |
-| `document-review` | Review documents using parallel persona agents for role-specific feedback |
+| `claude-permissions-optimizer` | 根据会话历史优化 Claude Code 权限 |
+| `document-review` | 使用并行角色智能体审查文档，获取角色特定的反馈 |
 
-### Content & Collaboration
+### 内容与协作
 
-| Skill | Description |
+| Skill | 描述 |
 |-------|-------------|
-| `every-style-editor` | Review copy for Every's style guide compliance |
-| `proof` | Create, edit, and share documents via Proof collaborative editor |
-| `todo-create` | File-based todo tracking system |
+| `every-style-editor` | 按照 Every 的风格指南审查文案 |
+| `proof` | 通过 Proof 协作编辑器创建、编辑和分享文档 |
+| `todo-create` | 基于文件的待办事项跟踪系统 |
 
-### Automation & Tools
+### 自动化与工具
 
-| Skill | Description |
+| Skill | 描述 |
 |-------|-------------|
-| `gemini-imagegen` | Generate and edit images using Google's Gemini API |
+| `gemini-imagegen` | 使用 Google 的 Gemini API 生成和编辑图像 |
 
-### Beta / Experimental
+### 测试版 / 实验性
 
-| Skill | Description |
+| Skill | 描述 |
 |-------|-------------|
-| `/lfg` | Full autonomous engineering workflow |
+| `/lfg` | 完全自主的工程工作流 |
 
-## Agents
+## 智能体
 
-Agents are specialized subagents invoked by skills — you typically don't call these directly.
+智能体是由 skill 调用的专业化子智能体 —— 通常你不会直接调用它们。
 
-### Review
+### 审查
 
-| Agent | Description |
+| 智能体 | 描述 |
 |-------|-------------|
-| `agent-native-reviewer` | Verify features are agent-native (action + context parity) |
-| `api-contract-reviewer` | Detect breaking API contract changes |
-| `cli-agent-readiness-reviewer` | Evaluate CLI agent-friendliness against 7 core principles |
-| `cli-readiness-reviewer` | CLI agent-readiness persona for ce:review (conditional, structured JSON) |
-| `architecture-strategist` | Analyze architectural decisions and compliance |
-| `code-simplicity-reviewer` | Final pass for simplicity and minimalism |
-| `correctness-reviewer` | Logic errors, edge cases, state bugs |
-| `data-integrity-guardian` | Database migrations and data integrity |
-| `data-migration-expert` | Validate ID mappings match production, check for swapped values |
-| `data-migrations-reviewer` | Migration safety with confidence calibration |
-| `deployment-verification-agent` | Create Go/No-Go deployment checklists for risky data changes |
-| `dhh-rails-reviewer` | Rails review from DHH's perspective |
-| `julik-frontend-races-reviewer` | Review JavaScript/Stimulus code for race conditions |
-| `kieran-rails-reviewer` | Rails code review with strict conventions |
-| `kieran-python-reviewer` | Python code review with strict conventions |
-| `kieran-typescript-reviewer` | TypeScript code review with strict conventions |
-| `maintainability-reviewer` | Coupling, complexity, naming, dead code |
-| `pattern-recognition-specialist` | Analyze code for patterns and anti-patterns |
-| `performance-oracle` | Performance analysis and optimization |
-| `performance-reviewer` | Runtime performance with confidence calibration |
-| `reliability-reviewer` | Production reliability and failure modes |
-| `schema-drift-detector` | Detect unrelated schema.rb changes in PRs |
-| `security-reviewer` | Exploitable vulnerabilities with confidence calibration |
-| `security-sentinel` | Security audits and vulnerability assessments |
-| `testing-reviewer` | Test coverage gaps, weak assertions |
-| `project-standards-reviewer` | CLAUDE.md and AGENTS.md compliance |
-| `adversarial-reviewer` | Construct failure scenarios to break implementations across component boundaries |
+| `agent-native-reviewer` | 验证功能是否为智能体原生（行动 + 上下文对等） |
+| `api-contract-reviewer` | 检测破坏性的 API 契约变更 |
+| `cli-agent-readiness-reviewer` | 根据 7 项核心原则评估 CLI 的智能体友好性 |
+| `cli-readiness-reviewer` | 用于 ce:review 的 CLI 智能体就绪角色（条件性、结构化 JSON） |
+| `architecture-strategist` | 分析架构决策和合规性 |
+| `code-simplicity-reviewer` | 最后把关，确保简洁和极简 |
+| `correctness-reviewer` | 逻辑错误、边界情况、状态 bug |
+| `data-integrity-guardian` | 数据库迁移和数据完整性 |
+| `data-migration-expert` | 验证 ID 映射与生产环境一致，检查是否存在互换值 |
+| `data-migrations-reviewer` | 结合置信度校准评估迁移安全性 |
+| `deployment-verification-agent` | 为高风险数据变更创建 Go/No-Go 部署检查清单 |
+| `dhh-rails-reviewer` | 从 DHH 的视角进行 Rails 审查 |
+| `julik-frontend-races-reviewer` | 审查 JavaScript/Stimulus 代码中的竞态条件 |
+| `kieran-rails-reviewer` | 遵循严格规范的 Rails 代码审查 |
+| `kieran-python-reviewer` | 遵循严格规范的 Python 代码审查 |
+| `kieran-typescript-reviewer` | 遵循严格规范的 TypeScript 代码审查 |
+| `maintainability-reviewer` | 耦合度、复杂度、命名、死代码 |
+| `pattern-recognition-specialist` | 分析代码中的模式和反模式 |
+| `performance-oracle` | 性能分析和优化 |
+| `performance-reviewer` | 结合置信度校准的运行时性能审查 |
+| `reliability-reviewer` | 生产可靠性和故障模式 |
+| `schema-drift-detector` | 检测 PR 中无关的 schema.rb 变更 |
+| `security-reviewer` | 结合置信度校准的可利用漏洞审查 |
+| `security-sentinel` | 安全审计和漏洞评估 |
+| `testing-reviewer` | 测试覆盖缺口、弱断言 |
+| `project-standards-reviewer` | CLAUDE.md 和 AGENTS.md 合规性检查 |
+| `adversarial-reviewer` | 构建失败场景，以跨组件边界破坏实现 |
 
-### Document Review
+### 文档审查
 
-| Agent | Description |
+| 智能体 | 描述 |
 |-------|-------------|
-| `coherence-reviewer` | Review documents for internal consistency, contradictions, and terminology drift |
-| `design-lens-reviewer` | Review plans for missing design decisions, interaction states, and AI slop risk |
-| `feasibility-reviewer` | Evaluate whether proposed technical approaches will survive contact with reality |
-| `product-lens-reviewer` | Challenge problem framing, evaluate scope decisions, surface goal misalignment |
-| `scope-guardian-reviewer` | Challenge unjustified complexity, scope creep, and premature abstractions |
-| `security-lens-reviewer` | Evaluate plans for security gaps at the plan level (auth, data, APIs) |
-| `adversarial-document-reviewer` | Challenge premises, surface unstated assumptions, and stress-test decisions |
+| `coherence-reviewer` | 审查文档的内部一致性、矛盾和术语漂移 |
+| `design-lens-reviewer` | 审查计划中缺失的设计决策、交互状态和 AI 粗制滥造风险 |
+| `feasibility-reviewer` | 评估提出的技术方案是否能在现实中落地 |
+| `product-lens-reviewer` | 质疑问题定义、评估范围决策、揭示目标不一致 |
+| `scope-guardian-reviewer` | 质疑不合理的复杂度、范围蔓延和过早抽象 |
+| `security-lens-reviewer` | 在计划层面评估安全缺口（认证、数据、API） |
+| `adversarial-document-reviewer` | 质疑前提、揭示未言明的假设，并对决策进行压力测试 |
 
-### Research
+### 研究
 
-| Agent | Description |
+| 智能体 | 描述 |
 |-------|-------------|
-| `best-practices-researcher` | Gather external best practices and examples |
-| `framework-docs-researcher` | Research framework documentation and best practices |
-| `git-history-analyzer` | Analyze git history and code evolution |
-| `issue-intelligence-analyst` | Analyze GitHub issues to surface recurring themes and pain patterns |
-| `learnings-researcher` | Search institutional learnings for relevant past solutions |
-| `repo-research-analyst` | Research repository structure and conventions |
-| `session-historian` | Search prior Claude Code, Codex, and Cursor sessions for related investigation context |
-| `slack-researcher` | Search Slack for organizational context relevant to the current task |
+| `best-practices-researcher` | 收集外部最佳实践和示例 |
+| `framework-docs-researcher` | 研究框架文档和最佳实践 |
+| `git-history-analyzer` | 分析 git 历史和代码演进 |
+| `issue-intelligence-analyst` | 分析 GitHub issue 以发现重复主题和痛点模式 |
+| `learnings-researcher` | 在机构学习记录中搜索相关的过往解决方案 |
+| `repo-research-analyst` | 研究仓库结构和约定 |
+| `session-historian` | 在之前的 Claude Code、Codex 和 Cursor 会话中搜索相关的调查上下文 |
+| `slack-researcher` | 搜索 Slack 以获取与当前任务相关的组织上下文 |
 
-### Design
+### 设计
 
-| Agent | Description |
+| 智能体 | 描述 |
 |-------|-------------|
-| `design-implementation-reviewer` | Verify UI implementations match Figma designs |
-| `design-iterator` | Iteratively refine UI through systematic design iterations |
-| `figma-design-sync` | Synchronize web implementations with Figma designs |
+| `design-implementation-reviewer` | 验证 UI 实现是否与 Figma 设计一致 |
+| `design-iterator` | 通过系统化设计迭代逐步优化 UI |
+| `figma-design-sync` | 将 Web 实现与 Figma 设计同步 |
 
-### Workflow
+### 工作流
 
-| Agent | Description |
+| 智能体 | 描述 |
 |-------|-------------|
-| `pr-comment-resolver` | Address PR comments and implement fixes |
-| `spec-flow-analyzer` | Analyze user flows and identify gaps in specifications |
+| `pr-comment-resolver` | 处理 PR 评论并实施修复 |
+| `spec-flow-analyzer` | 分析用户流程并识别规格说明中的缺口 |
 
-### Docs
+### 文档
 
-| Agent | Description |
+| 智能体 | 描述 |
 |-------|-------------|
-| `ankane-readme-writer` | Create READMEs following Ankane-style template for Ruby gems |
+| `ankane-readme-writer` | 按照 Ankane 风格模板为 Ruby gem 创建 README |
 
-## Installation
+## 安装
 
 ```bash
 claude /plugin install compound-engineering
 ```
 
-Then run `/ce-setup` to check your environment and install recommended tools.
+然后运行 `/ce-setup` 检查你的环境并安装推荐工具。
 
-## Version History
+## 版本历史
 
-See the repo root [CHANGELOG.md](../../CHANGELOG.md) for canonical release history.
+请参阅仓库根目录的 [CHANGELOG.md](../../CHANGELOG.md) 了解官方发布历史。
 
-## License
+## 许可证
 
 MIT

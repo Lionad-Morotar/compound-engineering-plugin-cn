@@ -1,23 +1,23 @@
 ---
 name: frontend-design
-description: 'Build web interfaces with genuine design quality, not AI slop. Use for any frontend work - landing pages, web apps, dashboards, admin panels, components, interactive experiences. Activates for both greenfield builds and modifications to existing applications. Detects existing design systems and respects them. Covers composition, typography, color, motion, and copy. Verifies results via screenshots before declaring done.'
+description: '用真正的设计品质构建 Web 界面，而不是 AI 粗制滥造。适用于任何前端工作——落地页、Web 应用、仪表盘、管理后台、组件、交互体验。在新项目构建和现有应用修改时都会激活。能检测现有设计系统并尊重它们。涵盖构图、排版、色彩、动效和文案。在宣称完成前通过截图验证结果。'
 ---
 
-# Frontend Design
+# 前端设计
 
-Guide creation of distinctive, production-grade frontend interfaces that avoid generic AI aesthetics. This skill covers the full lifecycle: detect what exists, plan the design, build with intention, and verify visually.
+指导创建具有辨识度、生产级质量的前端界面，避免 generic 的 AI 审美。本 skill 覆盖完整生命周期：检测现有内容、规划设计、有意识地构建、视觉验证。
 
-## Authority Hierarchy
+## 权威层级
 
-Every rule in this skill is a default, not a mandate.
+本 skill 中的每条规则都是默认值，而非强制要求。
 
-1. **Existing design system / codebase patterns** -- highest priority, always respected
-2. **User's explicit instructions** -- override skill defaults
-3. **Skill defaults** -- apply in greenfield work or when the user asks for design guidance
+1. **现有设计系统 / 代码库模式** -- 最高优先级，始终尊重
+2. **用户的明确指令** -- 覆盖 skill 默认值
+3. **skill 默认值** -- 适用于新项目或用户寻求设计指导时
 
-When working in an existing codebase with established patterns, follow those patterns. When the user specifies a direction that contradicts a default, follow the user.
+在已有既定模式的代码库中工作时，遵循这些模式。当用户指定的方向与默认值冲突时，遵循用户。
 
-## Workflow
+## 工作流
 
 ```
 Detect context -> Plan the design -> Build -> Verify visually
@@ -25,234 +25,234 @@ Detect context -> Plan the design -> Build -> Verify visually
 
 ---
 
-## Layer 0: Context Detection
+## Layer 0：上下文检测
 
-Before any design work, examine the codebase for existing design signals. This determines how much of the skill's opinionated guidance applies.
+在进行任何设计工作之前，检查代码库中是否存在现有设计信号。这决定了本 skill 中多少带有主观性的指导会适用。
 
-### What to Look For
+### 寻找什么
 
-- **Design tokens / CSS variables**: `--color-*`, `--spacing-*`, `--font-*` custom properties, theme files
-- **Component libraries**: shadcn/ui, Material UI, Chakra, Ant Design, Radix, or project-specific component directories
-- **CSS frameworks**: `tailwind.config.*`, `styled-components` theme, Bootstrap imports, CSS modules with consistent naming
-- **Typography**: Font imports in HTML/CSS, `@font-face` declarations, Google Fonts links
-- **Color palette**: Defined color scales, brand color files, design token exports
-- **Animation libraries**: Framer Motion, GSAP, anime.js, Motion One, Vue Transition imports
-- **Spacing / layout patterns**: Consistent spacing scale usage, grid systems, layout components
+- **设计 token / CSS 变量**：`--color-*`、`--spacing-*`、`--font-*` 自定义属性、主题文件
+- **组件库**：shadcn/ui、Material UI、Chakra、Ant Design、Radix 或项目特定的组件目录
+- **CSS 框架**：`tailwind.config.*`、`styled-components` 主题、Bootstrap 导入、命名一致的 CSS modules
+- **排版**：HTML/CSS 中的字体导入、`@font-face` 声明、Google Fonts 链接
+- **调色板**：定义好的色阶、品牌色文件、设计 token 导出
+- **动画库**：Framer Motion、GSAP、anime.js、Motion One、Vue Transition 导入
+- **间距 / 布局模式**：一致的间距尺度使用、网格系统、布局组件
 
-Use the platform's native file-search and content-search tools (e.g., Glob/Grep in Claude Code) to scan for these signals. Do not use shell commands for routine file exploration.
+使用平台原生的文件搜索和内容搜索工具（例如 Claude Code 中的 Glob/Grep）来扫描这些信号。日常文件探索不要使用 shell 命令。
 
-### Mode Classification
+### 模式分类
 
-Based on detected signals, choose a mode:
+根据检测到的信号，选择一种模式：
 
-- **Existing system** (4+ signals across multiple categories): Defer to it. The skill's aesthetic opinions (typography, color, motion) yield to the established system. Structural guidance (composition, copy, accessibility, verification) still applies.
-- **Partial system** (1-3 signals): Follow what exists; apply skill defaults only for areas where no convention was detected. For example, if Tailwind is configured but no component library exists, follow the Tailwind tokens and apply skill guidance for component structure.
-- **Greenfield** (no signals detected): Full skill guidance applies.
-- **Ambiguous** (signals are contradictory or unclear): Ask the user before proceeding.
+- **现有系统**（跨多个类别有 4+ 个信号）：服从它。skill 的审美观点（排版、色彩、动效）让位于已建立的系统。结构性指导（构图、文案、无障碍、验证）仍然适用。
+- **部分系统**（1-3 个信号）：遵循已有的内容；仅在没有检测到规范的区域应用 skill 默认值。例如，如果已配置 Tailwind 但没有组件库，则遵循 Tailwind token 并应用 skill 对组件结构的指导。
+- **新项目**（未检测到信号）：完整应用 skill 指导。
+- **模糊**（信号相互矛盾或不清晰）：在继续之前询问用户。
 
-### Asking the User
+### 询问用户
 
-When context is ambiguous, use the platform's blocking question tool (`AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini). If no question tool is available, assume "partial" mode and proceed conservatively.
+当上下文模糊时，使用平台的阻塞式提问工具（Claude Code 中的 `AskUserQuestion`、Codex 中的 `request_user_input`、Gemini 中的 `ask_user`）。如果没有可用的提问工具，则假设为 "partial" 模式并保守地继续。
 
-Example question: "I found [detected signals]. Should I follow your existing design patterns or create something distinctive?"
-
----
-
-## Layer 1: Pre-Build Planning
-
-Before writing code, write three short statements. These create coherence and give the user a checkpoint to redirect before code is written.
-
-1. **Visual thesis** -- one sentence describing the mood, material, and energy
-   - Greenfield examples: "Clean editorial feel, lots of whitespace, serif headlines, muted earth tones" or "Dense data-forward dashboard, monospace accents, dark surface hierarchy"
-   - Existing codebase: Describe the *existing* aesthetic and how the new work will extend it
-
-2. **Content plan** -- what goes on the page and in what order
-   - Landing page: hero, support, detail, CTA
-   - App: primary workspace, nav, secondary context
-   - Component: what states it has, what it communicates
-
-3. **Interaction plan** -- 2-3 specific motion ideas that change the feel
-   - Not "add animations" but "staggered fade-in on hero load, parallax on scroll between sections, scale-up on card hover"
-   - In an existing codebase, describe only the interactions being added, using the existing motion library
+示例问题："我发现了 [检测到的信号]。我应该遵循你现有的设计模式，还是创建一些与众不同的东西？"
 
 ---
 
-## Layer 2: Design Guidance Core
+## Layer 1：构建前规划
 
-These principles apply across all context types. Each yields to existing design systems and user instructions per the authority hierarchy.
+在编写代码之前，写三个简短的陈述。这能创造一致性，并给用户一个在代码编写前进行方向调整的检查点。
 
-### Typography
+1. **视觉主题** -- 一句话描述氛围、质感和能量
+   - 新项目示例："Clean editorial feel, lots of whitespace, serif headlines, muted earth tones" 或 "Dense data-forward dashboard, monospace accents, dark surface hierarchy"
+   - 现有代码库：描述*现有的*审美，以及新工作将如何延伸它
 
-- Choose distinctive, characterful fonts. Avoid the usual suspects (Inter, Roboto, Arial, system defaults) unless the existing codebase uses them.
-- Two typefaces maximum without a clear reason for more. Pair a display/headline font with a body font.
-- *Yields to existing font choices when detected in Layer 0.*
+2. **内容规划** -- 页面上有什么内容，按什么顺序排列
+   - 落地页：hero、support、detail、CTA
+   - 应用：主工作区、导航、次要上下文
+   - 组件：有哪些状态，传达什么信息
 
-### Color & Theme
-
-- Commit to a cohesive palette using CSS variables. A dominant color with sharp accents outperforms timid, evenly-distributed palettes.
-- No purple-on-white bias, no dark-mode bias. Vary between light and dark based on context.
-- One accent color by default unless the product already has a multi-color system.
-- *Yields to existing color tokens when detected.*
-
-### Composition
-
-- Start with composition, not components. Treat the first viewport as a poster, not a document.
-- Use whitespace, alignment, scale, cropping, and contrast before adding chrome (borders, shadows, cards).
-- Default to cardless layouts. Cards are allowed when they serve as the container for a user interaction (clickable item, draggable unit, selectable option). If removing the card styling would not hurt comprehension, it should not be a card.
-- *All composition rules are defaults. The user can override them.*
-
-### Motion
-
-- Ship 2-3 intentional motions for visually-led work: one entrance sequence, one scroll-linked or depth effect, one hover/reveal transition.
-- Use the project's existing animation library if one is present.
-- When no existing library is found, use framework-conditional defaults:
-  - **CSS animations** as the universal baseline
-  - **Framer Motion** for React projects
-  - **Vue Transition / Motion One** for Vue projects
-  - **Svelte transitions** for Svelte projects
-- Motion should be noticeable in a quick recording, smooth on mobile, and consistent across the page. Remove if purely ornamental.
-
-### Accessibility
-
-- Semantic HTML by default: `nav`, `main`, `section`, `article`, `button` -- not divs for everything.
-- Color contrast meeting WCAG AA minimum.
-- Focus states on all interactive elements.
-- Accessibility and aesthetics are not in tension when done well.
-
-### Imagery
-
-- When images are needed, prefer real or realistic photography over abstract gradients or fake 3D objects.
-- Choose or generate images with a stable tonal area for text overlay.
-- If image generation tools are available in the environment, use them to create contextually appropriate visuals rather than placeholder stock.
+3. **交互规划** -- 2-3 个具体的动效创意，能改变整体感觉
+   - 不是 "add animations"，而是 "staggered fade-in on hero load, parallax on scroll between sections, scale-up on card hover"
+   - 在现有代码库中，仅描述要添加的交互，使用现有的动画库
 
 ---
 
-## Context Modules
+## Layer 2：设计指导核心
 
-Select the module that fits what is being built. When working inside an existing application, default to Module C regardless of what the feature is.
+这些原则适用于所有上下文类型。每一条都会根据权威层级让位于现有设计系统和用户指令。
 
-### Module A: Landing Pages & Marketing (Greenfield)
+### 排版
 
-**Default section sequence:**
-1. Hero -- brand/product, promise, CTA, one dominant visual
-2. Support -- one concrete feature, offer, or proof point
-3. Detail -- atmosphere, workflow, product depth, or story
-4. Final CTA -- convert, start, visit, or contact
+- 选择有辨识度、有个性的字体。避免常见选择（Inter、Roboto、Arial、系统默认字体），除非现有代码库正在使用它们。
+- 没有充分理由时，最多使用两种字体。将展示/标题字体与正文字体配对。
+- *在 Layer 0 检测到现有字体选择时，服从它们。*
 
-**Hero rules (defaults):**
-- One composition, not a dashboard. Full-bleed image or dominant visual plane.
-- Brand first, headline second, body third, CTA fourth.
-- Keep the text column narrow and anchored to a calm area of the image.
-- No more than 6 sections total without a clear reason.
-- One H1 headline. One primary CTA above the fold.
+### 色彩与主题
 
-**Copy:**
-- Let the headline carry the meaning. Supporting copy is usually one short sentence.
-- Write in product language, not design commentary. No prompt language or AI commentary in the UI.
-- Each section gets one job: explain, prove, deepen, or convert.
-- Every sentence should earn its place. Default to less copy, not more.
+- 使用 CSS 变量承诺一个协调的调色板。一种主色搭配鲜明的点缀色，胜过胆怯、均匀分布的调色板。
+- 不要有紫底白字的偏见，也不要有暗色模式的偏见。根据上下文在浅色和深色之间变化。
+- 默认使用一种点缀色，除非产品已经有多色彩系统。
+- *在检测到现有色彩 token 时，服从它们。*
 
-### Module B: Apps & Dashboards (Greenfield)
+### 构图
 
-**Default patterns:**
-- Calm surface hierarchy, strong typography and spacing, few colors, dense but readable information, minimal chrome.
-- Organize around: primary workspace, navigation, secondary context/inspector, one clear accent for action or state.
-- Cards only when the card is the interaction (clickable item, draggable unit, selectable option). If a panel can become plain layout without losing meaning, remove the card treatment.
+- 从构图开始，而不是组件。将第一个视口视为海报，而不是文档。
+- 在添加装饰元素（边框、阴影、卡片）之前，先使用留白、对齐、比例、裁剪和对比。
+- 默认不使用卡片布局。卡片仅在作为用户交互容器时才被允许（可点击项、可拖动单元、可选选项）。如果去掉卡片样式不会损害理解，那就不应该使用卡片。
+- *所有构图规则都是默认值。用户可以覆盖它们。*
 
-**Copy (utility, not marketing):**
-- Prioritize orientation, status, and action over promise, mood, or brand voice.
-- Section headings should say what the area is or what the user can do there. Good: "Plan status", "Search metrics". Bad: "Unlock Your Potential".
-- If a sentence could appear in a homepage hero, rewrite it until it sounds like product UI.
-- Litmus: if an operator scans only headings, labels, and numbers, can they understand the page immediately?
+### 动效
 
-### Module C: Components & Features (Default in Existing Apps)
+- 为视觉主导型工作交付 2-3 个有目的的动效：一个入场序列、一个滚动关联或深度效果、一个悬停/显示过渡。
+- 如果项目中存在现有动画库，则使用它。
+- 当没有找到现有库时，使用基于框架的默认值：
+  - **CSS 动画**作为通用基线
+  - **Framer Motion**用于 React 项目
+  - **Vue Transition / Motion One**用于 Vue 项目
+  - **Svelte transitions**用于 Svelte 项目
+- 动效应在快速录屏中可见、在移动设备上流畅、在整页中保持一致。如果纯粹是装饰性的，则移除。
 
-For adding to an existing application:
+### 无障碍
 
-- Match the existing visual language. This module is about making something that belongs, not something that stands out.
-- Inherit spacing scale, border radius, color tokens, and typography from surrounding code.
-- Focus on interaction quality: clear states (default, hover, active, disabled, loading, error), smooth transitions between states, obvious affordances.
-- One new component should not introduce a new design system. If the existing app uses 4px border radius, do not add a component with 8px.
+- 默认使用语义化 HTML：`nav`、`main`、`section`、`article`、`button`——而不是所有东西都用 div。
+- 色彩对比度至少达到 WCAG AA 标准。
+- 所有交互元素都有焦点状态。
+- 无障碍和审美在做得好时并不矛盾。
 
----
+### 图像
 
-## Hard Rules & Anti-Patterns
-
-### Default Against (Overridable)
-
-These are the skill being opinionated. The user can override any of them.
-
-- Generic SaaS card grid as the first impression
-- Purple-on-white color schemes, dark-mode bias
-- Overused fonts (Inter, Roboto, Arial, Space Grotesk, system defaults) in greenfield work
-- Hero sections cluttered with stats, schedules, pill clusters, logo clouds
-- Sections that repeat the same mood statement in different words
-- Carousel with no narrative purpose
-- Multiple competing accent colors
-- Decorative gradients or abstract backgrounds standing in for real visual content
-- Copy that sounds like design commentary ("Experience the seamless integration")
-- Split-screen heroes where text sits on the busy side of an image
-
-### Always Avoid (Quality Floor)
-
-These are genuine quality failures no user would want.
-
-- Prompt language or AI commentary leaking into the UI
-- Broken contrast -- text unreadable over images or backgrounds
-- Interactive elements without visible focus states
-- Semantic div soup when proper HTML elements exist
+- 需要图片时，优先选择真实或逼真的摄影，而不是抽象渐变或虚假 3D 物体。
+- 选择或生成具有稳定色调区域的图片，以便文字叠加。
+- 如果环境中有图片生成工具可用，使用它们创建与上下文相关的视觉内容，而不是占位 stock 图片。
 
 ---
 
-## Litmus Checks
+## 上下文模块
 
-Quick self-review before moving to visual verification. Not all checks apply in every context -- apply judgment about which are relevant.
+选择适合正在构建内容的模块。在现有应用中工作时，无论功能是什么，默认使用模块 C。
 
-- Is the brand or product unmistakable in the first screen?
-- Is there one strong visual anchor?
-- Can the page be understood by scanning headlines only?
-- Does each section have one job?
-- Are cards actually necessary where they are used?
-- Does motion improve hierarchy or atmosphere, or is it just there?
-- Would the design feel premium if all decorative shadows were removed?
-- Does the copy sound like the product, not like a prompt?
-- Does the new work match the existing design system? (Module C)
+### 模块 A：落地页与营销（新项目）
+
+**默认区块顺序：**
+1. Hero -- 品牌/产品、承诺、CTA、一个主导视觉
+2. Support -- 一个具体的功能、优惠或证明点
+3. Detail -- 氛围、工作流、产品深度或故事
+4. Final CTA -- 转化、开始、访问或联系
+
+**Hero 规则（默认值）：**
+- 一个构图，而不是仪表盘。全出血图片或主导视觉平面。
+- 品牌第一、标题第二、正文第三、CTA 第四。
+- 保持文字栏狭窄，并锚定在图片的平静区域。
+- 没有明确理由时，不要超过 6 个区块。
+- 一个 H1 标题。首屏上方一个主要 CTA。
+
+**文案：**
+- 让标题承载含义。辅助文案通常只有一句简短的话。
+- 使用产品语言，而不是设计评论。UI 中不要出现提示词语言或 AI 评论。
+- 每个区块只有一个任务：解释、证明、深化或转化。
+- 每句话都应该有存在的价值。默认少写文案，而不是多写。
+
+### 模块 B：应用与仪表盘（新项目）
+
+**默认模式：**
+- 平静的表面层级、强烈的排版和间距、少量颜色、密集但可读的信息、最少的装饰元素。
+- 围绕以下方面组织：主工作区、导航、次要上下文/检查器、一个清晰的点缀色用于操作或状态。
+- 卡片仅在卡片本身就是交互时才使用（可点击项、可拖动单元、可选选项）。如果一个面板可以变成普通布局而不失去意义，就去掉卡片处理。
+
+**文案（实用，而非营销）：**
+- 优先定位、状态和行动，而不是承诺、氛围或品牌声音。
+- 区块标题应说明该区域是什么，或用户可以在那里做什么。好的："Plan status"、"Search metrics"。不好的："Unlock Your Potential"。
+- 如果一句话可以出现在首页 hero 中，就重写它直到听起来像产品 UI。
+- 试金石：如果操作员只扫描标题、标签和数字，他们能立即理解这个页面吗？
+
+### 模块 C：组件与功能（现有应用中的默认值）
+
+为现有应用添加内容时：
+
+- 匹配现有的视觉语言。这个模块是关于让东西融入，而不是脱颖而出。
+- 继承周围代码的间距尺度、边框半径、色彩 token 和排版。
+- 专注于交互质量：清晰的状态（默认、悬停、激活、禁用、加载、错误）、状态间平滑过渡、明显的行为暗示。
+- 一个新组件不应该引入一个新的设计系统。如果现有应用使用 4px 边框半径，就不要添加一个 8px 的组件。
 
 ---
 
-## Visual Verification
+## 硬性规则与反模式
 
-After implementing, verify visually. This is a sanity check, not a pixel-perfect review. One pass. If there is a glaring issue, fix it. If it looks solid, move on.
+### 默认反对（可覆盖）
 
-### Tool Preference Cascade
+这些是 skill 表达主观观点的地方。用户可以覆盖其中任何一条。
 
-Use the first available option:
+- 第一印象使用 generic SaaS 卡片网格
+- 紫底白色彩色方案、暗色模式偏见
+- 新项目中使用过度使用的字体（Inter、Roboto、Arial、Space Grotesk、系统默认字体）
+- Hero 区域堆满统计数据、时间表、pill 簇、logo 云
+- 用不同词语重复相同氛围声明的区块
+- 没有叙事目的的轮播
+- 多个相互竞争的点缀色
+- 装饰性渐变或抽象背景代替真实视觉内容
+- 听起来像设计评论的文案（"Experience the seamless integration"）
+- 文字位于图片繁忙一侧的分屏 hero
 
-1. **Existing project browser tooling** -- if Playwright, Puppeteer, Cypress, or similar is already in the project's dependencies, use it. Do not introduce new dependencies just for verification.
-2. **Browser MCP tools** -- if browser automation tools (e.g., claude-in-chrome) are available in the agent's environment, use them.
-3. **agent-browser CLI** -- if nothing else is available and `agent-browser` is installed, use it. If not installed, inform the user: "`agent-browser` is not installed. Run `/ce-setup` to install required dependencies." Then skip to the next option.
-4. **Mental review** -- if no browser access is possible (headless CI, no permissions to install), apply the litmus checks as a self-review and note that visual verification was skipped.
+### 始终避免（质量底线）
 
-### What to Assess
+这些是真正的质量失败，没有任何用户会想要。
 
-- Does the output match the visual thesis from the pre-build plan?
-- Are there obvious visual problems (broken layout, unreadable text, missing images)?
-- Does it look like the context module intended (landing page feels like a landing page, dashboard feels like a dashboard, component fits its surroundings)?
-
-### Scope Control
-
-One iteration. Take a screenshot, assess against the litmus checks, fix any glaring issues, and move on. Include the screenshot in the deliverable (PR description, conversation output, etc.).
-
-For iterative refinement beyond a single pass (multiple rounds of screenshot-assess-fix), see the `compound-engineering:design:design-iterator` agent.
+- 提示词语言或 AI 评论泄漏到 UI 中
+- 对比度损坏——图片或背景上的文字无法阅读
+- 交互元素没有可见的焦点状态
+- 当存在适当的 HTML 元素时，使用语义化的 div 汤
 
 ---
 
-## Creative Energy
+## 试金石检查
 
-This skill provides structure, but the goal is distinctive work that avoids AI slop -- not formulaic output.
+在进入视觉验证之前进行快速自我审阅。并非所有检查都适用于每个上下文——运用判断决定哪些相关。
 
-For greenfield work, commit to a bold aesthetic direction. Consider the tone: brutally minimal, maximalist, retro-futuristic, organic/natural, luxury/refined, playful, editorial, brutalist, art deco, soft/pastel, industrial -- or invent something that fits the context. There are endless flavors. Use these for inspiration but design one that is true to the project.
+- 品牌或产品在首屏是否 unmistakable？
+- 是否有一个强烈的视觉锚点？
+- 仅扫描标题就能理解页面吗？
+- 每个区块是否只有一个任务？
+- 使用卡片的地方是否真的需要卡片？
+- 动效是改善了层级或氛围，还是仅仅为了存在？
+- 如果去掉所有装饰性阴影，设计是否仍然感觉高级？
+- 文案听起来像产品本身，而不是像提示词？
+- 新工作是否与现有设计系统匹配？（模块 C）
 
-Ask: what makes this unforgettable? What is the one thing someone will remember?
+---
 
-Match implementation complexity to the aesthetic vision. Maximalist designs need elaborate code with extensive animations and effects. Minimalist designs need restraint, precision, and careful attention to spacing, typography, and subtle details. Elegance comes from executing the vision well, not from intensity.
+## 视觉验证
+
+实现后，进行视觉验证。这是一个快速检查，不是像素级审阅。一轮即可。如果有明显问题，修复它。如果看起来不错，就继续。
+
+### 工具偏好级联
+
+使用第一个可用选项：
+
+1. **现有项目的浏览器工具** -- 如果项目的依赖中已有 Playwright、Puppeteer、Cypress 或类似工具，使用它。不要为了验证而引入新依赖。
+2. **浏览器 MCP 工具** -- 如果智能体环境中有浏览器自动化工具（例如 claude-in-chrome）可用，使用它们。
+3. **agent-browser CLI** -- 如果其他都不可用且已安装 `agent-browser`，使用它。如果未安装，告知用户："`agent-browser` is not installed. Run `/ce-setup` to install required dependencies." 然后跳到下一个选项。
+4. **心理审阅** -- 如果无法进行浏览器访问（无头 CI、没有安装权限），将试金石检查作为自我审阅应用，并注明视觉验证已跳过。
+
+### 评估什么
+
+- 输出是否与构建前规划中的视觉主题一致？
+- 是否存在明显的视觉问题（布局损坏、文字无法阅读、图片缺失）？
+- 它是否看起来像预期的上下文模块（落地页感觉像落地页、仪表盘感觉像仪表盘、组件与其周围环境匹配）？
+
+### 范围控制
+
+一轮迭代。截图，根据试金石检查评估，修复任何明显问题，然后继续。将截图包含在交付物中（PR 描述、对话输出等）。
+
+如需单轮迭代之外的持续优化（多轮截图-评估-修复），请参阅 `compound-engineering:design:design-iterator` 智能体。
+
+---
+
+## 创意能量
+
+本 skill 提供结构，但目标是创造能够避免 AI 粗制滥造的独特作品——而不是公式化的输出。
+
+对于新项目，致力于大胆的美学方向。考虑氛围：brutally minimal、maximalist、retro-futuristic、organic/natural、luxury/refined、playful、editorial、brutalist、art deco、soft/pastel、industrial——或发明适合上下文的风格。有无穷无尽的风味。用它们作为灵感，但设计一个忠于项目的风格。
+
+问自己：是什么让这令人难忘？有人会记住的那一件事是什么？
+
+将实现复杂度与美学愿景相匹配。Maximalist 设计需要包含大量动画和效果的复杂代码。Minimalist 设计需要克制、精确，以及对间距、排版和微妙细节的仔细关注。优雅来自良好地执行愿景，而不是来自强度。

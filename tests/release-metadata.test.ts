@@ -101,8 +101,8 @@ async function makeFixtureRoot(): Promise<string> {
   return root
 }
 
-describe("release metadata", () => {
-  test("reports current compound-engineering counts from the repo", async () => {
+describe("发布元数据", () => {
+  test("从仓库报告当前 compound-engineering 的数量", async () => {
     const counts = await getCompoundEngineeringCounts(process.cwd())
 
     expect(counts).toEqual({
@@ -115,15 +115,15 @@ describe("release metadata", () => {
     expect(counts.mcpServers).toBeGreaterThanOrEqual(0)
   })
 
-  test("builds a stable compound-engineering manifest description", async () => {
+  test("构建稳定的 compound-engineering 清单描述", async () => {
     const description = await buildCompoundEngineeringDescription(process.cwd())
 
     expect(description).toBe(
-      "AI-powered development tools for code review, research, design, and workflow automation.",
+      "面向代码审查、研究、设计和工作流自动化的 AI 驱动开发工具。",
     )
   })
 
-  test("detects cross-surface version drift even without explicit override versions", async () => {
+  test("即使没有显式覆盖版本也能检测跨平台版本漂移", async () => {
     const root = await makeFixtureRoot()
     const result = await syncReleaseMetadata({ root, write: false })
     const changedPaths = result.updates.filter((update) => update.changed).map((update) => update.path)

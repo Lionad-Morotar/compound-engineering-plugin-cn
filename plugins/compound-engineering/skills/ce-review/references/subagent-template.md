@@ -1,10 +1,10 @@
-# Sub-agent Prompt Template
+# 子智能体提示词模板
 
-This template is used by the orchestrator to spawn each reviewer sub-agent. Variable substitution slots are filled at spawn time.
+编排器使用此模板生成每个审查子智能体。变量替换槽在生成时填充。
 
 ---
 
-## Template
+## 模板
 
 ```
 You are a specialist code reviewer.
@@ -91,16 +91,16 @@ Diff:
 </review-context>
 ```
 
-## Variable Reference
+## 变量参考
 
-| Variable | Source | Description |
+| 变量 | 来源 | 描述 |
 |----------|--------|-------------|
-| `{persona_file}` | Agent markdown file content | The full persona definition (identity, failure modes, calibration, suppress conditions) |
-| `{diff_scope_rules}` | `references/diff-scope.md` content | Primary/secondary/pre-existing tier rules |
-| `{schema}` | `references/findings-schema.json` content | The JSON schema reviewers must conform to |
-| `{intent_summary}` | Stage 2 output | 2-3 line description of what the change is trying to accomplish |
-| `{pr_metadata}` | Stage 1 output | PR title, body, and URL when reviewing a PR. Empty string when reviewing a branch or standalone checkout |
-| `{file_list}` | Stage 1 output | List of changed files from the scope step |
-| `{diff}` | Stage 1 output | The actual diff content to review |
-| `{run_id}` | Stage 4 output | Unique review run identifier for the artifact directory |
-| `{reviewer_name}` | Stage 3 output | Persona or agent name used as the artifact filename stem |
+| `{persona_file}` | 智能体 markdown 文件内容 | 完整的人格定义（身份、失效模式、校准、抑制条件） |
+| `{diff_scope_rules}` | `references/diff-scope.md` 内容 | 主要/次要/预先存在的分层规则 |
+| `{schema}` | `references/findings-schema.json` 内容 | 审查者必须遵循的 JSON schema |
+| `{intent_summary}` | 阶段 2 输出 | 2-3 行描述变更试图完成的内容 |
+| `{pr_metadata}` | 阶段 1 输出 | 审查 PR 时的 PR 标题、正文和 URL。审查分支或独立 checkout 时为空字符串 |
+| `{file_list}` | 阶段 1 输出 | 范围步骤中变更的文件列表 |
+| `{diff}` | 阶段 1 输出 | 要审查的实际 diff 内容 |
+| `{run_id}` | 阶段 4 输出 | 用于产物目录的唯一审查运行标识符 |
+| `{reviewer_name}` | 阶段 3 输出 | 用作产物文件名的角色或智能体名称 |

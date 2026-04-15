@@ -58,7 +58,7 @@ const defaultOptions = {
 }
 
 describe("convertClaudeToOpenClaw", () => {
-  test("converts agents to skill files with SKILL.md content", () => {
+  test("将智能体转换为包含 SKILL.md 内容的 skill 文件", () => {
     const bundle = convertClaudeToOpenClaw(fixturePlugin, defaultOptions)
 
     const skill = bundle.skills.find((s) => s.name === "security-reviewer")
@@ -71,7 +71,7 @@ describe("convertClaudeToOpenClaw", () => {
     expect(parsed.body).toContain("Focus on vulnerabilities")
   })
 
-  test("resolves bare model aliases to provider-prefixed IDs", () => {
+  test("将裸模型别名解析为带提供者前缀的 ID", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -91,7 +91,7 @@ describe("convertClaudeToOpenClaw", () => {
     expect(parsed.data.model).toBe("anthropic/claude-sonnet-4-6")
   })
 
-  test("prefixes minimax models with minimax/ provider", () => {
+  test("为 minimax 模型添加 minimax/ 提供者前缀", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -111,7 +111,7 @@ describe("convertClaudeToOpenClaw", () => {
     expect(parsed.data.model).toBe("minimax/minimax-m2.7")
   })
 
-  test("converts commands to skill files (excluding disableModelInvocation)", () => {
+  test("将命令转换为 skill 文件（排除 disableModelInvocation）", () => {
     const bundle = convertClaudeToOpenClaw(fixturePlugin, defaultOptions)
 
     const cmdSkill = bundle.skills.find((s) => s.name === "workflows:plan")
@@ -122,7 +122,7 @@ describe("convertClaudeToOpenClaw", () => {
     expect(disabledSkill).toBeUndefined()
   })
 
-  test("commands list excludes disableModelInvocation commands", () => {
+  test("命令列表排除 disableModelInvocation 命令", () => {
     const bundle = convertClaudeToOpenClaw(fixturePlugin, defaultOptions)
 
     const cmd = bundle.commands.find((c) => c.name === "workflows-plan")
@@ -134,7 +134,7 @@ describe("convertClaudeToOpenClaw", () => {
     expect(disabled).toBeUndefined()
   })
 
-  test("command colons are replaced with dashes in command registrations", () => {
+  test("命令注册中的冒号被替换为短横线", () => {
     const bundle = convertClaudeToOpenClaw(fixturePlugin, defaultOptions)
 
     const cmd = bundle.commands.find((c) => c.name === "workflows-plan")
@@ -142,7 +142,7 @@ describe("convertClaudeToOpenClaw", () => {
     expect(cmd!.name).not.toContain(":")
   })
 
-  test("manifest includes plugin id, display name, and skills list", () => {
+  test("清单包含插件 id、显示名称和 skill 列表", () => {
     const bundle = convertClaudeToOpenClaw(fixturePlugin, defaultOptions)
 
     expect(bundle.manifest.id).toBe("compound-engineering")
@@ -157,7 +157,7 @@ describe("convertClaudeToOpenClaw", () => {
     expect(bundle.manifest.skills).toContain("skills/existing-skill")
   })
 
-  test("package.json uses plugin name and version", () => {
+  test("package.json 使用插件名称和版本", () => {
     const bundle = convertClaudeToOpenClaw(fixturePlugin, defaultOptions)
 
     expect(bundle.packageJson.name).toBe("openclaw-compound-engineering")
@@ -165,7 +165,7 @@ describe("convertClaudeToOpenClaw", () => {
     expect(bundle.packageJson.type).toBe("module")
   })
 
-  test("skillDirCopies includes original skill directories", () => {
+  test("skillDirCopies 包含原始 skill 目录", () => {
     const bundle = convertClaudeToOpenClaw(fixturePlugin, defaultOptions)
 
     const copy = bundle.skillDirCopies.find((s) => s.name === "existing-skill")
@@ -173,7 +173,7 @@ describe("convertClaudeToOpenClaw", () => {
     expect(copy!.sourceDir).toBe("/tmp/plugin/skills/existing-skill")
   })
 
-  test("stdio MCP servers included in openclaw config", () => {
+  test("stdio MCP 服务器被包含在 openclaw 配置中", () => {
     const bundle = convertClaudeToOpenClaw(fixturePlugin, defaultOptions)
 
     expect(bundle.openclawConfig).toBeDefined()
@@ -183,7 +183,7 @@ describe("convertClaudeToOpenClaw", () => {
     expect((mcp.local as any).command).toBe("npx")
   })
 
-  test("HTTP MCP servers included as http type in openclaw config", () => {
+  test("HTTP MCP 服务器在 openclaw 配置中被包含为 http 类型", () => {
     const bundle = convertClaudeToOpenClaw(fixturePlugin, defaultOptions)
 
     const mcp = (bundle.openclawConfig!.mcpServers as Record<string, unknown>)
@@ -192,7 +192,7 @@ describe("convertClaudeToOpenClaw", () => {
     expect((mcp.remote as any).url).toBe("https://mcp.example.com/api")
   })
 
-  test("paths are rewritten from .claude/ to .openclaw/ in skill content", () => {
+  test("skill 内容中的路径从 .claude/ 重写为 .openclaw/", () => {
     const bundle = convertClaudeToOpenClaw(fixturePlugin, defaultOptions)
 
     const agentSkill = bundle.skills.find((s) => s.name === "security-reviewer")
@@ -204,7 +204,7 @@ describe("convertClaudeToOpenClaw", () => {
     expect(cmdSkill!.content).not.toContain("~/.claude/settings")
   })
 
-  test("generateEntryPoint uses JSON.stringify for safe string escaping", () => {
+  test("generateEntryPoint 使用 JSON.stringify 进行安全的字符串转义", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -220,31 +220,31 @@ describe("convertClaudeToOpenClaw", () => {
     }
     const bundle = convertClaudeToOpenClaw(plugin, defaultOptions)
 
-    // Entry point must be valid JS/TS — JSON.stringify handles all special chars
+    // 入口点必须是有效的 JS/TS — JSON.stringify 处理所有特殊字符
     expect(bundle.entryPoint).toContain('"tricky-cmd"')
     expect(bundle.entryPoint).toContain('\\"quotes\\"')
     expect(bundle.entryPoint).toContain("\\\\backslashes\\\\")
     expect(bundle.entryPoint).toContain("\\n")
-    // No raw unescaped newline inside a string literal
+    // 字符串字面量内部不应有原始未转义的换行符
     const lines = bundle.entryPoint.split("\n")
     const nameLine = lines.find((l) => l.includes("tricky-cmd") && l.includes("name:"))
     expect(nameLine).toBeDefined()
   })
 
-  test("generateEntryPoint inlines command bodies for sync registration", () => {
+  test("generateEntryPoint 内联命令体以实现同步注册", () => {
     const bundle = convertClaudeToOpenClaw(fixturePlugin, defaultOptions)
     expect(bundle.entryPoint).not.toContain("const skills: Record<string, string> = {}")
     expect(bundle.entryPoint).toContain('text: "Plan the work. See ~/.openclaw/settings for config."')
     expect(bundle.entryPoint).toContain("export default function register(api)")
   })
 
-  test("plugin without MCP servers has no openclawConfig", () => {
+  test("没有 MCP 服务器的插件不产生 openclawConfig", () => {
     const plugin: ClaudePlugin = { ...fixturePlugin, mcpServers: undefined }
     const bundle = convertClaudeToOpenClaw(plugin, defaultOptions)
     expect(bundle.openclawConfig).toBeUndefined()
   })
 
-  test("manifest skill paths use sanitized names matching filesystem output", () => {
+  test("清单中的 skill 路径使用与文件系统输出匹配的净化名称", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       skills: [
@@ -259,7 +259,7 @@ describe("convertClaudeToOpenClaw", () => {
 
     const bundle = convertClaudeToOpenClaw(plugin, defaultOptions)
 
-    // Manifest paths must not contain colons
+    // 清单路径不能包含冒号
     for (const skillPath of bundle.manifest.skills) {
       expect(skillPath).not.toContain(":")
     }

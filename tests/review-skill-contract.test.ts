@@ -11,18 +11,18 @@ describe("ce-review contract", () => {
   test("documents explicit modes and orchestration boundaries", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-review/SKILL.md")
 
-    expect(content).toContain("## Mode Detection")
+    expect(content).toContain("## 模式检测")
     expect(content).toContain("mode:autofix")
     expect(content).toContain("mode:report-only")
     expect(content).toContain("mode:headless")
     expect(content).toContain(".context/compound-engineering/ce-review/<run-id>/")
-    expect(content).toContain("Do not create residual todos or `.context` artifacts.")
+    expect(content).toContain("不要创建残余 todo 或 `.context` 产物。")
     expect(content).toContain(
-      "Do not start a mutating review round concurrently with browser testing on the same checkout.",
+      "不要在同一 checkout 上与浏览器测试并发启动变更审查轮次。",
     )
-    expect(content).toContain("mode:report-only cannot switch the shared checkout to review a PR target")
-    expect(content).toContain("mode:report-only cannot switch the shared checkout to review another branch")
-    expect(content).toContain("Resolve the base ref from the PR's actual base repository, not by assuming `origin`")
+    expect(content).toContain("mode:report-only 无法切换共享 checkout 来审查 PR 目标")
+    expect(content).toContain("mode:report-only 无法切换共享 checkout 来审查另一个分支")
+    expect(content).toContain("从 PR 的实际基础仓库解析基准引用，而不是假设 `origin`")
     expect(content).not.toContain("Which severities should I fix?")
   })
 
@@ -30,52 +30,52 @@ describe("ce-review contract", () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-review/SKILL.md")
 
     // Headless mode has its own rules section
-    expect(content).toContain("### Headless mode rules")
+    expect(content).toContain("### 无头模式规则")
 
     // No interactive prompts (cross-platform)
     expect(content).toContain(
-      "Never use the platform question tool",
+      "绝不使用平台问题工具",
     )
 
     // Structured output format
-    expect(content).toContain("### Headless output format")
-    expect(content).toContain("Code review complete (headless mode).")
-    expect(content).toContain('"Review complete" as the terminal signal')
+    expect(content).toContain("### 无头输出格式")
+    expect(content).toContain("代码审查完成（无头模式）。")
+    expect(content).toContain('"审查完成" 作为终端信号')
 
     // Applies safe_auto fixes but NOT safe for concurrent use
     expect(content).toContain(
-      "Not safe for concurrent use on a shared checkout.",
+      "在共享 checkout 上并发使用不安全。",
     )
 
     // Writes artifacts but no todos, no commit/push/PR
-    expect(content).toContain("Do not create todo files.")
+    expect(content).toContain("不要创建 todo 文件。")
     expect(content).toContain(
-      "Never commit, push, or create a PR",
+      "绝不提交、推送或创建 PR",
     )
 
     // Single-pass fixing, no bounded re-review rounds
-    expect(content).toContain("No bounded re-review rounds")
+    expect(content).toContain("没有有界重新审查轮次")
 
     // Checkout guard — headless shares report-only's guard
     expect(content).toMatch(/mode:headless.*must run in an isolated checkout\/worktree or stop/)
 
     // Conflicting mode flags
-    expect(content).toContain("**Conflicting mode flags:**")
+    expect(content).toContain("**冲突的模式标志：**")
 
     // Structured error for missing scope
-    expect(content).toContain("Review failed (headless mode). Reason: no diff scope detected.")
+    expect(content).toContain("审查失败（无头模式）。原因：未检测到 diff 范围。")
 
     // Degraded signal when all reviewers fail
-    expect(content).toContain("Code review degraded (headless mode).")
+    expect(content).toContain("代码审查降级（无头模式）。")
   })
 
   test("documents policy-driven routing and residual handoff", async () => {
     const content = await readRepoFile("plugins/compound-engineering/skills/ce-review/SKILL.md")
 
-    expect(content).toContain("## Action Routing")
-    expect(content).toContain("Only `safe_auto -> review-fixer` enters the in-skill fixer queue automatically.")
+    expect(content).toContain("## 操作路由")
+    expect(content).toContain("只有 `safe_auto -> review-fixer` 会自动进入 skill 内修复器队列。")
     expect(content).toContain(
-      "Only include `gated_auto` findings in the fixer queue after the user explicitly approves the specific items.",
+      "仅在用户明确批准具体项目后，才将 `gated_auto` 发现项包含在修复器队列中。",
     )
     expect(content).toContain(
       "If no `gated_auto` or `manual` findings remain after safe fixes, skip the policy question entirely",
@@ -153,7 +153,7 @@ describe("ce-review contract", () => {
       expect(catalog).toContain(agent)
     }
 
-    expect(content).toContain("## Language-Aware Conditionals")
+    expect(content).toContain("## 语言感知条件")
     expect(content).not.toContain("## Language-Agnostic")
   })
 
@@ -186,7 +186,7 @@ describe("ce-review contract", () => {
       const parsed = parseFrontmatter(content)
       const tools = String(parsed.data.tools ?? "")
 
-      expect(String(parsed.data.description)).toContain("Conditional code-review persona")
+      expect(String(parsed.data.description)).toContain("条件性代码审查角色")
       expect(tools).toContain("Read")
       expect(tools).toContain("Grep")
       expect(tools).toContain("Glob")
@@ -203,7 +203,7 @@ describe("ce-review contract", () => {
       "plugins/compound-engineering/agents/review/data-migration-expert.md",
     )
 
-    expect(content).toContain("## Reviewer Checklist")
+    expect(content).toContain("## 审查者检查清单")
     expect(content).toContain("Refuse approval until there is a written verification + rollback plan.")
     expect(content).not.toContain("Return your findings as JSON matching the findings schema.")
   })
@@ -230,7 +230,7 @@ describe("ce-review contract", () => {
 
     // Branch and standalone modes must stop on script error, not fall back
     expect(content).toContain(
-      "If the script outputs an error, stop instead of falling back to `git diff HEAD`",
+      "如果脚本输出错误，停止而不是回退到 `git diff HEAD`",
     )
   })
 
@@ -246,7 +246,7 @@ describe("testing-reviewer contract", () => {
     const content = await readRepoFile("plugins/compound-engineering/agents/review/testing-reviewer.md")
 
     // New check exists in "What you're hunting for" section
-    expect(content).toContain("Behavioral changes with no test additions")
+    expect(content).toContain("没有新增测试的行为变更")
 
     // Check is distinct from untested branches check
     expect(content).toContain("distinct from untested branches")

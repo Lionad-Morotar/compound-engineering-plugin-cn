@@ -29,7 +29,7 @@ export type OpenClawUiHint = {
 export type OpenClawSkillFile = {
   name: string
   content: string
-  /** Subdirectory path inside skills/ (e.g. "agent-native-reviewer") */
+  /** skills/ 内的子目录路径（例如 "agent-native-reviewer"） */
   dir: string
 }
 
@@ -37,7 +37,7 @@ export type OpenClawCommandRegistration = {
   name: string
   description: string
   acceptsArgs: boolean
-  /** The prompt body that becomes the command handler response */
+  /** 作为命令处理响应的提示词主体 */
   body: string
 }
 
@@ -46,9 +46,9 @@ export type OpenClawBundle = {
   packageJson: Record<string, unknown>
   entryPoint: string
   skills: OpenClawSkillFile[]
-  /** Skill directories to copy verbatim (original Claude skills with references/) */
+  /** 原样复制的 skill 目录（原始的 Claude skill，包含 references/） */
   skillDirCopies: { sourceDir: string; name: string }[]
   commands: OpenClawCommandRegistration[]
-  /** openclaw.json fragment for MCP servers */
+  /** 用于 MCP 服务器的 openclaw.json 片段 */
   openclawConfig?: Record<string, unknown>
 }

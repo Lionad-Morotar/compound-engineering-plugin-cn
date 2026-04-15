@@ -1,37 +1,37 @@
 # Coding Tutor
 
-Your personal AI tutor that creates tutorials tailored to you - using real code from your projects, building on what you already know, and tracking your progress over time.
+你的个人 AI 智能体导师，为你量身定制教程——使用你项目中的真实代码，在你已有知识的基础上循序渐进，并长期跟踪你的学习进度。
 
-## Why
+## 初衷
 
-AI is already smarter than any single human being across the breadth of tasks it can perform. It beats PhDs, aces entrance exams in every field, and this gap will only widen.
+AI 在它能执行的任务广度上，已经比任何单个人类都更聪明。它击败博士、轻松通过各领域的入学考试，而且这一差距只会越来越大。
 
-In this world, humans have two paths: let their cognitive capabilities decline, or rise to match AI. The long-term future of humanity depends heavily on which path we take.
+在这样的世界里，人类有两条路可选：要么让认知能力衰退，要么努力与 AI 并肩成长。人类的长期未来，很大程度上取决于我们选择哪条路。
 
-My belief is simple: today's AI is smarter than any private tutor anyone on the planet can hire. So why not use it to give every human access to the best personal tutor imaginable? One that knows your background, adapts to your pace, uses your actual work as teaching material, and helps you retain what you learn.
+我的信念很简单：今天的 AI 比地球上任何人能请到的私教都更聪明。那为什么不用它为每个人提供最好的个人导师呢？一个了解你的背景、适应你的节奏、用你的实际工作作为教学素材、并帮助你巩固所学知识的导师。
 
-This project starts with programming - the domain where AI has the most immediate economic impact. Use it to learn about the programs you're vibe coding and level up your skills. Don't just vibe code, vibe learn.
+这个项目从编程开始——AI 具有最直接经济影响的领域。用它来了解你正在 vibe coding 的程序，提升你的 skill。不要只是 vibe code，要 vibe learn。
 
-## Install
+## 安装
 
 ```
 /plugin install coding-tutor@claude-code-essentials
 ```
 
-## Features
+## 功能
 
-- Personalized onboarding to understand your learning goals
-- Tutorials that use YOUR code as examples
-- Spaced repetition quiz system to reinforce learning
-- Tracks your progress across tutorials
-- Curriculum planning based on your current knowledge
+- 个性化入门引导，了解你的学习目标
+- 使用你的代码作为示例的教程
+- 间隔重复测验系统，巩固学习效果
+- 跟踪你在各教程中的学习进度
+- 根据你当前的知识水平规划课程
 
-## Commands
+## 命令
 
-- `/teach-me` - Learn something new
-- `/quiz-me` - Test your retention with spaced repetition
-- `/sync-tutorials` - Sync your tutorials to GitHub for backup
+- `/teach-me` - 学习新内容
+- `/quiz-me` - 通过间隔重复测试记忆留存
+- `/sync-tutorials` - 将教程同步到 GitHub 进行备份
 
-## Storage
+## 存储
 
-Tutorials are stored at `~/coding-tutor-tutorials/`. This is auto-created on first use and shared across all your projects. The `source_repo` field in each tutorial tracks which codebase the examples came from.
+教程存储在 `~/coding-tutor-tutorials/`。该目录在首次使用时自动创建，并在你的所有项目之间共享。每个教程中的 `source_repo` 字段会记录示例代码来自哪个代码库。

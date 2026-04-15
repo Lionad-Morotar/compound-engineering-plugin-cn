@@ -3,77 +3,77 @@ date: 2026-04-01
 topic: cross-invocation-cluster-analysis
 ---
 
-# Cross-Invocation Cluster Analysis for resolve-pr-feedback
+# resolve-pr-feedback 的跨调用聚类分析
 
-## Problem Frame
+## 问题框架
 
-The resolve-pr-feedback skill's cluster analysis is gated on two signals: volume (3+ items) and verify-loop re-entry (2nd+ pass within the same invocation). The verify-loop signal is effectively dead — it requires new review threads to appear between push and verify, but automated reviewers take minutes while verify runs seconds after push. The timing gap makes this gate unreliable at best, and in the common case of automated reviewers, impossible.
+resolve-pr-feedback skill 的聚类分析由两个信号控制：数量（3 个以上条目）和验证循环重入（同一次调用内的第 2 轮及以上）。验证循环信号实际上已经失效——它要求推送和验证之间出现新的 review 线程，但自动化 reviewer 需要数分钟，而验证在推送后数秒内就运行了。这个时间差使得该门控最多只能算不可靠，而在自动化 reviewer 的常见情况下则完全不可能触发。
 
-This leaves volume as the only working gate. The skill misses the exact scenario clustering was designed for: a reviewer posts feedback about the same *class* of problem across multiple rounds, with each round containing only 1-2 threads. Individually, no round triggers the volume gate. But taken together, there's a clear recurring pattern — e.g., "three separate rounds of feedback all about missing convergence behavior in target writers." The skill should step back and investigate the problem class holistically rather than applying band-aids to each instance.
+这导致数量成为唯一有效的门控。skill 恰好遗漏了聚类设计所要解决的场景：reviewer 在多轮反馈中反复提出同一*类*问题，但每轮只有 1-2 个线程。单独来看，没有任何一轮触发数量门控。但综合来看，存在一个明显的重复模式——例如"三轮反馈都关于 target writer 中缺少收敛行为"。skill 应该退一步，从整体角度调查问题类别，而不是对每个实例都贴创可贴。
 
-## Requirements
+## 需求
 
-**Detection Signal**
+**检测信号**
 
-- R1. Replace the verify-loop re-entry gate signal with a cross-invocation awareness signal. Before triaging, the skill checks whether it has previously resolved threads on this same PR. Its own prior reply comments are the evidence.
-- R2. If prior resolutions exist and new unresolved feedback has arrived since the last resolution, that constitutes the re-entry signal — even with just 1 new item. If no prior resolutions are found (first invocation), the cross-invocation signal does not fire and processing continues with the volume gate as the only cluster trigger.
-- R3. The volume gate (3+ items) remains unchanged as a parallel trigger. The two gates are OR'd: either one fires cluster analysis.
+- R1. 用跨调用感知信号替换验证循环重入门控信号。在分类之前，skill 检查它是否曾在同一 PR 上解决过线程。它自己之前的回复评论就是证据。
+- R2. 如果存在先前的解决方案，并且自上次解决以来有新的未解决反馈到达，这就构成了重入信号——即使只有 1 个新项目。如果没有找到先前的解决方案（首次调用），跨调用信号不会触发，处理继续以数量门控作为唯一的聚类触发器。
+- R3. 数量门控（3 个以上项目）保持不变，作为并行触发器。两个门控是"或"关系：任一触发都会启动聚类分析。
 
-**Cost Control**
+**成本控制**
 
-- R9. Cross-invocation detection must not add GraphQL API calls. The existing `get-pr-comments` query should be broadened to return both unresolved and resolved threads (with skill replies) in a single call. All cross-invocation analysis — detection, overlap check, clustering — works on data already in memory from that one call.
-- R10. Cross-invocation clustering is scoped to the last N resolution rounds (not all history). A "round" is the set of threads resolved in a single skill invocation. This bounds the data the skill processes regardless of PR history length. Planning should determine the right value of N; 2-3 rounds is likely sufficient since recurring patterns surface in recent history.
-- R11. When the cross-invocation signal fires but the volume gate does not, the skill runs a lightweight overlap check first: compare concern categories and file paths between new and prior threads using data already fetched. Promote to full clustering only if category or spatial overlap exists. If no overlap, skip clustering and process the new thread(s) individually.
+- R9. 跨调用检测不得增加 GraphQL API 调用。现有的 `get-pr-comments` 查询应扩展为在单次调用中返回未解决和已解决的线程（带 skill 回复）。所有跨调用分析——检测、重叠检查、聚类——都在该单次调用已获取的内存数据中完成。
+- R10. 跨调用聚类的范围限定为最近 N 个解决轮次（而非全部历史）。一个"轮次"是指单次 skill 调用中解决的一组线程。这限制了 skill 处理的数据量，不受 PR 历史长度影响。规划中应确定合适的 N 值；2-3 轮可能就足够了，因为重复模式通常会在近期历史中浮现。
+- R11. 当跨调用信号触发但数量门控未触发时，skill 首先运行轻量级重叠检查：使用已获取的数据比较新旧线程之间的关注类别和文件路径。只有在存在类别或空间重叠时才升级为完整聚类。如果没有重叠，跳过聚类，单独处理新线程。
 
-**Clustering Input**
+**聚类输入**
 
-- R4. When the cross-invocation signal fires and overlap is confirmed (R11), cluster analysis considers both the new thread(s) AND previously-resolved threads from the last N rounds as input. This enables detecting that the same concern category keeps recurring across rounds.
-- R5. Previously-resolved threads are included in category assignment and spatial grouping alongside new threads, so clusters can span rounds.
+- R4. 当跨调用信号触发且重叠已确认（R11）时，聚类分析将新线程与最近 N 轮中先前已解决的线程一并作为输入。这使得能够检测到同一关注类别是否在多轮中反复出现。
+- R5. 先前已解决的线程与新线程一起纳入类别分配和空间分组，因此聚类可以跨越轮次。
 
-**Resolver Behavior on Cross-Invocation Clusters**
+**跨调用聚类时的解析器行为**
 
-- R6. When a cross-invocation cluster forms, the resolver agent assesses the prior fixes and applies one of three modes:
-  - **Band-aid fixes** — prior fixes addressed symptoms, not root cause. Re-examine and potentially redo them as part of a holistic fix.
-  - **Correct but incomplete** — prior fixes were right for their scope, but the recurring pattern reveals the same problem likely exists in untouched sibling code. Keep prior fixes, fix the new thread, and proactively investigate whether the pattern extends to code no reviewer has flagged yet. This is the highest-value mode — it's what catches "three rounds of the same concern category in different files means there are probably more files with the same issue."
-  - **Sound and independent** — prior fixes were adequate and the new thread is genuinely unrelated despite clustering. Use prior context for awareness only.
-- R7. The cluster brief XML gains a `<prior-resolutions>` element listing previously-resolved thread IDs and their concern categories, with reply timestamps (createdAt) to establish ordering across rounds, so the resolver agent has the full cross-round picture.
+- R6. 当形成跨调用聚类时，解析器智能体评估先前的修复并应用以下三种模式之一：
+  - **创可贴修复** — 先前修复只处理了症状，而非根本原因。重新检查并可能将其重做为一揽子整体修复。
+  - **正确但不完整** — 先前修复在其范围内是正确的，但重复模式表明同一问题很可能存在于未触及的兄弟代码中。保留先前修复，修复新线程，并主动调查该模式是否延伸到 reviewer 尚未标记的代码。这是价值最高的模式——它能发现"三轮同一关注类别出现在不同文件中，意味着可能还有更多文件存在同样问题"。
+  - **合理且独立** — 先前修复是充分的，新线程尽管被聚类但实际上与之无关。仅将先前上下文作为背景 awareness 使用。
+- R7. 聚类简报 XML 增加一个 `<prior-resolutions>` 元素，列出先前已解决线程的 ID 及其关注类别，并附带回复时间戳（createdAt）以建立跨轮次的顺序，使解析器智能体拥有完整的跨轮次图景。
 
-**Within-Session Verify Loop**
+**会话内验证循环**
 
-- R8. The within-session verify loop (step 8: if new threads remain, repeat from step 2) continues to function as a workflow mechanism. Replies posted during earlier cycles within the same session count as prior resolutions for the cross-invocation signal, so the new gate naturally subsumes the old verify-loop re-entry gate.
+- R8. 会话内验证循环（第 8 步：如果仍有新线程，从第 2 步重复）继续作为工作流机制运行。同一会话中较早循环发布的回复算作跨调用信号的先前解决方案，因此新门控自然涵盖了旧的验证循环重入门控。
 
-## Success Criteria
+## 成功标准
 
-- Recurring feedback about the same problem class across 2+ rounds triggers cluster analysis, even when each round has only 1-2 threads
-- A single new thread on a PR with prior resolutions in the same concern category produces a cluster brief that includes both the new and old threads
-- The resolver agent can distinguish three modes: "prior fixes were band-aids, redo holistically", "prior fixes were correct but incomplete, investigate sibling code", and "prior fixes were sound, this is independent"
-- Token cost is bounded: a PR with 15 prior resolution rounds costs no more for clustering than a PR with 3, and unrelated new feedback on a multi-round PR skips clustering entirely after the lightweight overlap check
+- 同一问题类别在 2 轮以上的重复反馈会触发聚类分析，即使每轮只有 1-2 个线程
+- 在有先前解决方案的 PR 上，同一关注类别的单个新线程会生成包含新旧线程的聚类简报
+- 解析器智能体能够区分三种模式："先前修复是创可贴，整体重做"、"先前修复正确但不完整，调查兄弟代码"、"先前修复合理，本次独立"
+- Token 成本有界：有 15 轮先前解决方案的 PR，其聚类成本不比有 3 轮的高，且多轮 PR 上的无关新反馈在轻量级重叠检查后会完全跳过聚类
 
-## Scope Boundaries
+## 范围边界
 
-- No persistent state files or `.context/` storage — detection relies entirely on GitHub PR comment history
-- No changes to the volume gate threshold or the cluster spatial grouping rules
-- No changes to how the resolver agent handles standard (non-cluster) threads
-- The `get-pr-comments` script currently filters to unresolved threads only (`isResolved == false`). Per R9, this query is broadened to also return resolved threads — no new script, just a wider filter in the existing one
+- 不使用持久状态文件或 `.context/` 存储——检测完全依赖 GitHub PR 评论历史
+- 不更改数量门控阈值或聚类空间分组规则
+- 不更改解析器智能体处理标准（非聚类）线程的方式
+- `get-pr-comments` 脚本目前仅过滤未解决线程（`isResolved == false`）。根据 R9，此查询应扩展为同时返回已解决线程——无需新脚本，只需在现有脚本中放宽过滤条件
 
-## Key Decisions
+## 关键决策
 
-- **Detection via own replies, not persistent state**: Prior resolutions are detected by checking for the skill's own reply comments on PR threads. This keeps the skill stateless and avoids `.context/` file management. The data is already authoritative (GitHub is the source of truth for what was resolved).
-- **Three-mode resolver assessment**: The agent distinguishes band-aid fixes (redo), correct-but-incomplete fixes (keep fixes, investigate sibling code), and sound-and-independent fixes (context only). The "correct but incomplete" mode is the highest-value case — it's what turns "three rounds of the same concern in different files" into proactive investigation of untouched code with the same pattern.
-- **Cross-invocation signal subsumes verify-loop signal**: Within-session cycles produce replies that count as prior resolutions, so the new gate handles both cross-session and within-session re-entry without needing a separate verify-loop signal.
-- **Bounded lookback, not full history**: Clustering only considers the last N resolution rounds. Recurring patterns surface in recent history — if the same concern category appeared in the last 2-3 rounds, that's the signal. Going back further adds cost without proportional value.
-- **Zero additional API calls**: Cross-invocation detection piggybacks on the existing `get-pr-comments` query by broadening the filter. All analysis — detection, overlap check, clustering — happens in-memory on data already fetched. No new GraphQL calls.
-- **Two-tier cost control**: The lightweight overlap check (R11) prevents unnecessary full clustering. Most multi-round PRs get unrelated feedback in later rounds; those skip clustering entirely after a cheap metadata comparison. Full clustering only runs when there's evidence it will find something.
+- **通过自身回复而非持久状态进行检测**：通过检查 PR 线程上 skill 自己的回复评论来检测先前解决方案。这使 skill 保持无状态，避免了 `.context/` 文件管理。数据已经是权威的（GitHub 是已解决内容的唯一真实来源）。
+- **三模式解析器评估**：智能体区分创可贴修复（重做）、正确但不完整修复（保留修复，调查兄弟代码）和合理且独立修复（仅作为上下文）。"正确但不完整"模式是价值最高的情况——它将"三轮同一关注出现在不同文件中"转化为对未触及代码中相同模式的主动调查。
+- **跨调用信号取代验证循环信号**：会话内循环产生的回复算作先前解决方案，因此新门控同时处理跨会话和会话内重入，无需单独的验证循环信号。
+- **有界回溯而非完整历史**：聚类仅考虑最近 N 个解决轮次。重复模式在近期历史中浮现——如果同一关注类别出现在最近 2-3 轮中，这就是信号。回溯更远会增加成本但收益不成比例。
+- **零额外 API 调用**：跨调用检测通过放宽过滤条件搭便车使用现有的 `get-pr-comments` 查询。所有分析——检测、重叠检查、聚类——都在已获取数据的内存中进行。没有新的 GraphQL 调用。
+- **两层成本控制**：轻量级重叠检查（R11）防止不必要的完整聚类。大多数多轮 PR 在后续轮次中会收到无关反馈；这些在廉价的元数据比较后会完全跳过聚类。只有在有证据表明会有所发现时，才运行完整聚类。
 
-## Outstanding Questions
+## 待解决问题
 
-### Deferred to Planning
+### 推迟到规划阶段
 
-- [Affects R1][Technical] How should the skill identify its own prior replies? Options include checking the authenticated `gh` user, matching a reply-text pattern, or both. Planning should check what the existing `resolve-pr-thread` and `reply-to-pr-thread` scripts produce and what's easily queryable.
-- [Affects R4][Technical] How should previously-resolved threads be represented in the triage list alongside new threads? They need a status marker (e.g., `previously-resolved`) so clustering can include them while dispatch skips re-resolution of threads that don't cluster.
-- [Affects R9][Technical] What fields does the existing `get-pr-comments` GraphQL query return per thread? Planning should check whether the query already fetches enough data (file path, line range, comment body, author) to support both resolved and unresolved threads without changing the response shape, or whether fields need to be added.
-- [Affects R10][Technical] What is the right value of N for resolution round lookback? 2-3 is the starting hypothesis. Planning should consider typical PR review patterns and the marginal value of deeper lookback.
+- [影响 R1][技术] skill 应如何识别自己的先前回复？选项包括检查已认证的 `gh` 用户、匹配回复文本模式，或两者兼顾。规划阶段应检查现有的 `resolve-pr-thread` 和 `reply-to-pr-thread` 脚本会产生什么内容，以及哪些信息易于查询。
+- [影响 R4][技术] 先前已解决的线程应如何与未解决线程一起在分类列表中表示？它们需要一个状态标记（例如 `previously-resolved`），以便聚类可以包含它们，同时调度程序跳过对未聚类线程的重新解决。
+- [影响 R9][技术] 现有的 `get-pr-comments` GraphQL 查询每个线程返回哪些字段？规划阶段应检查查询是否已经获取了足够的数据（文件路径、行范围、评论正文、作者）以在不变更响应结构的情况下支持已解决和未解决线程，或者是否需要添加字段。
+- [影响 R10][技术] 解决轮次回溯的合适 N 值是多少？2-3 是起始假设。规划阶段应考虑典型的 PR review 模式和更深回溯的边际价值。
 
-## Next Steps
+## 下一步
 
--> `/ce:plan` for structured implementation planning
+-> `/ce:plan` 进行结构化实现规划

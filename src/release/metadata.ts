@@ -48,10 +48,10 @@ export type CompoundEngineeringCounts = {
 }
 
 const COMPOUND_ENGINEERING_DESCRIPTION =
-  "AI-powered development tools for code review, research, design, and workflow automation."
+  "面向代码审查、研究、设计和工作流自动化的 AI 驱动开发工具。"
 
 const COMPOUND_ENGINEERING_MARKETPLACE_DESCRIPTION =
-  "AI-powered development tools that get smarter with every use. Make each unit of engineering work easier than the last."
+  "越用越聪明的 AI 驱动开发工具。让每一次工程工作都比上一次更轻松。"
 
 function resolveExpectedVersion(
   explicitVersion: string | undefined,
@@ -89,7 +89,7 @@ export async function countSkillDirectories(root: string): Promise<number> {
       await fs.access(skillPath)
       total += 1
     } catch {
-      // Ignore non-skill directories.
+      // 忽略非 skill 目录。
     }
   }
 
@@ -210,9 +210,8 @@ export async function syncReleaseMetadata(options: SyncOptions = {}): Promise<Me
         changed = true
       }
     }
-    // Plugin versions are not synced in marketplace.json -- the canonical
-    // version lives in each plugin's own plugin.json. Duplicating versions
-    // here creates drift that release-please can't maintain.
+    // marketplace.json 中不同步插件版本 —— 每个插件的权威版本
+    // 保存在各自 plugin.json 中。在此处重复版本号会导致 release-please 无法维护的漂移。
   }
 
   updates.push({ path: marketplaceClaudePath, changed })

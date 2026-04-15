@@ -15,7 +15,7 @@ async function exists(filePath: string): Promise<boolean> {
 }
 
 describe("writePiBundle", () => {
-  test("writes prompts, skills, extensions, mcporter config, and AGENTS.md block", async () => {
+  test("写入提示词、skill、扩展、mcporter 配置和 AGENTS.md 块", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "pi-writer-"))
     const outputRoot = path.join(tempRoot, ".pi")
 
@@ -50,7 +50,7 @@ describe("writePiBundle", () => {
     expect(agentsContent).toContain("MCPorter")
   })
 
-  test("transforms Task calls in copied SKILL.md files", async () => {
+  test("在复制的 SKILL.md 文件中转换 Task 调用", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "pi-skill-transform-"))
     const outputRoot = path.join(tempRoot, ".pi")
     const sourceSkillDir = path.join(tempRoot, "source-skill")
@@ -62,7 +62,7 @@ name: ce:plan
 description: Planning workflow
 ---
 
-Run these research agents:
+运行这些研究智能体：
 
 - Task compound-engineering:research:repo-research-analyst(feature_description)
 - Task compound-engineering:research:learnings-researcher(feature_description)
@@ -90,7 +90,7 @@ Run these research agents:
     expect(installedSkill).not.toContain("Task compound-engineering:")
   })
 
-  test("writes to ~/.pi/agent style roots without nesting under .pi", async () => {
+  test("写入 ~/.pi/agent 风格的根目录时不嵌套在 .pi 下", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "pi-agent-root-"))
     const outputRoot = path.join(tempRoot, "agent")
 
@@ -107,7 +107,7 @@ Run these research agents:
     expect(await exists(path.join(outputRoot, ".pi"))).toBe(false)
   })
 
-  test("backs up existing mcporter config before overwriting", async () => {
+  test("覆盖前备份现有的 mcporter 配置", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "pi-backup-"))
     const outputRoot = path.join(tempRoot, ".pi")
     const configPath = path.join(outputRoot, "compound-engineering", "mcporter.json")

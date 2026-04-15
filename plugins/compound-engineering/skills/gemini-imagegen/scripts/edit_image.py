@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
-Edit existing images using Gemini API.
+使用 Gemini API 编辑现有图片。
 
-Usage:
+用法:
     python edit_image.py input.png "edit instruction" output.png [options]
 
-Examples:
+示例:
     python edit_image.py photo.png "Add a rainbow in the sky" edited.png
     python edit_image.py room.jpg "Change the sofa to red leather" room_edited.jpg
     python edit_image.py portrait.png "Make it look like a Van Gogh painting" artistic.png --model gemini-3-pro-image-preview
 
-Environment:
-    GEMINI_API_KEY - Required API key
+环境变量:
+    GEMINI_API_KEY - 必需的 API 密钥
 """
 
 import argparse
@@ -31,54 +31,54 @@ def edit_image(
     aspect_ratio: str | None = None,
     image_size: str | None = None,
 ) -> str | None:
-    """Edit an existing image based on text instructions.
-    
+    """根据文本指令编辑现有图片。
+
     Args:
-        input_path: Path to the input image
-        instruction: Text description of edits to make
-        output_path: Path to save the edited image
-        model: Gemini model to use
-        aspect_ratio: Output aspect ratio
-        image_size: Output resolution
-    
+        input_path: 输入图片的路径
+        instruction: 描述要进行的编辑的文本
+        output_path: 保存编辑后图片的路径
+        model: 要使用的 Gemini 模型
+        aspect_ratio: 输出宽高比
+        image_size: 输出分辨率
+
     Returns:
-        Any text response from the model, or None
+        模型的任何文本响应，或 None
     """
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         raise EnvironmentError("GEMINI_API_KEY environment variable not set")
-    
+
     if not os.path.exists(input_path):
         raise FileNotFoundError(f"Input image not found: {input_path}")
-    
+
     client = genai.Client(api_key=api_key)
-    
-    # Load input image
+
+    # 加载输入图片
     input_image = Image.open(input_path)
-    
-    # Build config
+
+    # 构建配置
     config_kwargs = {"response_modalities": ["TEXT", "IMAGE"]}
-    
+
     image_config_kwargs = {}
     if aspect_ratio:
         image_config_kwargs["aspect_ratio"] = aspect_ratio
     if image_size:
         image_config_kwargs["image_size"] = image_size
-    
+
     if image_config_kwargs:
         config_kwargs["image_config"] = types.ImageConfig(**image_config_kwargs)
-    
+
     config = types.GenerateContentConfig(**config_kwargs)
-    
+
     response = client.models.generate_content(
         model=model,
         contents=[instruction, input_image],
         config=config,
     )
-    
+
     text_response = None
     image_saved = False
-    
+
     for part in response.parts:
         if part.text is not None:
             text_response = part.text
@@ -86,10 +86,10 @@ def edit_image(
             image = part.as_image()
             image.save(output_path)
             image_saved = True
-    
+
     if not image_saved:
         raise RuntimeError("No image was generated. Check your instruction and try again.")
-    
+
     return text_response
 
 
@@ -118,9 +118,9 @@ def main():
         choices=["1K", "2K", "4K"],
         help="Output resolution"
     )
-    
+
     args = parser.parse_args()
-    
+
     try:
         text = edit_image(
             input_path=args.input,
@@ -130,11 +130,11 @@ def main():
             aspect_ratio=args.aspect,
             image_size=args.size,
         )
-        
+
         print(f"Edited image saved to: {args.output}")
         if text:
             print(f"Model response: {text}")
-            
+
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)

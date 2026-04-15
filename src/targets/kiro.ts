@@ -7,19 +7,19 @@ export async function writeKiroBundle(outputRoot: string, bundle: KiroBundle): P
   const paths = resolveKiroPaths(outputRoot)
   await ensureDir(paths.kiroDir)
 
-  // Write agents
+  // 写入智能体
   if (bundle.agents.length > 0) {
     for (const agent of bundle.agents) {
-      // Validate name doesn't escape agents directory
+      // 验证名称不会逃逸出 agents 目录
       validatePathSafe(agent.name, "agent")
 
-      // Write agent JSON config
+      // 写入智能体 JSON 配置
       await writeJson(
         path.join(paths.agentsDir, `${sanitizePathName(agent.name)}.json`),
         agent.config,
       )
 
-      // Write agent prompt file
+      // 写入智能体 prompt 文件
       await writeText(
         path.join(paths.agentsDir, "prompts", `${sanitizePathName(agent.name)}.md`),
         agent.promptContent + "\n",
@@ -27,7 +27,7 @@ export async function writeKiroBundle(outputRoot: string, bundle: KiroBundle): P
     }
   }
 
-  // Write generated skills (from commands)
+  // 写入生成的 skills（由命令转换而来）
   if (bundle.generatedSkills.length > 0) {
     for (const skill of bundle.generatedSkills) {
       validatePathSafe(skill.name, "skill")
@@ -38,13 +38,13 @@ export async function writeKiroBundle(outputRoot: string, bundle: KiroBundle): P
     }
   }
 
-  // Copy skill directories (pass-through)
+  // 复制 skill 目录（透传）
   if (bundle.skillDirs.length > 0) {
     for (const skill of bundle.skillDirs) {
       validatePathSafe(skill.name, "skill directory")
       const destDir = path.join(paths.skillsDir, sanitizePathName(skill.name))
 
-      // Validate destination doesn't escape skills directory
+      // 验证目标路径不会逃逸出 skills 目录
       const resolvedDest = path.resolve(destDir)
       if (!resolvedDest.startsWith(path.resolve(paths.skillsDir))) {
         console.warn(`Warning: Skill name "${skill.name}" escapes .kiro/skills/. Skipping.`)
@@ -58,7 +58,7 @@ export async function writeKiroBundle(outputRoot: string, bundle: KiroBundle): P
     }
   }
 
-  // Write steering files
+  // 写入 steering 文件
   if (bundle.steeringFiles.length > 0) {
     for (const file of bundle.steeringFiles) {
       validatePathSafe(file.name, "steering file")
@@ -69,7 +69,7 @@ export async function writeKiroBundle(outputRoot: string, bundle: KiroBundle): P
     }
   }
 
-  // Write MCP servers to mcp.json
+  // 将 MCP 服务器写入 mcp.json
   if (Object.keys(bundle.mcpServers).length > 0) {
     const mcpPath = path.join(paths.settingsDir, "mcp.json")
     const backupPath = await backupFile(mcpPath)
@@ -77,7 +77,7 @@ export async function writeKiroBundle(outputRoot: string, bundle: KiroBundle): P
       console.log(`Backed up existing mcp.json to ${backupPath}`)
     }
 
-    // Merge with existing mcp.json if present
+    // 如果存在现有的 mcp.json，则进行合并
     let existingConfig: Record<string, unknown> = {}
     if (await pathExists(mcpPath)) {
       try {
@@ -98,7 +98,7 @@ export async function writeKiroBundle(outputRoot: string, bundle: KiroBundle): P
 
 function resolveKiroPaths(outputRoot: string) {
   const base = path.basename(outputRoot)
-  // If already pointing at .kiro, write directly into it
+  // 如果已经指向 .kiro，则直接写入
   if (base === ".kiro") {
     return {
       kiroDir: outputRoot,
@@ -108,7 +108,7 @@ function resolveKiroPaths(outputRoot: string) {
       settingsDir: path.join(outputRoot, "settings"),
     }
   }
-  // Otherwise nest under .kiro
+  // 否则嵌套在 .kiro 下
   const kiroDir = path.join(outputRoot, ".kiro")
   return {
     kiroDir,

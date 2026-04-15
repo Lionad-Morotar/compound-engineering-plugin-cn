@@ -1,6 +1,6 @@
 ---
 name: security-sentinel
-description: Security audits and vulnerability assessments
+description: 安全审计与漏洞评估
 model: claude-sonnet-4-20250514
 ---
 

@@ -1,24 +1,24 @@
-# Tier: Terminal Recording
+# 层级：终端录制
 
-Record a terminal session using VHS (charmbracelet/vhs) to produce a GIF demo.
+使用 VHS（charmbracelet/vhs）录制终端会话，生成 GIF 演示。
 
-**Best for:** CLI tools, scripts, command-line features with interaction or motion (typing, streaming output, progressive rendering).
-**Output:** GIF (direct from VHS)
-**Label:** "Demo"
-**Required tools:** vhs
+**最适合：** CLI 工具、脚本、具有交互或动态效果的命令行功能（打字、流式输出、渐进渲染）。
+**输出：** GIF（直接由 VHS 生成）
+**标签：** "Demo"
+**必需工具：** vhs
 
-## Step 1: Plan the Recording
+## 步骤 1：规划录制
 
-Before generating a .tape file, determine:
+在生成 .tape 文件之前，先确定：
 
-- **What command(s) to run** -- The actual product command, not test commands. "I ran npm test" is test evidence, not a demo.
-- **Expected output** -- What the terminal should show when the command succeeds.
-- **Terminal dimensions** -- Wide enough for the longest output line, tall enough to avoid scrolling.
-- **Timing** -- Target 5-10 seconds total. Enough sleep after each command for output to render.
+- **运行什么命令** —— 实际的产品命令，不是测试命令。"我运行了 npm test" 是测试证据，不是演示。
+- **预期输出** —— 命令成功时终端应显示的内容。
+- **终端尺寸** —— 宽度足以容纳最长的输出行，高度足以避免滚动。
+- **时长** —— 目标总时长 5-10 秒。每条命令后留出足够的 sleep 时间让输出渲染。
 
-## Step 2: Generate .tape File
+## 步骤 2：生成 .tape 文件
 
-Write a VHS tape file to `[RUN_DIR]/demo.tape`:
+将 VHS tape 文件写入 `[RUN_DIR]/demo.tape`：
 
 ```tape
 Output [RUN_DIR]/demo.gif
@@ -29,60 +29,60 @@ Set Height 500
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 40ms
 
-# Hide boring setup
+# 隐藏无聊的准备步骤
 Hide
 Type "cd /path/to/project"
 Enter
 Sleep 500ms
 Show
 
-# The demo
+# 演示
 Type "your-cli-command --flag value"
 Sleep 500ms
 Enter
 Sleep 3s
 
-# Let viewer read the output
+# 让观众有时间阅读输出
 Sleep 2s
 ```
 
-**Key .tape directives:**
-- `Output [path]` -- Where to write the GIF (must be first line)
-- `Set FontSize [14-18]` -- Larger for readability
-- `Set Width/Height [pixels]` -- Match content needs
-- `Set Theme [name]` -- "Catppuccin Mocha" or "Dracula" are readable defaults
-- `Set TypingSpeed [ms]` -- 30-50ms feels natural
-- `Hide`/`Show` -- Skip boring setup (cd, source, npm install)
-- `Type [text]` -- Types characters (does not execute)
-- `Enter` -- Presses enter (executes the typed command)
-- `Sleep [duration]` -- Wait for output to render
+**关键 .tape 指令：**
+- `Output [path]` —— GIF 输出位置（必须是第一行）
+- `Set FontSize [14-18]` —— 越大越易读
+- `Set Width/Height [pixels]` —— 根据内容需求调整
+- `Set Theme [name]` —— "Catppuccin Mocha" 或 "Dracula" 是易读的默认主题
+- `Set TypingSpeed [ms]` —— 30-50ms 感觉自然
+- `Hide`/`Show` —— 跳过无聊的准备步骤（cd、source、npm install）
+- `Type [text]` —— 输入字符（不执行）
+- `Enter` —— 按下回车（执行已输入的命令）
+- `Sleep [duration]` —— 等待输出渲染
 
-**Avoid:**
-- Non-deterministic output (random IDs, timestamps that change between runs)
-- Commands that require interactive input (prompts, password entry)
-- Very long output that scrolls off screen
+**避免：**
+- 非确定性输出（随机 ID、每次运行都会变化的时间戳）
+- 需要交互式输入的命令（提示、密码输入）
+- 过长导致滚出屏幕的输出
 
-## Step 3: Run VHS
+## 步骤 3：运行 VHS
 
-Use the capture pipeline script to execute the tape file and validate output:
+使用 capture pipeline 脚本执行 tape 文件并验证输出：
 
 ```bash
 python3 scripts/capture-demo.py terminal-recording --output [RUN_DIR]/demo.gif --tape [RUN_DIR]/demo.tape
 ```
 
-The script runs VHS, validates the output exists, and reports the file size. If the GIF exceeds 10 MB, reduce by adjusting the .tape: smaller terminal dimensions (`Set Width/Height`), shorter recording (fewer sleeps), or lower font size. Re-run.
+脚本会运行 VHS，验证输出是否存在，并报告文件大小。如果 GIF 超过 10 MB，通过调整 .tape 文件来减小：更小的终端尺寸（`Set Width/Height`）、更短的录制时长（减少 sleep）、或更小的字体大小。然后重新运行。
 
-## Step 4: Quality Check
+## 步骤 4：质量检查
 
-Read the generated GIF to verify:
+读取生成的 GIF 以验证：
 
-1. Commands are visible and readable
-2. Output renders completely (not cut off)
-3. The feature being demonstrated is clearly shown
-4. No secrets, credentials, or sensitive paths are visible
+1. 命令可见且清晰可读
+2. 输出完整渲染（没有被截断）
+3. 演示的功能清晰展示
+4. 没有暴露密钥、凭据或敏感路径
 
-If quality is poor, revise the .tape file and re-record.
+如果质量不佳，修改 .tape 文件并重新录制。
 
-**If VHS fails** (crashes, produces empty GIF, or the command being demonstrated fails): fall back to the screenshot reel tier. Write the same commands and expected output as text frames and stitch via silicon + ffmpeg. If silicon is also unavailable, fall back to static screenshots.
+**如果 VHS 失败**（崩溃、生成空 GIF、或被演示的命令本身失败）：回退到 screenshot reel 层级。将相同的命令和预期输出写成文本帧，通过 silicon + ffmpeg 拼接。如果 silicon 也不可用，回退到静态截图。
 
-Proceed to `references/upload-and-approval.md`.
+继续阅读 `references/upload-and-approval.md`。

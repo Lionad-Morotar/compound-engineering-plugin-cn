@@ -5,7 +5,7 @@ import path from "path"
 import { loadClaudeHome } from "../src/parsers/claude-home"
 
 describe("loadClaudeHome", () => {
-  test("loads personal skills, commands, and MCP servers", async () => {
+  test("加载个人 skill、命令和 MCP 服务器", async () => {
     const tempHome = await fs.mkdtemp(path.join(os.tmpdir(), "claude-home-"))
     const skillDir = path.join(tempHome, "skills", "reviewer")
     const commandsDir = path.join(tempHome, "commands")
@@ -44,7 +44,7 @@ describe("loadClaudeHome", () => {
     expect(config.mcpServers.context7?.url).toBe("https://mcp.context7.com/mcp")
   })
 
-  test("keeps personal skill directory names stable even when frontmatter name differs", async () => {
+  test("即使 frontmatter 名称不同，也保持个人 skill 目录名称稳定", async () => {
     const tempHome = await fs.mkdtemp(path.join(os.tmpdir(), "claude-home-skill-name-"))
     const skillDir = path.join(tempHome, "skills", "reviewer")
 
@@ -62,7 +62,7 @@ describe("loadClaudeHome", () => {
     expect(config.skills[0]?.argumentHint).toBe("[topic]")
   })
 
-  test("keeps personal skills when frontmatter is malformed", async () => {
+  test("frontmatter 格式错误时仍保留个人 skill", async () => {
     const tempHome = await fs.mkdtemp(path.join(os.tmpdir(), "claude-home-skill-yaml-"))
     const skillDir = path.join(tempHome, "skills", "reviewer")
 

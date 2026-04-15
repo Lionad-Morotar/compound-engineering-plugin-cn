@@ -15,7 +15,7 @@ async function exists(filePath: string): Promise<boolean> {
 }
 
 describe("writeCopilotBundle", () => {
-  test("writes agents, generated skills, copied skills, and MCP config", async () => {
+  test("写入智能体、生成的 skill、复制的 skill 和 MCP 配置", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "copilot-test-"))
     const bundle: CopilotBundle = {
       agents: [
@@ -71,7 +71,7 @@ describe("writeCopilotBundle", () => {
     expect(mcpContent.mcpServers.playwright.command).toBe("npx")
   })
 
-  test("agents use .agent.md file extension", async () => {
+  test("智能体使用 .agent.md 文件扩展名", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "copilot-ext-"))
     const bundle: CopilotBundle = {
       agents: [{ name: "test-agent", content: "Agent content" }],
@@ -82,11 +82,11 @@ describe("writeCopilotBundle", () => {
     await writeCopilotBundle(tempRoot, bundle)
 
     expect(await exists(path.join(tempRoot, ".github", "agents", "test-agent.agent.md"))).toBe(true)
-    // Should NOT create a plain .md file
+    // 不应创建普通的 .md 文件
     expect(await exists(path.join(tempRoot, ".github", "agents", "test-agent.md"))).toBe(false)
   })
 
-  test("writes directly into .github output root without double-nesting", async () => {
+  test("直接写入 .github 输出根目录，避免双重嵌套", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "copilot-home-"))
     const githubRoot = path.join(tempRoot, ".github")
     const bundle: CopilotBundle = {
@@ -99,11 +99,11 @@ describe("writeCopilotBundle", () => {
 
     expect(await exists(path.join(githubRoot, "agents", "reviewer.agent.md"))).toBe(true)
     expect(await exists(path.join(githubRoot, "skills", "plan", "SKILL.md"))).toBe(true)
-    // Should NOT double-nest under .github/.github
+    // 不应在 .github/.github 下双重嵌套
     expect(await exists(path.join(githubRoot, ".github"))).toBe(false)
   })
 
-  test("handles empty bundles gracefully", async () => {
+  test("优雅处理空 bundle", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "copilot-empty-"))
     const bundle: CopilotBundle = {
       agents: [],
@@ -115,7 +115,7 @@ describe("writeCopilotBundle", () => {
     expect(await exists(tempRoot)).toBe(true)
   })
 
-  test("writes multiple agents as separate .agent.md files", async () => {
+  test("将多个智能体写入为独立的 .agent.md 文件", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "copilot-multi-"))
     const githubRoot = path.join(tempRoot, ".github")
     const bundle: CopilotBundle = {
@@ -135,12 +135,12 @@ describe("writeCopilotBundle", () => {
     expect(await exists(path.join(githubRoot, "agents", "code-simplicity-reviewer.agent.md"))).toBe(true)
   })
 
-  test("backs up existing copilot-mcp-config.json before overwriting", async () => {
+  test("在覆盖前备份现有的 copilot-mcp-config.json", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "copilot-backup-"))
     const githubRoot = path.join(tempRoot, ".github")
     await fs.mkdir(githubRoot, { recursive: true })
 
-    // Write an existing config
+    // 写入已有配置
     const mcpPath = path.join(githubRoot, "copilot-mcp-config.json")
     await fs.writeFile(mcpPath, JSON.stringify({ mcpServers: { old: { type: "local", command: "old-cmd", tools: ["*"] } } }))
 
@@ -155,17 +155,17 @@ describe("writeCopilotBundle", () => {
 
     await writeCopilotBundle(githubRoot, bundle)
 
-    // New config should have the new content
+    // 新配置应包含新内容
     const newContent = JSON.parse(await fs.readFile(mcpPath, "utf8"))
     expect(newContent.mcpServers.newServer.command).toBe("new-cmd")
 
-    // A backup file should exist
+    // 应存在备份文件
     const files = await fs.readdir(githubRoot)
     const backupFiles = files.filter((f) => f.startsWith("copilot-mcp-config.json.bak."))
     expect(backupFiles.length).toBeGreaterThanOrEqual(1)
   })
 
-  test("transforms Task calls in copied SKILL.md files", async () => {
+  test("在复制的 SKILL.md 文件中转换 Task 调用", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "copilot-skill-transform-"))
     const sourceSkillDir = path.join(tempRoot, "source-skill")
     await fs.mkdir(sourceSkillDir, { recursive: true })
@@ -197,13 +197,13 @@ Run these research agents:
       "utf8",
     )
 
-    expect(installedSkill).toContain("Use the repo-research-analyst skill to: feature_description")
-    expect(installedSkill).toContain("Use the learnings-researcher skill to: feature_description")
-    expect(installedSkill).toContain("Use the code-simplicity-reviewer skill")
+    expect(installedSkill).toContain("使用 repo-research-analyst skill 来: feature_description")
+    expect(installedSkill).toContain("使用 learnings-researcher skill 来: feature_description")
+    expect(installedSkill).toContain("使用 code-simplicity-reviewer skill")
     expect(installedSkill).not.toContain("Task compound-engineering:")
   })
 
-  test("removes stale plugin MCP servers on re-install", async () => {
+  test("重新安装时移除过期的插件 MCP 服务器", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "copilot-converge-"))
     const githubRoot = path.join(tempRoot, ".github")
 
@@ -228,7 +228,7 @@ Run these research agents:
     expect(result.mcpServers.old).toBeUndefined()
   })
 
-  test("cleans up all plugin MCP servers when bundle has none", async () => {
+  test("当 bundle 不包含任何 MCP 服务器时清理所有插件 MCP 服务器", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "copilot-zero-"))
     const githubRoot = path.join(tempRoot, ".github")
 
@@ -242,7 +242,7 @@ Run these research agents:
       agents: [],
       generatedSkills: [],
       skillDirs: [],
-      // No mcpConfig
+      // 无 mcpConfig
     }
 
     await writeCopilotBundle(tempRoot, bundle1)
@@ -253,12 +253,12 @@ Run these research agents:
     expect(result._compound_managed_mcp).toEqual([])
   })
 
-  test("does not prune untracked user config when plugin has zero MCP servers", async () => {
+  test("当插件没有 MCP 服务器时不删除未跟踪的用户配置", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "copilot-untracked-"))
     const githubRoot = path.join(tempRoot, ".github")
     await fs.mkdir(githubRoot, { recursive: true })
 
-    // Pre-existing user config with no tracking key (never had the plugin before)
+    // 预先存在的用户配置，没有跟踪键（之前未安装过该插件）
     await fs.writeFile(
       path.join(githubRoot, "copilot-mcp-config.json"),
       JSON.stringify({
@@ -266,7 +266,7 @@ Run these research agents:
       }),
     )
 
-    // Plugin installs with zero MCP servers
+    // 插件安装时无 MCP 服务器
     await writeCopilotBundle(githubRoot, {
       agents: [],
       generatedSkills: [],
@@ -278,28 +278,28 @@ Run these research agents:
     expect(result._compound_managed_mcp).toEqual([])
   })
 
-  test("preserves user servers across zero-MCP-then-MCP round trip", async () => {
+  test("在零 MCP -> 有 MCP 的往返过程中保留用户服务器", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "copilot-roundtrip-"))
     const githubRoot = path.join(tempRoot, ".github")
     const mcpPath = path.join(githubRoot, "copilot-mcp-config.json")
 
-    // 1. Install with plugin MCP
+    // 1. 安装带插件 MCP 的版本
     await writeCopilotBundle(tempRoot, {
       agents: [], generatedSkills: [], skillDirs: [],
       mcpConfig: { plugin: { type: "local", command: "plugin-server", tools: ["*"] } },
     })
 
-    // 2. User adds their own server
+    // 2. 用户添加自己的服务器
     const afterInstall = JSON.parse(await fs.readFile(mcpPath, "utf8"))
     afterInstall.mcpServers["user-tool"] = { type: "local", command: "my-tool", tools: ["*"] }
     await fs.writeFile(mcpPath, JSON.stringify(afterInstall))
 
-    // 3. Install with zero plugin MCP
+    // 3. 安装零插件 MCP 版本
     await writeCopilotBundle(tempRoot, {
       agents: [], generatedSkills: [], skillDirs: [],
     })
 
-    // 4. Install with plugin MCP again
+    // 4. 再次安装带插件 MCP 的版本
     await writeCopilotBundle(tempRoot, {
       agents: [], generatedSkills: [], skillDirs: [],
       mcpConfig: { new_plugin: { type: "local", command: "new-plugin", tools: ["*"] } },
@@ -311,12 +311,12 @@ Run these research agents:
     expect(result.mcpServers.plugin).toBeUndefined()
   })
 
-  test("preserves user-added MCP servers across re-installs", async () => {
+  test("在重新安装过程中保留用户添加的 MCP 服务器", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "copilot-user-mcp-"))
     const githubRoot = path.join(tempRoot, ".github")
     await fs.mkdir(githubRoot, { recursive: true })
 
-    // User has their own MCP server alongside plugin-managed ones (tracking key present)
+    // 用户自己的 MCP 服务器与插件管理的服务器并存（跟踪键已存在）
     await fs.writeFile(
       path.join(githubRoot, "copilot-mcp-config.json"),
       JSON.stringify({
@@ -339,12 +339,12 @@ Run these research agents:
     expect(result.mcpServers.plugin).toBeDefined()
   })
 
-  test("prunes stale servers from legacy config without tracking key", async () => {
+  test("从没有跟踪键的遗留配置中清理过期服务器", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "copilot-legacy-"))
     const githubRoot = path.join(tempRoot, ".github")
     await fs.mkdir(githubRoot, { recursive: true })
 
-    // Simulate old writer output: has mcpServers but no _compound_managed_mcp
+    // 模拟旧写入器输出：有 mcpServers 但没有 _compound_managed_mcp
     await fs.writeFile(
       path.join(githubRoot, "copilot-mcp-config.json"),
       JSON.stringify({
@@ -371,7 +371,7 @@ Run these research agents:
     expect(result._compound_managed_mcp).toEqual(["fresh"])
   })
 
-  test("creates skill directories with SKILL.md", async () => {
+  test("创建带 SKILL.md 的 skill 目录", async () => {
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "copilot-genskill-"))
     const bundle: CopilotBundle = {
       agents: [],

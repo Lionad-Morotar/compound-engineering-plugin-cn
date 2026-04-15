@@ -1,6 +1,6 @@
 ---
 name: disabled-skill
-description: A skill with model invocation disabled
+description: 一个禁用了模型调用的 skill
 disable-model-invocation: true
 ---
 

@@ -3,75 +3,75 @@ date: 2026-03-15
 topic: ce-ideate-skill
 ---
 
-# ce:ideate — Open-Ended Ideation Skill
+# ce:ideate — 开放式构思 skill
 
-## Problem Frame
+## 问题框架
 
-The ce:brainstorm skill is reactive — the user brings an idea, and the skill helps refine it through collaborative dialogue. There is no workflow for the opposite direction: having the AI proactively generate ideas by deeply understanding the project and then filtering them through critical self-evaluation. Users currently achieve this through ad-hoc prompting (e.g., "come up with 100 ideas and give me your best 10"), but that approach has no codebase grounding, no structured output, no durable artifact, and no connection to the ce:* workflow pipeline.
+ce:brainstorm skill 是反应式的 — 用户带来一个想法，skill 通过协作对话帮助完善它。目前没有相反方向的工作流：让 AI 通过深入理解项目主动生成想法，然后通过批判性自我评估过滤它们。用户目前通过临时提示来实现这一点（例如，"想出 100 个想法，给我最好的 10 个"），但这种方法没有代码库基础、没有结构化输出、没有持久成果物，也没有与 ce:* 工作流管道的连接。
 
-## Requirements
+## 需求
 
-- R1. ce:ideate is a standalone skill, separate from ce:brainstorm, with its own SKILL.md in `plugins/compound-engineering/skills/ce-ideate/`
-- R2. Accepts an optional freeform argument that serves as a focus hint — can be a concept ("DX improvements"), a path ("plugins/compound-engineering/skills/"), a constraint ("low-complexity quick wins"), or empty for fully open ideation
-- R3. Performs a deep codebase scan before generating ideas, grounding ideation in the actual project state rather than abstract speculation
-- R4. Preserves the user's proven prompt mechanism as the core workflow: generate many ideas first, then systematically and critically reject weak ones, then explain only the surviving ideas in detail
-- R5. Self-critiques the full list, rejecting weak ideas with explicit reasoning — the adversarial filtering step is the core quality mechanism
-- R6. Presents the top 5-7 surviving ideas with structured analysis: description, rationale, downsides, confidence score (0-100%), estimated complexity
-- R7. Includes a brief rejection summary — one-line per rejected idea with the reason — so the user can see what was considered and why it was cut
-- R8. Writes a durable ideation artifact to `docs/ideation/YYYY-MM-DD-<topic>-ideation.md` (or `YYYY-MM-DD-open-ideation.md` when no focus area). This compounds — rejected ideas prevent re-exploring dead ends, and un-acted-on ideas remain available for future sessions.
-- R9. The default volume (~30 ideas, top 5-7 presented) can be overridden by the user's argument (e.g., "give me your top 3" or "go deep, 100 ideas")
-- R10. Handoff options after presenting ideas: brainstorm a selected idea (feeds into ce:brainstorm), refine the ideation (dig deeper, re-evaluate, explore new angles), share to Proof, or end the session
-- R11. Always routes to ce:brainstorm when the user wants to act on an idea — ideation output is never detailed enough to skip requirements refinement
-- R12. Session completion: when ending, offer to commit the ideation doc to the current branch. If the user declines, leave the file uncommitted. Do not create branches or push — just the local commit.
-- R13. Resume behavior: when ce:ideate is invoked, check `docs/ideation/` for ideation docs created within the last 30 days. If a relevant one exists, offer to continue from it (add new ideas, revisit rejected ones, act on un-explored ideas) or start fresh.
-- R14. Present the surviving candidates to the user before writing the durable ideation artifact, so the user can ask questions or lightly reshape the candidate set before it is archived
-- R15. The ideation artifact must be written or updated before any downstream handoff, Proof sharing, or session end, even though the initial survivor presentation happens first
-- R16. Refine routes based on intent: "add more ideas" or "explore new angles" returns to generation (Phase 2), "re-evaluate" or "raise the bar" returns to critique (Phase 3), "dig deeper on idea #N" expands that idea's analysis in place. The ideation doc is updated after each refinement when the refined state is being preserved
-- R17. Uses agent intelligence to improve ideation quality, but only as support for the core prompt mechanism rather than as a replacement for it
-- R18. Uses existing research agents for codebase grounding, but ideation and critique sub-agents are prompt-defined roles with distinct perspectives rather than forced reuse of existing named review agents
-- R19. When sub-agents are used for ideation, each one receives the same grounding summary, the user focus hint, and the current volume target
-- R20. Focus hints influence both candidate generation and final filtering; they are not only an evaluation-time bias
-- R21. Ideation sub-agents return ideas in a standardized structured format so the orchestrator can merge, dedupe, and reason over them consistently
-- R22. The orchestrator owns final scoring, ranking, and survivor decisions across the merged idea set; sub-agents may emit lightweight local signals, but they do not authoritatively rank their own ideas
-- R23. Distinct ideation perspectives should be created through prompt framing methods that encourage creative spread without over-constraining the workflow; examples include friction, unmet need, inversion, assumption-breaking, leverage, and extreme-case prompts
-- R24. The skill does not hardcode a fixed number of sub-agents for all runs; it should use the smallest useful set that preserves diversity without overwhelming the orchestrator's context window
-- R25. When the user picks an idea to brainstorm, the ideation doc is updated to mark that idea as "explored" with a reference to the resulting brainstorm session date, so future revisits show which ideas have been acted on.
+- R1. ce:ideate 是一个独立的 skill，与 ce:brainstorm 分开，有自己的 SKILL.md 位于 `plugins/compound-engineering/skills/ce-ideate/`
+- R2. 接受一个可选的自由格式参数作为焦点提示 — 可以是一个概念（"DX 改进"）、一个路径（"plugins/compound-engineering/skills/"）、一个约束（"低复杂度快速获胜"），或为空以实现完全开放的构思
+- R3. 在生成想法之前执行深度代码库扫描，将构思扎根于实际项目状态，而不是抽象猜测
+- R4. 保留用户经过验证的提示机制作为核心工作流：首先生成大量想法，然后系统性地批判性地拒绝弱想法，然后只详细解释幸存的想法
+- R5. 对完整列表进行自我批判，以明确的理由拒绝弱想法 — 对抗性过滤步骤是核心质量机制
+- R6. 展示前 5-7 个幸存想法，并附带结构化分析：描述、理由、缺点、置信度评分（0-100%）、估计复杂度
+- R7. 包含一个简短的拒绝摘要 — 每个被拒绝的想法一行并附带理由 — 以便用户可以看到考虑了什么以及为什么被砍掉
+- R8. 将持久的构思成果物写入 `docs/ideation/YYYY-MM-DD-<topic>-ideation.md`（当没有焦点区域时为 `YYYY-MM-DD-open-ideation.md`）。这是可累积的 — 被拒绝的想法防止重新探索死胡同，未执行的想法在未来的会话中仍然可用。
+- R9. 默认数量（约 30 个想法，展示前 5-7 个）可以被用户的参数覆盖（例如，"给我前 3 个" 或 "深入，100 个想法"）
+- R10. 展示想法后的交接选项：brainstorm 一个选定的想法（输入到 ce:brainstorm）、细化构思（深入、重新评估、探索新角度）、分享到 Proof 或结束会话
+- R11. 当用户想要执行某个想法时，始终路由到 ce:brainstorm — 构思输出永远不够详细，不能跳过需求细化
+- R12. 会话完成：结束时，提供将构思文档提交到当前分支。如果用户拒绝，则保留文件未提交状态。不要创建分支或推送 — 只做本地提交。
+- R13. 恢复行为：当调用 ce:ideate 时，检查 `docs/ideation/` 中最近 30 天内创建的构思文档。如果存在相关文档，提供从它继续（添加新想法、重新审视被拒绝的、执行未探索的）或从头开始的选项。
+- R14. 在写入持久构思成果物之前，先将幸存候选者呈现给用户，以便用户在归档前可以提问或轻微调整候选集合
+- R15. 构思成果物必须在任何下游交接、Proof 共享或会话结束之前写入或更新，即使最初的幸存者展示发生在前面
+- R16. 根据意图细化路由："添加更多想法" 或 "探索新角度" 返回生成（Phase 2），"重新评估" 或 "提高标准" 返回批判（Phase 3），"深入挖掘想法 #N" 就地扩展该想法的分析。当细化状态需要保留时，每次细化后更新构思文档
+- R17. 使用智能体智能来提高构思质量，但只作为核心提示机制的辅助，而不是替代
+- R18. 使用现有的研究智能体进行代码库基础构建，但构思和批判子智能体是具有不同视角的提示定义角色，而不是强制复用现有的命名审查智能体
+- R19. 当子智能体用于构思时，每个子智能体接收相同的基础摘要、用户焦点提示和当前数量目标
+- R20. 焦点提示影响候选生成和最终过滤；它们不仅仅是评估时的偏见
+- R21. 构思子智能体以标准化的结构化格式返回想法，以便编排器可以一致地合并、去重和推理
+- R22. 编排器拥有合并想法集合的最终评分、排名和幸存者决策；子智能体可以发出轻量级本地信号，但它们不能权威地为自己的想法排名
+- R23. 不同的构思视角应通过提示框架方法创建，这些方法鼓励创造性扩散而不会过度约束工作流；示例包括摩擦、未满足的需求、反转、打破假设、杠杆和极端情况提示
+- R24. skill 不会为所有运行硬编码固定数量的子智能体；它应该使用最小有用的集合，在保持多样性的同时不会压垮编排器的上下文窗口
+- R25. 当用户选择一个想法进行 brainstorm 时，构思文档会更新以将该想法标记为"已探索"，并引用生成的 brainstorm 会话日期，以便未来的重访显示哪些想法已被执行。
 
-## Success Criteria
+## 成功标准
 
-- A user can invoke `/ce:ideate` with no arguments on any project and receive genuinely surprising, high-quality improvement ideas grounded in the actual codebase
-- Ideas that survive the filter are meaningfully better than what the user would get from a naive "give me 10 ideas" prompt
-- The workflow uses agent intelligence to widen the candidate pool without obscuring the core generate -> reject -> survivors mechanism
-- The user sees and can question the surviving candidates before they are written into the durable artifact
-- The ideation artifact persists and provides value when revisited weeks later
-- The skill composes naturally with the existing pipeline: ideate → brainstorm → plan → work
+- 用户可以在任何项目上不带参数调用 `/ce:ideate`，并收到真正令人惊讶的、高质量的、扎根于实际代码库的改进想法
+- 通过过滤幸存的想法比用户从简单的"给我 10 个想法"提示中获得的质量要高得多
+- 工作流使用智能体智能来扩大候选池，而不会掩盖核心的生成 -> 拒绝 -> 幸存者机制
+- 用户在幸存候选者被写入持久成果物之前可以看到并质疑它们
+- 构思成果物持久存在，并在几周后重新访问时提供价值
+- skill 与现有管道自然组合：ideate → brainstorm → plan → work
 
-## Scope Boundaries
+## 范围边界
 
-- ce:ideate does NOT produce requirements, plans, or code — it produces ranked ideas
-- ce:ideate does NOT modify ce:brainstorm's behavior — discovery of ce:ideate is handled through the skill description and catalog, not by altering other skills
-- The skill does not do external research (competitive analysis, similar projects) in v1 — this could be a future enhancement but adds cost and latency without proven need
-- No configurable depth modes in v1 — fixed volume with argument-based override is sufficient
+- ce:ideate 不产生需求、计划或代码 — 它产生排名后的想法
+- ce:ideate 不修改 ce:brainstorm 的行为 — ce:ideate 的发现通过 skill 描述和目录处理，而不是通过更改其他 skills
+- v1 不进行外部研究（竞争分析、类似项目）— 这可能是未来的增强功能，但在没有证明需求的情况下增加了成本和延迟
+- v1 没有可配置的深度模式 — 固定数量加上基于参数的覆盖已经足够
 
-## Key Decisions
+## 关键决策
 
-- **Standalone skill, not a mode within ce:brainstorm**: The workflows are fundamentally different cognitive modes (proactive/divergent vs. reactive/convergent) with different phases, outputs, and success criteria. Combining them would make ce:brainstorm harder to maintain and blur its identity.
-- **Durable artifact in docs/ideation/**: Discarding ideation results is anti-compounding. The file is cheap to write and provides value when revisiting un-acted-on ideas or avoiding re-exploration of rejected ones.
-- **Artifact written after candidate review, not before initial presentation**: The first survivor presentation is collaborative review, not archival finalization. The artifact should be written only after the candidate set is good enough to preserve, but always before handoff, sharing, or session end.
-- **Always route to ce:brainstorm for follow-up**: At ideation depth, ideas are one-paragraph concepts — never detailed enough to skip requirements refinement.
-- **Survivors + rejection summary output format**: Full transparency on what was considered without overwhelming with detailed analysis of rejected ideas.
-- **Freeform optional argument**: A concept, a path, or nothing at all — the skill interprets whatever it gets as context. No artificial distinction between "focus area" and "target path."
-- **Agent intelligence as support, not replacement**: The value comes from the proven ideation-and-rejection mechanism. Parallel sub-agents help produce a richer candidate pool and stronger critique, but the orchestrator remains responsible for synthesis, scoring, and final ranking.
+- **独立 skill，而不是 ce:brainstorm 中的模式**：工作流是根本不同的认知模式（主动/发散 vs. 反应/收敛），具有不同的阶段、输出和成功标准。将它们结合起来会使 ce:brainstorm 更难维护并模糊其身份。
+- **`docs/ideation/` 中的持久成果物**：丢弃构思结果是反累积的。文件写入成本低廉，在重新访问未执行的想法或避免重新探索被拒绝的想法时提供价值。
+- **在候选者审查之后、初始展示之前写入成果物**：第一次幸存者展示是协作审查，而不是归档定稿。成果物只应在候选集合足够好以保存时才写入，但始终在交接、共享或会话结束之前。
+- **始终路由到 ce:brainstorm 进行跟进**：在构思深度，想法是一段话的概念 — 永远不够详细，不能跳过需求细化。
+- **幸存者 + 拒绝摘要输出格式**：对考虑了什么完全透明，而不会因被拒绝想法的详细分析而压倒用户。
+- **自由格式可选参数**：一个概念、一个路径，或什么都没有 — skill 将收到的任何内容解释为上下文。"焦点区域"和"目标路径"之间没有人为区分。
+- **智能体智能作为辅助，而非替代**：价值来自经过验证的构思-拒绝机制。并行子智能体有助于产生更丰富的候选池和更强的批判，但编排器仍然负责综合、评分和最终排名。
 
-## Outstanding Questions
+## 未决问题
 
-### Deferred to Planning
+### 推迟到规划
 
-- [Affects R3][Technical] Which research agents should always run for codebase grounding in v1 beyond `repo-research-analyst` and `learnings-researcher`, if any?
-- [Affects R21][Technical] What exact structured output schema should ideation sub-agents return so the orchestrator can merge and score consistently without overfitting the format too early?
-- [Affects R6][Technical] Should the structured analysis per surviving idea include "suggested next steps" or "what this would unlock" beyond the current fields (description, rationale, downsides, confidence, complexity)?
-- [Affects R2][Technical] How should the skill detect volume overrides in the freeform argument vs. focus-area hints? Simple heuristic or explicit parsing?
+- [影响 R3][技术] 除 `repo-research-analyst` 和 `learnings-researcher` 之外，v1 中哪些研究智能体应始终运行以进行代码库基础构建？
+- [影响 R21][技术] 构思子智能体应返回什么确切的结构化输出模式，以便编排器可以一致地合并和评分而不会过早过度拟合格式？
+- [影响 R6][技术] 每个幸存想法的结构化分析是否应包括"建议的后续步骤"或"这将解锁什么"，超出当前字段（描述、理由、缺点、置信度、复杂度）？
+- [影响 R2][技术] skill 应如何在自由格式参数中检测数量覆盖与焦点区域提示？简单启发式还是显式解析？
 
-## Next Steps
+## 下一步
 
-→ `/ce:plan` for structured implementation planning
+→ `/ce:plan` 进行结构化实施规划

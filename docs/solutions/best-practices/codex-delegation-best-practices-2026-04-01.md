@@ -1,16 +1,16 @@
 ---
-title: "Codex Delegation Best Practices"
+title: "Codex 委托最佳实践"
 date: 2026-04-01
 category: best-practices
-module: "Codex delegation / skill design"
+module: "Codex 委托 / skill 设计"
 problem_type: best_practice
 component: tooling
 severity: medium
 applies_when:
-  - Designing delegation to external models (Codex, future delegates) in orchestrator skills
-  - Authoring or editing SKILL.md files where token cost matters
-  - Choosing whether to delegate plan execution or implement directly
-  - Writing delegation prompts for secondary agents
+  - 在编排器 skill 中设计对外部模型（Codex、未来的委托方）的委托
+  - 编写或编辑关注 token 成本的 SKILL.md 文件
+  - 选择将计划执行委托出去还是直接实现
+  - 为次级智能体编写委托提示词
 tags:
   - codex-delegation
   - token-economics
@@ -21,183 +21,183 @@ tags:
   - ce-work-beta
 ---
 
-# Codex Delegation Best Practices
+# Codex 委托最佳实践
 
-## Context
+## 背景
 
-Over six iterations of evaluation building Codex delegation into `ce-work-beta`, we collected quantitative data on the token economics of orchestrating work between Claude Code (the orchestrator) and Codex (the delegated executor). The core question: when does delegating plan units to Codex actually save Claude tokens, and what architectural patterns control the cost?
+在将 Codex 委托构建到 `ce-work-beta` 的六次评估迭代中，我们收集了关于在 Claude Code（编排器）和 Codex（被委托执行方）之间编排工作的 token 经济学量化数据。核心问题是：将计划单元委托给 Codex 究竟在何时能节省 Claude token，以及哪些架构模式控制着成本？
 
-The delegation model: `ce-work-beta` receives a plan with N implementation units, then decides whether to execute them directly (standard mode) or delegate them to Codex via `codex exec`. Delegation has a fixed orchestration overhead per batch (prompt file write, codex exec invocation, result classification, commit) of approximately 4-5k Claude tokens. Each unit of code Claude does not write saves roughly 3-5k tokens. The crossover depends on how many units are batched per delegation call.
+委托模型：`ce-work-beta` 收到一个包含 N 个实现单元的计划，然后决定是直接执行（标准模式）还是通过 `codex exec` 委托给 Codex。每次批次的委托有固定的编排开销（写入提示词文件、调用 codex exec、结果分类、提交）约 4-5k Claude token。Claude 不编写的每单位代码大约节省 3-5k token。盈亏平衡点取决于每次委托调用批次的单元数量。
 
-The evaluation spanned iterations 1-6, testing small (1-2 units), medium (4 units), large (7 units), and extra-large (10 units) plans in both delegation and standard modes, with real code implementation and test verification in isolated worktrees.
+评估跨越第 1-6 次迭代，测试了小（1-2 个单元）、中（4 个单元）、大（7 个单元）和超大（10 个单元）计划在委托模式和标准模式下的表现，在隔离的 worktree 中进行真实代码实现和测试验证。
 
 ---
 
-## Guidance
+## 指导
 
-### Token Economics
+### Token 经济学
 
-Delegation has a fixed orchestration cost per batch (~4-5k Claude tokens for prompt generation, codex exec, result classification, and commit) and a variable savings per unit (~3-5k Claude tokens of code-writing avoided). The crossover depends on how many units are batched per call.
+委托每次批次有固定的编排成本（约 4-5k Claude token，用于提示词生成、codex exec、结果分类和提交），以及每单位可变的节省（约 3-5k Claude token 的代码编写避免）。盈亏平衡点取决于每次调用批次的单元数量。
 
-**Crossover by plan size:**
+**按计划规模的盈亏平衡点：**
 
-| Plan size | Units | Delegate tokens | Standard tokens | Overhead | Verdict |
+| 计划规模 | 单元数 | 委托 token | 标准 token | 开销 | 结论 |
 |-----------|-------|----------------|-----------------|----------|---------|
-| Small (bug fix) | 1 | 51k | 38k | +34% | Not worth it for token savings |
-| Small (new feature) | 1 | 63k | 42k | +50% | Not worth it for token savings |
-| Medium | 4 | 54k | 53k | +2% | Marginal |
-| Large | 7 | 62k | 62k | +1% | Break-even |
-| Extra-large | 10 | 54k | 62k* | **-13%** | Delegation is cheaper |
+| 小（bug 修复） | 1 | 51k | 38k | +34% | 从节省 token 角度不值得 |
+| 小（新功能） | 1 | 63k | 42k | +50% | 从节省 token 角度不值得 |
+| 中 | 4 | 54k | 53k | +2% | 边际 |
+| 大 | 7 | 62k | 62k | +1% | 持平 |
+| 超大 | 10 | 54k | 62k* | **-13%** | 委托更便宜 |
 
-*Standard mode extrapolated from 7-unit baseline. The XL delegate cost (54k) is lower than the 7-unit standard cost (62k) because orchestration is amortized over more units per batch.
+*标准模式从 7 单元基线外推。超大委托成本（54k）低于 7 单元标准成本（62k），因为编排成本在更多单元/批次中被摊薄。
 
-**How it scales:** Each additional unit in a batch saves ~3-5k Claude tokens while adding zero orchestration cost. The orchestration is per-batch, not per-unit. A 10-unit plan in 2 batches costs ~8-10k in orchestration regardless of whether those batches contain 5 units or 50 lines of code each.
+**规模效应：** 批次中每增加一个单元节省约 3-5k Claude token，同时增加零编排成本。编排是按批次而非按单元的。一个 10 单元计划分 2 个批次执行，无论每批次包含 5 个单元还是每段 50 行代码，编排成本都约为 8-10k。
 
-**The crossover point is ~5-7 units.** Below that, orchestration overhead dominates. Above it, code-writing savings dominate. Users may still choose delegation below the crossover for cost arbitrage (Codex tokens are cheaper than Claude tokens) or coding preference.
+**盈亏平衡点在 ~5-7 个单元。** 低于此值，编排开销占主导。高于此值，代码编写节省占主导。用户仍可能出于成本套利（Codex token 比 Claude token 便宜）或编码偏好在盈亏平衡点以下选择委托。
 
-**Wall clock time cost:** Delegation is 1.7-2.2x slower due to codex exec latency:
+** wall clock 时间成本：** 由于 codex exec 延迟，委托慢 1.7-2.2 倍：
 
-| Plan size | Delegate time | Standard time | Slowdown |
+| 计划规模 | 委托时间 | 标准时间 |  slowdown |
 |-----------|---------------|---------------|----------|
-| Medium (4 units) | 353s | 188s | 1.9x |
-| Large (7 units) | 569s | 254s | 2.2x |
-| Extra-large (10 units) | 574s | ~300s* | ~1.9x |
+| 中（4 单元） | 353s | 188s | 1.9x |
+| 大（7 单元） | 569s | 254s | 2.2x |
+| 超大（10 单元） | 574s | ~300s* | ~1.9x |
 
-**Test coverage cost:** Without explicit testing guidance in the prompt, Codex produces 15-43% fewer tests than Claude. Adding the `<testing>` section to the prompt closed this gap by ~35% on large plans (see Prompt Engineering section below).
+**测试覆盖成本：** 如果没有提示词中的明确测试指导，Codex 产生的测试比 Claude 少 15-43%。在提示词中添加 `<testing>` 部分在大计划上缩小了约 35% 的差距（见下面的提示词工程部分）。
 
-**Evolution across iterations:**
+**迭代演进：**
 
-| Iteration | Architecture | Medium delegate tokens | Change |
+| 迭代 | 架构 | 中等委托 token | 变化 |
 |-----------|-------------|----------------------|--------|
-| 3 | Per-unit loop, all content in SKILL.md body (776 lines) | 58k | Baseline |
-| 4 | Added optimizations to body (~810 lines) | 79k | +38% (worse — body growth overwhelmed savings) |
-| 5 | Extracted to reference file, batched model (514 lines) | 61k | -23% from iter-4, back to baseline |
-| 6 | Added `<testing>` to prompt | 54k | -7% (with better test quality) |
+| 3 | 按单元循环，所有内容在 SKILL.md 正文中（776 行） | 58k | 基线 |
+| 4 | 在正文中添加优化（~810 行） | 79k | +38%（更差——正文增长压倒了节省） |
+| 5 | 提取到参考文件，批次模型（514 行） | 61k | 比 iter-4 低 23%，回到基线 |
+| 6 | 在提示词中添加 `<testing>` | 54k | -7%（且测试质量更好） |
 
-The key lesson from iteration 4: adding content to the skill body increases cost on every tool call. Optimizations that save a few tool calls but add 50+ lines to the body can be net negative.
+第 4 次迭代的关键教训：向 skill 正文中添加内容会增加每次工具调用的成本。节省几次工具调用但向正文添加 50+ 行的优化可能是净负面的。
 
-### Skill Body Size is the Multiplicative Cost Driver
+### Skill 正文大小是乘数成本驱动因素
 
-The dominant formula:
+主导公式：
 
 ```
 total_token_cost ~ skill_body_lines x tokens_per_line x num_tool_calls
 ```
 
-Reducing tool calls helps linearly. Reducing skill body size helps **multiplicatively** because it affects every remaining tool call for the entire session. In iteration 4, adding optimization instructions directly to the SKILL.md body caused a net token *increase* despite the optimizations being structurally sound — the larger body cost more on every subsequent tool call than the optimizations saved.
+减少工具调用在线性上有所帮助。减少 skill 正文大小在**乘数上**有所帮助，因为它会影响整个会话中每次剩余的工具调用。在第 4 次迭代中，尽管优化在结构上是合理的，但将优化指令直接添加到 SKILL.md 正文导致了净 token *增加*——更大的正文在每次后续工具调用上的成本高于优化所节省的。
 
-**Threshold rule:** Move content to a reference file if it exceeds ~50 lines AND is only used in a minority of invocations. Keep always-needed content in the body.
+**阈值规则：** 如果内容超过 ~50 行且仅在少数调用中使用，请将其移到参考文件中。将始终需要的内容保留在正文中。
 
-### Architecture Patterns That Reduce Cost (Ranked by Impact)
+### 降低成本的架构模式（按影响排序）
 
-**1. Extract conditional content to reference files.**
-Moving delegation-specific content (~250 lines) from the SKILL.md body to `references/codex-delegation-workflow.md` shrank the skill from 776 to 514 lines. This saved ~15k Claude tokens per non-delegation run — a 34% body reduction affecting every tool call. The reference is loaded once, only when delegation is active.
+**1. 将条件内容提取到参考文件。**
+将委托特定内容（~250 行）从 SKILL.md 正文移到 `references/codex-delegation-workflow.md`，使 skill 从 776 行缩减到 514 行。这在每次非委托运行中节省了约 15k Claude token——影响每次工具调用的 34% 正文缩减。参考文件仅在委托激活时加载一次。
 
-**2. Batch execution over per-unit execution.**
-Sending all units (or groups of roughly 5) in a single `codex exec` call reduces orchestration from O(N) to O(ceil(N/batch_size)). For a 10-unit plan: 2 batches x ~4-5k = 8-10k orchestration vs 10 x 4-5k = 40-50k with per-unit delegation.
+**2. 批次执行优于按单元执行。**
+在单个 `codex exec` 调用中发送所有单元（或大约 5 个一组）将编排从 O(N) 降低到 O(ceil(N/batch_size))。对于一个 10 单元计划：2 批次 x ~4-5k = 8-10k 编排 vs 按单元委托的 10 x 4-5k = 40-50k。
 
-**3. Delegate the verify/test-fix loop to Codex.**
-In the original design, Codex wrote code and the orchestrator independently ran tests to verify. This doubled the verification cost — Claude re-ran the same tests Codex already ran, adding a tool call per batch and classification logic for "completed but verify failed" (a 6th signal in the result table). Moving verification into the delegation prompt ("run tests, fix failures, do not report completed unless tests pass") eliminates that round-trip.
+**3. 将验证/测试修复循环委托给 Codex。**
+在原始设计中，Codex 编写代码，编排器独立运行测试进行验证。这使验证成本翻倍——Claude 重新运行了 Codex 已经运行过的相同测试，每批次增加一次工具调用和"已完成但验证失败"（结果表中的第 6 个信号）的分类逻辑。将验证移入委托提示词（"运行测试，修复失败，除非测试通过否则不要报告已完成"）消除了这一往返。
 
-The safety net is the circuit breaker, not the orchestrator re-running tests. If Codex reports "completed" but the code is actually broken, the failure surfaces at one of three catch points: (1) the result schema — Codex reports "failed" or "partial" when it cannot get tests to pass, triggering rollback; (2) the circuit breaker — 3 consecutive failures disable delegation and fall back to standard mode where Claude implements with full Phase 2 testing guidance; (3) Phase 3 quality check — the full test suite runs before shipping regardless of execution mode. The orchestrator does not need to independently verify each batch because these layered catches prevent bad code from shipping. This is the key design insight: trust the delegate's self-report, protect against systematic failure with the circuit breaker, and verify the whole at the end.
+安全网是断路器，而不是编排器重新运行测试。如果 Codex 报告"已完成"但代码实际上坏了，失败会在三个捕获点之一暴露：(1) 结果 schema——当 Codex 无法让测试通过时，它会报告"失败"或"部分"，触发回滚；(2) 断路器——3 次连续失败会禁用委托并回退到标准模式，Claude 在完整的第二阶段测试指导下实现；(3) 第三阶段质量检查——无论执行模式如何，完整测试套件在发布前运行。编排器不需要独立验证每个批次，因为这些分层捕获阻止了坏代码发布。这是关键的设计洞察：信任委托方的自报告，用断路器防止系统性失败，最后验证整体。
 
-**4. Cache pre-delegation checks.**
-Environment guard, CLI availability, and consent checks run once before the first batch, not per-unit or per-batch. These don't change mid-execution.
+**4. 缓存委托前检查。**
+环境守卫、CLI 可用性和同意检查在第一次批次之前运行一次，而不是按单元或按批次。这些在执行过程中不会改变。
 
-**5. Batch scratch cleanup.**
-Clean up `.context/` delegation artifacts at end-of-plan, not per-unit. Fewer tool calls, same outcome.
+**5. 批次清理临时文件。**
+在计划结束时清理 `.context/` 委托产物，而不是按单元。工具调用更少，结果相同。
 
-### Plan Quality Enables Good Delegation Decisions
+### 计划质量促成良好的委托决策
 
-Every delegation decision — whether to delegate, how to batch, what to include in the prompt — depends on what the plan file provides. The orchestrator can only be as smart as the plan it reads.
+每个委托决策——是否委托、如何分批、提示词中包含什么——都取决于计划文件提供的内容。编排器只能和它读取的计划一样聪明。
 
-| Plan signal | What it enables |
+| 计划信号 | 它促成什么 |
 |-------------|----------------|
-| Unit count and scope | The crossover decision (5-7 unit threshold) |
-| File lists per unit | "Don't split units that share files" batching rule |
-| Test scenarios per unit | Forwarded to Codex via the `<testing>` prompt section; thin plan scenarios produce thin Codex tests regardless of prompt engineering |
-| Verification commands | Become the `<verify>` section; missing verification means Codex cannot confirm its own work |
-| Triviality signals (Goal, Approach) | Whether delegation is considered at all ("config change" vs "recursive validation engine") |
-| Dependencies between units | Batch boundary decisions for plans >5 units |
+| 单元数量和范围 | 盈亏平衡决策（5-7 单元阈值） |
+| 每单元文件列表 | "不要拆分共享文件的单元" 分批规则 |
+| 每单元测试场景 | 通过 `<testing>` 提示词部分转发给 Codex；薄的计划场景无论提示词工程如何都会产生薄的 Codex 测试 |
+| 验证命令 | 成为 `<verify>` 部分；缺失验证意味着 Codex 无法确认自己的工作 |
+| 琐碎性信号（目标、方法） | 是否考虑委托（"配置更改" vs "递归验证引擎"） |
+| 单元间依赖关系 | >5 单元计划的分批边界决策 |
 
-A well-structured ce:plan output provides all of these. A hand-written requirements doc or TODO list may provide few or none — the delegation logic still works (the skill handles non-standard plans), but the decisions are less informed. For example, without explicit file lists, the batching rule cannot check for shared files; without test scenarios, the Codex prompt's `<testing>` section has nothing to supplement.
+一个结构良好的 ce:plan 输出提供所有这些。手写需求文档或 TODO 列表可能提供很少或没有——委托逻辑仍然有效（skill 处理非标准计划），但决策信息不足。例如，没有显式文件列表，分批规则无法检查共享文件；没有测试场景，Codex 提示词的 `<testing>` 部分就没有补充内容。
 
-This does not mean delegation requires ce:plan output. It means the quality of delegation improves proportionally with the structure of the plan. Users who invest in structured plans get smarter delegation decisions. Users with lightweight plans get delegation that works but makes conservative choices (e.g., single-batch everything, generic test guidance).
+这并不意味着委托需要 ce:plan 输出。它意味着委托的质量与计划结构成正比。投资于结构化计划的用户获得更智能的委托决策。计划轻量化的用户获得有效的委托，但做出保守选择（例如，单批次所有内容，通用测试指导）。
 
-### Prompt Engineering for Delegation Quality
+### 委托质量的提示词工程
 
-Without explicit testing guidance, Codex produces 15-43% fewer tests than Claude. Three prompt additions close this gap:
+没有明确的测试指导，Codex 产生的测试比 Claude 少 15-43%。三个提示词补充缩小了这一差距：
 
-**`<testing>` section** — Include Test Scenario Completeness guidance (happy path, edge cases, error paths, integration). This improved Codex test output by ~35% on large plans. Codex implements what the prompt asks; it does not infer quality standards from context.
+**`<testing>` 部分** — 包含测试场景完整性指导（正常路径、边界情况、错误路径、集成）。这在大计划上将 Codex 测试输出提高了约 35%。Codex 实现提示词要求的内容；它不会从上下文中推断质量标准。
 
-**Combined `<verify>` command** — Require running ALL test files in a single command, not per-file. Per-file verification misses cross-file contamination — observed in eval when mocked `globalThis.fetch` in one test file leaked into integration tests running in the same bun process.
+**组合的 `<verify>` 命令** — 要求在一个命令中运行所有测试文件，而不是按文件。按文件验证会遗漏跨文件污染——在评估中观察到，当一个测试文件中的 mock `globalThis.fetch` 泄漏到同一 bun 进程中运行的集成测试时。
 
-**Light system-wide check** — "If your changes touch callbacks, middleware, or event handlers, verify the interaction chain end-to-end." One sentence that catches architectural issues Codex would otherwise miss.
+**轻量级系统范围检查** — "如果你的更改涉及回调、中间件或事件处理器，请端到端验证交互链。" 一句话就能捕捉到 Codex 否则会遗漏的架构问题。
 
-### Batching Strategy
+### 分批策略
 
-Delegate all units in one batch. If the plan exceeds 5 units, split into batches of roughly 5 — never splitting units that share files. Skip delegation entirely if every unit is trivial.
+将所有单元委托在一个批次中。如果计划超过 5 个单元，分成大约 5 个一组的批次——绝不拆分共享文件的单元。如果每个单元都是琐碎的，则完全跳过委托。
 
-Between batches: report progress and continue immediately unless the user intervenes. The checkpoint exists so the user *can* steer, not so they *must*.
+批次之间：报告进度并立即继续，除非用户干预。检查点的存在是为了让用户*可以*引导，而不是他们*必须*引导。
 
-### User Choice Matters
+### 用户选择很重要
 
-Users may prefer delegation even when it is not optimal for Claude token savings:
+即使用户可能偏好委托，即使它对 Claude token 节省不是最优的：
 
-- **Cost arbitrage** — Codex tokens may be cheaper on their usage plan
-- **Coding preference** — they may prefer Codex's implementation style for certain tasks
-- **Usage conservation** — they may want to conserve Claude Code usage specifically
+- **成本套利** — Codex token 在他们的使用计划中可能更便宜
+- **编码偏好** — 他们可能更喜欢 Codex 对某些任务的实现风格
+- **使用保护** — 他们可能想专门保护 Claude Code 的使用量
 
-The `work_delegate_decision` setting (`auto`/`ask`) supports this. In `ask` mode, the skill presents a recommendation with rationale but lets the user override. When recommending against delegation: "Codex delegation active, but these are small changes where the cost of delegating outweighs having Claude Code do them." The user can still choose "Delegate to Codex anyway."
-
----
-
-## Why This Matters
-
-The naive assumption — that offloading work to a secondary agent always saves the orchestrator tokens — is wrong for small workloads and only becomes true past a specific threshold. Without this data, skill authors will either avoid delegation entirely (missing savings on large plans) or apply it universally (wasting tokens on small plans). The 5-7 unit crossover, derived from six evaluation iterations with real token counts, provides a concrete decision boundary.
-
-The discovery that skill body size is a multiplicative cost driver changes how skills should be authored across the entire plugin. Every line in a SKILL.md body is paid for on every tool call in the session. This makes "extract rarely-used content to reference files" one of the highest-leverage optimizations available to skill authors, and it reframes the instinct to add helpful content to a skill body as a potential anti-pattern when that content is conditional.
+`work_delegate_decision` 设置（`auto`/`ask`）支持这一点。在 `ask` 模式下，skill 提出建议并说明理由，但允许用户覆盖。当建议反对委托时："Codex 委托已激活，但这些是小更改，委托的成本超过了让 Claude Code 直接做的成本。" 用户仍然可以选择"仍然委托给 Codex"。
 
 ---
 
-## When to Apply
+## 为什么这很重要
 
-- **Designing delegation in any orchestrator skill:** Use the 5-7 unit crossover as the threshold. Below it, prefer direct execution unless the user explicitly requests delegation.
-- **Authoring or editing any SKILL.md:** Audit for conditional content blocks exceeding ~50 lines. If they apply to a minority of invocations, extract to reference files.
-- **Adding optimization or guidance content to a skill:** Measure whether the added body size costs more per-call than the optimization saves. If content is only relevant to a specific execution path, it belongs in a reference file.
-- **Writing delegation prompts:** Include explicit testing completeness guidance and require unified test execution. Do not assume the delegated agent will infer quality standards.
-- **Choosing batch sizes:** Use batches of up to roughly 5 units, never splitting units that share files.
+天真的假设——将工作卸载给次级智能体总是节省编排器 token——对于小工作量是错误的，只有超过特定阈值时才成立。没有这些数据，skill 作者将要么完全避免委托（在大计划上错失节省），要么普遍应用它（在小计划上浪费 token）。从六次评估迭代的真实 token 计数中得出的 5-7 单元盈亏平衡点提供了一个具体的决策边界。
+
+发现 skill 正文大小是乘数成本驱动因素，改变了整个插件中 skill 应该如何编写。SKILL.md 正文中的每一行都会在会话中的每次工具调用上付费。这使得"将很少使用的内容提取到参考文件"成为 skill 作者可用的最高杠杆优化之一，并将向 skill 正文添加有帮助内容的直觉重新定义为潜在反模式——当该内容是条件性的时候。
 
 ---
 
-## Examples
+## 何时应用
 
-**Skill body size impact — iteration 4 regression:**
-
-Iteration 3: SKILL.md at 776 lines. Medium plan (4 units) delegated cost 58k Claude tokens.
-Iteration 4: Added optimization content to body, SKILL.md grew to ~810 lines. Same plan cost 79k tokens (+38%) despite fewer tool calls. The optimization content was sound but the body growth overwhelmed the savings.
-Iteration 5: Extracted delegation to reference file, SKILL.md back to 514 lines. Same plan cost 61k tokens — back to iter-3 levels with more features.
-
-**Delegation decision examples:**
-
-3-unit plan, all implementation:
-> Standard mode recommended. These 3 units are below the efficiency threshold. Direct execution uses fewer Claude tokens.
-
-8-unit plan, mixed implementation and tests:
-> Delegate. Batch into [units 1-5] and [units 6-8], keeping shared-file units together. Pre-delegation checks run once. Progress reported between batches.
-
-4-unit plan, all config/renames:
-> Skip delegation. All units are trivial — orchestration overhead exceeds any benefit.
-
-4-unit plan, user explicitly requests delegation:
-> Delegate despite marginal economics. User preference is respected. One batch, standard flow.
+- **在任何编排器 skill 中设计委托时：** 使用 5-7 单元盈亏平衡作为阈值。低于此值，除非用户明确要求委托，否则优先直接执行。
+- **在编写或编辑任何 SKILL.md 时：** 审计超过 ~50 行的条件内容块。如果它们适用于少数调用，请提取到参考文件。
+- **向 skill 添加优化或指导内容时：** 衡量添加的正文大小每次调用的成本是否高于优化节省的成本。如果内容仅与特定执行路径相关，它属于参考文件。
+- **编写委托提示词时：** 包含明确的测试完整性指导并要求统一执行测试。不要假设被委托的智能体会推断质量标准。
+- **选择批次大小时：** 使用最多约 5 个单元的批次，绝不拆分共享文件的单元。
 
 ---
 
-## Related
+## 示例
 
-- [Codex delegation requirements](../../brainstorms/2026-03-31-codex-delegation-requirements.md) — origin requirements defining the delegation flow
-- [Codex delegation implementation plan](../../plans/2026-03-31-001-feat-codex-delegation-plan.md) — implementation plan with prompt template and circuit breaker design
-- [Pass paths not content to subagents](../skill-design/pass-paths-not-content-to-subagents-2026-03-26.md) — foundational token efficiency pattern for multi-agent orchestration
-- [Script-first skill architecture](../skill-design/script-first-skill-architecture.md) — complementary token reduction pattern (60-75% savings by moving processing to scripts)
-- [Agent-friendly CLI principles](../agent-friendly-cli-principles.md) — CLI design principles relevant to how `codex exec` is consumed
+**Skill 正文大小影响——第 4 次迭代回退：**
+
+第 3 次迭代：SKILL.md 776 行。中等计划（4 单元）委托成本 58k Claude token。
+第 4 次迭代：向正文添加优化内容，SKILL.md 增长到 ~810 行。相同计划成本 79k token（+38%），尽管工具调用更少。优化内容是合理的，但正文增长压倒了节省。
+第 5 次迭代：将委托提取到参考文件，SKILL.md 回到 514 行。相同计划成本 61k token——在更多功能的情况下回到了 iter-3 水平。
+
+**委托决策示例：**
+
+3 单元计划，全部实现：
+> 推荐标准模式。这 3 个单元低于效率阈值。直接执行使用更少的 Claude token。
+
+8 单元计划，混合实现和测试：
+> 委托。分批为 [单元 1-5] 和 [单元 6-8]，保持共享文件单元在一起。委托前检查运行一次。批次之间报告进度。
+
+4 单元计划，全部配置/重命名：
+> 跳过委托。所有单元都是琐碎的——编排开销超过任何收益。
+
+4 单元计划，用户明确要求委托：
+> 尽管经济性边际仍委托。尊重用户偏好。一个批次，标准流程。
+
+---
+
+## 相关
+
+- [Codex 委托需求](../../brainstorms/2026-03-31-codex-delegation-requirements.md) — 定义委托流程的原始需求
+- [Codex 委托实现计划](../../plans/2026-03-31-001-feat-codex-delegation-plan.md) — 包含提示词模板和断路器设计的实现计划
+- [向子智能体传递路径而非内容](../skill-design/pass-paths-not-content-to-subagents-2026-03-26.md) — 多智能体编排的基础 token 效率模式
+- [脚本优先 skill 架构](../skill-design/script-first-skill-architecture.md) — 互补的 token 缩减模式（通过将处理移到脚本节省 60-75%）
+- [智能体友好的 CLI 原则](../agent-friendly-cli-principles.md) — 与 `codex exec` 消费方式相关的 CLI 设计原则

@@ -1,29 +1,29 @@
-# Visual Communication in Requirements Documents
+# 需求文档中的视觉沟通
 
-Visual aids are conditional on content patterns, not on depth classification — a Lightweight brainstorm about a complex workflow may warrant a diagram; a Deep brainstorm about a straightforward feature may not.
+视觉辅助取决于内容模式，而非深度分类——一个关于复杂工作流的轻量级头脑风暴可能需要图表；一个关于简单功能的深度头脑风暴则可能不需要。
 
-**When to include:**
+**何时包含：**
 
-| Requirements describe... | Visual aid | Placement |
+| 需求描述的是... | 视觉辅助 | 放置位置 |
 |---|---|---|
-| A multi-step user workflow or process | Mermaid flow diagram or ASCII flow with annotations | After Problem Frame, or under its own `## User Flow` heading for substantial flows (>10 nodes) |
-| 3+ behavioral modes, variants, or states | Markdown comparison table | Within the Requirements section |
-| 3+ interacting participants (user roles, system components, external services) | Mermaid or ASCII relationship diagram | After Problem Frame, or under its own `## Architecture` heading |
-| Multiple competing approaches being compared | Comparison table | Within Phase 2 approach exploration |
+| 多步骤用户工作流或流程 | Mermaid 流程图或带注释的 ASCII 流程图 | 问题框架之后，或对于较大流程（>10 个节点）放在独立的 `## User Flow` 标题下 |
+| 3 种以上的行为模式、变体或状态 | Markdown 对比表格 | 需求部分内 |
+| 3 种以上的交互参与者（用户角色、系统组件、外部服务） | Mermaid 或 ASCII 关系图 | 问题框架之后，或放在独立的 `## Architecture` 标题下 |
+| 正在对比的多种竞争方案 | 对比表格 | 阶段 2 方案探索中 |
 
-**When to skip:**
-- Prose already communicates the concept clearly
-- The diagram would just restate the requirements in visual form without adding comprehension value
-- The visual describes implementation architecture, data schemas, state machines, or code structure (that belongs in `ce:plan`)
-- The brainstorm is simple and linear with no multi-step flows, mode comparisons, or multi-participant interactions
+**何时跳过：**
+- 文字已经清晰地传达了概念
+- 图表只是以视觉形式重复需求，没有增加理解价值
+- 视觉描述的是实现架构、数据 schema、状态机或代码结构（这些属于 `ce:plan`）
+- 头脑风暴简单且线性，没有多步骤流程、模式对比或多参与者交互
 
-**Format selection:**
-- **Mermaid** (default) for simple flows — 5-15 nodes, no in-box annotations, standard flowchart shapes. Use `TB` (top-to-bottom) direction so diagrams stay narrow in both rendered and source form. Source should be readable as fallback in diff views and terminals.
-- **ASCII/box-drawing diagrams** for annotated flows that need rich in-box content — CLI commands at each step, decision logic branches, file path layouts, multi-column spatial arrangements. More expressive than mermaid when the diagram's value comes from annotations within steps. Follow 80-column max for code blocks, use vertical stacking.
-- **Markdown tables** for mode/variant comparisons and approach comparisons.
-- Keep diagrams proportionate to the content. A simple 5-step workflow gets 5-10 nodes. A complex workflow with decision branches and annotations at each step may need 15-20 nodes — that is fine if every node earns its place.
-- Place inline at the point of relevance, not in a separate section.
-- Conceptual level only — user flows, information flows, mode comparisons, component responsibilities. Not implementation architecture, data schemas, or code structure.
-- Prose is authoritative: when a visual aid and surrounding prose disagree, the prose governs.
+**格式选择：**
+- **Mermaid**（默认）用于简单流程——5-15 个节点，框内无注释，标准流程图形状。使用 `TB`（自上而下）方向，使图表在渲染和源码形式下都保持窄长。源码应可作为 diff 视图和终端中的回退阅读。
+- **ASCII/框线图表**用于需要丰富框内内容的注释流程——每一步的 CLI 命令、决策逻辑分支、文件路径布局、多列空间排列。当图表的价值来自步骤内的注释时，比 mermaid 更具表现力。代码块遵循最大 80 列，使用垂直堆叠。
+- **Markdown 表格**用于模式/变体对比和方案对比。
+- 让图表与内容成比例。一个简单的 5 步工作流用 5-10 个节点。一个带有决策分支和每步注释的复杂工作流可能需要 15-20 个节点——如果每个节点都有其价值，这是可以的。
+- 放在相关位置的内联处，而不是单独的部分。
+- 仅概念层面——用户流程、信息流、模式对比、组件职责。不是实现架构、数据 schema 或代码结构。
+- 文字具有权威性：当视觉辅助与 surrounding 文字发生冲突时，以文字为准。
 
-After generating a visual aid, verify it accurately represents the prose requirements — correct sequence, no missing branches, no merged steps. Diagrams without code to validate against carry higher inaccuracy risk than code-backed diagrams.
+生成视觉辅助后，验证它准确地代表了文字需求——正确的顺序、没有遗漏的分支、没有合并的步骤。与有代码验证的图表相比，没有代码支持的图表具有更高的不准确性风险。

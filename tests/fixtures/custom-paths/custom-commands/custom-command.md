@@ -2,4 +2,4 @@
 name: custom-command
 ---
 
-Custom command
+自定义命令

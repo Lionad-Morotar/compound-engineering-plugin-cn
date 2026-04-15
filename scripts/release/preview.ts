@@ -45,34 +45,34 @@ function parseArgs(argv: string[]): {
 
 function formatPreview(preview: Awaited<ReturnType<typeof buildReleasePreview>>): string {
   const lines: string[] = []
-  lines.push(`Release intent: ${preview.intent.raw || "(missing title)"}`)
+  lines.push(`发布意图: ${preview.intent.raw || "(缺少标题)"}`)
   if (preview.intent.type) {
     lines.push(
-      `Parsed as: type=${preview.intent.type}${preview.intent.scope ? `, scope=${preview.intent.scope}` : ""}${preview.intent.breaking ? ", breaking=true" : ""}`,
+      `解析为: type=${preview.intent.type}${preview.intent.scope ? `, scope=${preview.intent.scope}` : ""}${preview.intent.breaking ? ", breaking=true" : ""}`,
     )
   }
 
   if (preview.warnings.length > 0) {
-    lines.push("", "Warnings:")
+    lines.push("", "警告:")
     for (const warning of preview.warnings) {
       lines.push(`- ${warning}`)
     }
   }
 
   if (preview.components.length === 0) {
-    lines.push("", "No releasable components detected.")
+    lines.push("", "未检测到可发布的组件。")
     return lines.join("\n")
   }
 
-  lines.push("", "Components:")
+  lines.push("", "组件:")
   for (const component of preview.components) {
     lines.push(`- ${component.component}`)
-    lines.push(`  current: ${component.currentVersion}`)
-    lines.push(`  inferred bump: ${component.inferredBump ?? "none"}`)
-    lines.push(`  override: ${component.override}`)
-    lines.push(`  effective bump: ${component.effectiveBump ?? "none"}`)
-    lines.push(`  next: ${component.nextVersion ?? "unchanged"}`)
-    lines.push(`  files: ${component.files.join(", ")}`)
+    lines.push(`  当前版本: ${component.currentVersion}`)
+    lines.push(`  推断升级: ${component.inferredBump ?? "无"}`)
+    lines.push(`  覆盖: ${component.override}`)
+    lines.push(`  有效升级: ${component.effectiveBump ?? "无"}`)
+    lines.push(`  下一个版本: ${component.nextVersion ?? "不变"}`)
+    lines.push(`  文件: ${component.files.join(", ")}`)
   }
 
   return lines.join("\n")

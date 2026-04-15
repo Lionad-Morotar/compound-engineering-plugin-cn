@@ -15,29 +15,29 @@ export function convertClaudeToWindsurf(
 ): WindsurfBundle {
   const knownAgentNames = plugin.agents.map((a) => normalizeName(a.name))
 
-  // Pass-through skills (collected first so agent skill names can deduplicate against them)
+  // 透传 skill（先收集，以便 agent skill 名称可以与其去重）
   const skillDirs = filterSkillsByPlatform(plugin.skills, "windsurf").map((skill) => ({
     name: skill.name,
     sourceDir: skill.sourceDir,
   }))
 
-  // Convert agents to skills (seed usedNames with sanitized pass-through skill names
-  // so generated agent skills detect collisions that would occur on disk)
+  // 将 agent 转换为 skill（用已清理的透传 skill 名称初始化 usedNames，
+  // 这样生成的 agent skill 能检测到在磁盘上可能发生的命名冲突）
   const usedSkillNames = new Set<string>(skillDirs.map((s) => sanitizePathName(s.name)))
   const agentSkills = plugin.agents.map((agent) =>
     convertAgentToSkill(agent, knownAgentNames, usedSkillNames),
   )
 
-  // Convert commands to workflows
+  // 将 command 转换为 workflow
   const usedCommandNames = new Set<string>()
   const commandWorkflows = plugin.commands.map((command) =>
     convertCommandToWorkflow(command, knownAgentNames, usedCommandNames),
   )
 
-  // Build MCP config
+  // 构建 MCP 配置
   const mcpConfig = buildMcpConfig(plugin.mcpServers)
 
-  // Warn about hooks
+  // 关于 hooks 的警告
   if (plugin.hooks && Object.keys(plugin.hooks.hooks).length > 0) {
     console.warn(
       "Warning: Windsurf has no hooks equivalent. Hooks were skipped during conversion.",
@@ -100,31 +100,31 @@ function convertCommandToWorkflow(
 }
 
 /**
- * Transform Claude Code content to Windsurf-compatible content.
+ * 将 Claude Code 内容转换为 Windsurf 兼容内容。
  *
- * 1. Path rewriting: .claude/ -> .windsurf/, ~/.claude/ -> ~/.codeium/windsurf/
- * 2. Slash command refs: /workflows:plan -> /workflows-plan (Windsurf invokes workflows as /{name})
- * 3. @agent-name refs: kept as @agent-name (already Windsurf skill invocation syntax)
- * 4. Task agent calls: Task agent-name(args) -> Use the @agent-name skill: args
+ * 1. 路径重写：.claude/ -> .windsurf/，~/.claude/ -> ~/.codeium/windsurf/
+ * 2. Slash command 引用：/workflows:plan -> /workflows-plan（Windsurf 以 /{name} 调用 workflow）
+ * 3. @agent-name 引用：保持为 @agent-name（已经是 Windsurf 的 skill 调用语法）
+ * 4. Task agent 调用：Task agent-name(args) -> Use the @agent-name skill: args
  */
 export function transformContentForWindsurf(body: string, knownAgentNames: string[] = []): string {
   let result = body
 
-  // 1. Rewrite paths
+  // 1. 重写路径
   result = result.replace(/(?<=^|\s|["'`])~\/\.claude\//gm, "~/.codeium/windsurf/")
   result = result.replace(/(?<=^|\s|["'`])\.claude\//gm, ".windsurf/")
 
-  // 2. Slash command refs: /workflows:plan -> /workflows-plan (Windsurf invokes as /{name})
+  // 2. Slash command 引用：/workflows:plan -> /workflows-plan（Windsurf 以 /{name} 调用）
   result = result.replace(/(?<=^|\s)`?\/([a-zA-Z][a-zA-Z0-9_:-]*)`?/gm, (_match, cmdName: string) => {
     const workflowName = normalizeName(cmdName)
     return `/${workflowName}`
   })
 
-  // 3. @agent-name references: no transformation needed.
-  // In Windsurf, @skill-name is the native invocation syntax for skills.
-  // Since agents are now mapped to skills, @agent-name already works correctly.
+  // 3. @agent-name 引用：无需转换。
+  // 在 Windsurf 中，@skill-name 是 skill 的原生调用语法。
+  // 由于 agent 已被映射为 skill，@agent-name 已经能正确工作。
 
-  // 4. Transform Task agent calls to skill references (supports namespaced names)
+  // 4. 将 Task agent 调用转换为 skill 引用（支持带命名空间的名称）
   const taskPattern = /^(\s*-?\s*)Task\s+([a-z][a-z0-9:-]*)\(([^)]*)\)/gm
   result = result.replace(taskPattern, (_match, prefix: string, agentName: string, args: string) => {
     const finalSegment = agentName.includes(":") ? agentName.split(":").pop()! : agentName
@@ -144,13 +144,13 @@ function buildMcpConfig(servers?: Record<string, ClaudeMcpServer>): WindsurfMcpC
   const result: Record<string, WindsurfMcpServerEntry> = {}
   for (const [name, server] of Object.entries(servers)) {
     if (server.command) {
-      // stdio transport
+      // stdio 传输
       const entry: WindsurfMcpServerEntry = { command: server.command }
       if (server.args?.length) entry.args = server.args
       if (server.env && Object.keys(server.env).length > 0) entry.env = server.env
       result[name] = entry
     } else if (server.url) {
-      // HTTP/SSE transport
+      // HTTP/SSE 传输
       const entry: WindsurfMcpServerEntry = { serverUrl: server.url }
       if (server.headers && Object.keys(server.headers).length > 0) entry.headers = server.headers
       if (server.env && Object.keys(server.env).length > 0) entry.env = server.env
@@ -163,7 +163,7 @@ function buildMcpConfig(servers?: Record<string, ClaudeMcpServer>): WindsurfMcpC
 
   if (Object.keys(result).length === 0) return null
 
-  // Warn about secrets (don't redact — they're needed for the config to work)
+  // 警告可能存在 secret 的环境变量（不做脱敏——配置需要它们才能工作）
   const flagged = findServersWithPotentialSecrets(result)
   if (flagged.length > 0) {
     console.warn(

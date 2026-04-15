@@ -1,78 +1,78 @@
 ---
-title: Reduce compound-engineering plugin context token usage
+title: 减少 compound-engineering 插件上下文 token 使用
 type: refactor
 date: 2026-02-08
 ---
 
-# Reduce compound-engineering Plugin Context Token Usage
+# 减少 compound-engineering 插件上下文 Token 使用
 
-## Overview
+## 概述
 
-The compound-engineering plugin is **overflowing the default context budget by ~3x**, causing Claude Code to silently drop components. The plugin consumes ~50,500 characters in always-loaded descriptions against a default budget of 16,000 characters (2% of context window). This means Claude literally doesn't know some agents/skills exist during sessions.
+compound-engineering 插件的**默认上下文预算溢出了约 3 倍**，导致 Claude Code 静默丢弃组件。该插件在始终加载的描述中消耗了约 50,500 个字符，而默认预算为 16,000 个字符（上下文窗口的 2%）。这意味着 Claude 在会话期间根本不知道某些智能体/skill 的存在。
 
-## Problem Statement
+## 问题陈述
 
-### How Context Loading Works
+### 上下文加载机制
 
-Claude Code uses progressive disclosure for plugin content:
+Claude Code 对插件内容使用渐进式披露：
 
-| Level | What Loads | When |
-|-------|-----------|------|
-| **Always in context** | `description` frontmatter from skills, commands, and agents | Session startup (unless `disable-model-invocation: true`) |
-| **On invocation** | Full SKILL.md / command body / agent body | When triggered |
-| **On demand** | Reference files in skill directories | When Claude reads them |
+| 级别 | 加载内容 | 时机 |
+|------|---------|------|
+| **始终在上下文中** | skill、命令和智能体的 `description` frontmatter | 会话启动时（除非 `disable-model-invocation: true`） |
+| **调用时** | 完整 SKILL.md / 命令正文 / 智能体正文 | 触发时 |
+| **按需** | skill 目录中的参考文件 | Claude 读取它们时 |
 
-The total budget for ALL descriptions combined is **2% of context window** (~16,000 chars fallback). When exceeded, components are **silently excluded**.
+所有描述的总预算为**上下文窗口的 2%**（回退约 16,000 字符）。超出时，组件会被**静默排除**。
 
-### Current State: 316% of Budget
+### 当前状态：预算的 316%
 
-| Component | Count | Always-Loaded Chars | % of 16K Budget |
-|-----------|------:|--------------------:|----------------:|
-| Agent descriptions | 29 | ~41,400 | 259% |
-| Skill descriptions | 16 | ~5,450 | 34% |
-| Command descriptions | 24 | ~3,700 | 23% |
-| **Total** | **69** | **~50,500** | **316%** |
+| 组件 | 数量 | 始终加载字符数 | 占 16K 预算比例 |
+|------|------:|----------------:|----------------:|
+| 智能体描述 | 29 | ~41,400 | 259% |
+| skill 描述 | 16 | ~5,450 | 34% |
+| 命令描述 | 24 | ~3,700 | 23% |
+| **总计** | **69** | **~50,500** | **316%** |
 
-### Root Cause: Bloated Agent Descriptions
+### 根本原因：臃肿的智能体描述
 
-Agent `description` fields contain full `<example>` blocks with user/assistant dialog. These examples belong in the agent body (system prompt), not the description. The description's only job is **discovery** — helping Claude decide whether to delegate.
+智能体的 `description` 字段包含完整的 `<example>` 块，带有用户/助手对话。这些示例属于智能体正文（系统提示词），而不是描述。描述的唯一工作是**发现** —— 帮助 Claude 决定是否委托。
 
-Examples of the problem:
+问题示例：
 
-- `design-iterator.md`: 2,488 chars in description (should be ~200)
-- `spec-flow-analyzer.md`: 2,289 chars in description
-- `security-sentinel.md`: 1,986 chars in description
-- `kieran-rails-reviewer.md`: 1,822 chars in description
-- Average agent description: ~1,400 chars (should be 100-250)
+- `design-iterator.md`：描述中有 2,488 个字符（应该是 ~200）
+- `spec-flow-analyzer.md`：描述中有 2,289 个字符
+- `security-sentinel.md`：描述中有 1,986 个字符
+- `kieran-rails-reviewer.md`：描述中有 1,822 个字符
+- 平均智能体描述：~1,400 个字符（应该是 100-250）
 
-Compare to Anthropic's official examples at 100-200 chars:
+与 Anthropic 官方示例的 100-200 字符对比：
 
 ```yaml
-# Official (140 chars)
+# 官方（140 字符）
 description: Expert code review specialist. Proactively reviews code for quality, security, and maintainability. Use immediately after writing or modifying code.
 
-# Current plugin (1,822 chars)
+# 当前插件（1,822 字符）
 description: "Use this agent when you need to review Rails code changes with an extremely high quality bar...\n\nExamples:\n- <example>\n  Context: The user has just implemented..."
 ```
 
-### Secondary Cause: No `disable-model-invocation` on Manual Commands
+### 次要原因：手动命令没有 `disable-model-invocation`
 
-Zero commands set `disable-model-invocation: true`. Commands like `/deploy-docs`, `/lfg`, `/slfg`, `/triage`, `/feature-video`, `/test-browser`, `/xcode-test` are manual workflows with side effects. Their descriptions consume budget unnecessarily.
+零个命令设置了 `disable-model-invocation: true`。像 `/deploy-docs`、`/lfg`、`/slfg`、`/triage`、`/feature-video`、`/test-browser`、`/xcode-test` 这样的手动工作流带有副作用。它们的描述不必要地消耗预算。
 
-The official docs explicitly state:
-> Use `disable-model-invocation: true` for workflows with side effects: `/deploy`, `/commit`, `/triage-prs`. You don't want Claude deciding to deploy because your code looks ready.
+官方文档明确指出：
+> 为带有副作用的工作流使用 `disable-model-invocation: true`：`/deploy`、`/commit`、`/triage-prs`。你不希望 Claude 因为你的代码看起来就绪了就决定部署。
 
 ---
 
-## Proposed Solution
+## 建议方案
 
-Three changes, ordered by impact:
+三项改动，按影响排序：
 
-### Phase 1: Trim Agent Descriptions (saves ~35,600 chars)
+### 第一阶段：精简智能体描述（节省 ~35,600 字符）
 
-For all 29 agents: move `<example>` blocks from the `description` field into the agent body markdown. Keep descriptions to 1-2 sentences (100-250 chars).
+对所有 29 个智能体：将 `<example>` 块从 `description` 字段移到智能体正文 markdown 中。保持描述为 1-2 句话（100-250 字符）。
 
-**Before** (agent frontmatter):
+**之前**（智能体 frontmatter）：
 ```yaml
 ---
 name: kieran-rails-reviewer
@@ -82,7 +82,7 @@ description: "Use this agent when you need to review Rails code changes with an 
 Detailed system prompt...
 ```
 
-**After** (agent frontmatter):
+**之后**（智能体 frontmatter）：
 ```yaml
 ---
 name: kieran-rails-reviewer
@@ -100,113 +100,113 @@ user: "I've added a new update action to the posts controller"
 Detailed system prompt...
 ```
 
-The examples move into the body (which only loads when the agent is actually invoked).
+示例移入正文（仅在智能体实际调用时加载）。
 
-**Impact:** ~41,400 chars → ~5,800 chars (86% reduction)
+**影响：** ~41,400 字符 → ~5,800 字符（减少 86%）
 
-### Phase 2: Add `disable-model-invocation: true` to Manual Commands (saves ~3,100 chars)
+### 第二阶段：为手动命令添加 `disable-model-invocation: true`（节省 ~3,100 字符）
 
-Commands that should only run when explicitly invoked by the user:
+应该仅由用户显式调用的命令：
 
-| Command | Reason |
-|---------|--------|
-| `/deploy-docs` | Side effect: deploys |
-| `/release-docs` | Side effect: regenerates docs |
-| `/changelog` | Side effect: generates changelog |
-| `/lfg` | Side effect: autonomous workflow |
-| `/slfg` | Side effect: swarm workflow |
-| `/triage` | Side effect: categorizes findings |
-| `/resolve_parallel` | Side effect: resolves TODOs |
-| `/resolve_todo_parallel` | Side effect: resolves todos |
-| `/resolve_pr_parallel` | Side effect: resolves PR comments |
-| `/feature-video` | Side effect: records video |
-| `/test-browser` | Side effect: runs browser tests |
-| `/xcode-test` | Side effect: builds/tests iOS |
-| `/reproduce-bug` | Side effect: runs reproduction |
-| `/report-bug` | Side effect: creates bug report |
-| `/agent-native-audit` | Side effect: runs audit |
-| `/heal-skill` | Side effect: modifies skill files |
-| `/generate_command` | Side effect: creates files |
-| `/create-agent-skill` | Side effect: creates files |
+| 命令 | 原因 |
+|------|------|
+| `/deploy-docs` | 副作用：部署 |
+| `/release-docs` | 副作用：重新生成文档 |
+| `/changelog` | 副作用：生成变更日志 |
+| `/lfg` | 副作用：自主工作流 |
+| `/slfg` | 副作用：群体工作流 |
+| `/triage` | 副作用：分类发现 |
+| `/resolve_parallel` | 副作用：解析 TODO |
+| `/resolve_todo_parallel` | 副作用：解析 todo |
+| `/resolve_pr_parallel` | 副作用：解析 PR 评论 |
+| `/feature-video` | 副作用：录制视频 |
+| `/test-browser` | 副作用：运行浏览器测试 |
+| `/xcode-test` | 副作用：构建/测试 iOS |
+| `/reproduce-bug` | 副作用：运行复现 |
+| `/report-bug` | 副作用：创建 bug 报告 |
+| `/agent-native-audit` | 副作用：运行审计 |
+| `/heal-skill` | 副作用：修改 skill 文件 |
+| `/generate_command` | 副作用：创建文件 |
+| `/create-agent-skill` | 副作用：创建文件 |
 
-Keep these **without** the flag (Claude should know about them):
-- `/workflows:plan` — Claude might suggest planning
-- `/workflows:work` — Claude might suggest starting work
-- `/workflows:review` — Claude might suggest review
-- `/workflows:brainstorm` — Claude might suggest brainstorming
-- `/workflows:compound` — Claude might suggest documenting
-- `/deepen-plan` — Claude might suggest deepening a plan
+保留这些**不**带标志（Claude 应该知道它们）：
+- `/workflows:plan` —— Claude 可能会建议计划
+- `/workflows:work` —— Claude 可能会建议开始工作
+- `/workflows:review` —— Claude 可能会建议评审
+- `/workflows:brainstorm` —— Claude 可能会建议头脑风暴
+- `/workflows:compound` —— Claude 可能会建议记录
+- `/deepen-plan` —— Claude 可能会建议深化计划
 
-**Impact:** ~3,700 chars → ~600 chars for commands in context
+**影响：** ~3,700 字符 → ~600 字符用于上下文中的命令
 
-### Phase 3: Add `disable-model-invocation: true` to Manual Skills (saves ~1,000 chars)
+### 第三阶段：为手动 skill 添加 `disable-model-invocation: true`（节省 ~1,000 字符）
 
-Skills that are manual workflows:
+手动工作流的 skill：
 
-| Skill | Reason |
-|-------|--------|
-| `skill-creator` | Only invoked manually |
-| `orchestrating-swarms` | Only invoked manually |
-| `git-worktree` | Only invoked manually |
-| `resolve-pr-parallel` | Side effect |
-| `compound-docs` | Only invoked manually |
-| `file-todos` | Only invoked manually |
+| skill | 原因 |
+|-------|------|
+| `skill-creator` | 仅手动调用 |
+| `orchestrating-swarms` | 仅手动调用 |
+| `git-worktree` | 仅手动调用 |
+| `resolve-pr-parallel` | 副作用 |
+| `compound-docs` | 仅手动调用 |
+| `file-todos` | 仅手动调用 |
 
-Keep without the flag (Claude should auto-invoke):
-- `dhh-rails-style` — Claude should use when writing Rails code
-- `frontend-design` — Claude should use when building UI
-- `brainstorming` — Claude should suggest before implementation
-- `agent-browser` — Claude should use for browser tasks
-- `gemini-imagegen` — Claude should use for image generation
-- `create-agent-skills` — Claude should use when creating skills
-- `every-style-editor` — Claude should use for editing
-- `dspy-ruby` — Claude should use for DSPy.rb
-- `agent-native-architecture` — Claude should use for agent-native design
-- `andrew-kane-gem-writer` — Claude should use for gem writing
-- `rclone` — Claude should use for cloud uploads
-- `document-review` — Claude should use for doc review
+保留不带标志（Claude 应该自动调用）：
+- `dhh-rails-style` —— Claude 在写 Rails 代码时应该使用
+- `frontend-design` —— Claude 在构建 UI 时应该使用
+- `brainstorming` —— Claude 在实施前应该建议
+- `agent-browser` —— Claude 应该用于浏览器任务
+- `gemini-imagegen` —— Claude 应该用于图像生成
+- `create-agent-skills` —— Claude 在创建 skill 时应该使用
+- `every-style-editor` —— Claude 应该用于编辑
+- `dspy-ruby` —— Claude 应该用于 DSPy.rb
+- `agent-native-architecture` —— Claude 应该用于智能体原生设计
+- `andrew-kane-gem-writer` —— Claude 应该用于 gem 编写
+- `rclone` —— Claude 应该用于云上传
+- `document-review` —— Claude 应该用于文档评审
 
-**Impact:** ~5,450 chars → ~4,000 chars for skills in context
-
----
-
-## Projected Result
-
-| Component | Before (chars) | After (chars) | Reduction |
-|-----------|---------------:|-------------:|-----------:|
-| Agent descriptions | ~41,400 | ~5,800 | -86% |
-| Command descriptions | ~3,700 | ~600 | -84% |
-| Skill descriptions | ~5,450 | ~4,000 | -27% |
-| **Total** | **~50,500** | **~10,400** | **-79%** |
-| **% of 16K budget** | **316%** | **65%** | -- |
-
-From 316% of budget (components silently dropped) to 65% of budget (room for growth).
+**影响：** ~5,450 字符 → ~4,000 字符用于上下文中的 skill
 
 ---
 
-## Acceptance Criteria
+## 预期结果
 
-- [x] All 29 agent description fields are under 250 characters
-- [x] All `<example>` blocks moved from description to agent body
-- [x] 18 manual commands have `disable-model-invocation: true`
-- [x] 6 manual skills have `disable-model-invocation: true`
-- [x] Total always-loaded description content is under 16,000 characters
-- [ ] Run `/context` to verify no "excluded skills" warnings
-- [x] All agents still function correctly (examples are in body, not lost)
-- [x] All commands still invocable via `/command-name`
-- [x] Update plugin version in plugin.json and marketplace.json
-- [x] Update CHANGELOG.md
+| 组件 | 之前（字符） | 之后（字符） | 减少 |
+|------|-------------:|-------------:|------:|
+| 智能体描述 | ~41,400 | ~5,800 | -86% |
+| 命令描述 | ~3,700 | ~600 | -84% |
+| skill 描述 | ~5,450 | ~4,000 | -27% |
+| **总计** | **~50,500** | **~10,400** | **-79%** |
+| **占 16K 预算比例** | **316%** | **65%** | -- |
 
-## Implementation Notes
+从预算的 316%（组件静默丢弃）到预算的 65%（有增长空间）。
 
-- Agent examples should use `<examples><example>...</example></examples>` tags in the body — Claude understands these natively
-- Description format: "[What it does]. Use [when/trigger condition]." — two sentences max
-- The `lint` agent at 115 words shows compact agents work great
-- Test with `claude --plugin-dir ./plugins/compound-engineering` after changes
-- The `SLASH_COMMAND_TOOL_CHAR_BUDGET` env var can override the default budget for testing
+---
 
-## References
+## 验收标准
 
-- [Skills docs](https://code.claude.com/docs/en/skills) — "Skill descriptions are loaded into context... If you have many skills, they may exceed the character budget"
-- [Subagents docs](https://code.claude.com/docs/en/sub-agents) — description field used for automatic delegation
-- [Skills troubleshooting](https://code.claude.com/docs/en/skills#claude-doesnt-see-all-my-skills) — "The budget scales dynamically at 2% of the context window, with a fallback of 16,000 characters"
+- [x] 所有 29 个智能体描述字段少于 250 个字符
+- [x] 所有 `<example>` 块从描述移到智能体正文
+- [x] 18 个手动命令有 `disable-model-invocation: true`
+- [x] 6 个手动 skill 有 `disable-model-invocation: true`
+- [x] 始终加载的描述内容总计少于 16,000 个字符
+- [ ] 运行 `/context` 验证没有 "excluded skills" 警告
+- [x] 所有智能体仍然正常工作（示例在正文中，没有丢失）
+- [x] 所有命令仍然可以通过 `/command-name` 调用
+- [x] 更新 plugin.json 和 marketplace.json 中的插件版本
+- [x] 更新 CHANGELOG.md
+
+## 实施说明
+
+- 智能体示例应该在正文中使用 `<examples><example>...</example></examples>` 标签 —— Claude 原生理解这些
+- 描述格式："[它做什么]。在 [何时/触发条件] 时使用。" —— 最多两句话
+- 115 词的 `lint` 智能体展示了精简智能体效果很好
+- 改动后用 `claude --plugin-dir ./plugins/compound-engineering` 测试
+- `SLASH_COMMAND_TOOL_CHAR_BUDGET` 环境变量可以覆盖默认预算用于测试
+
+## 参考
+
+- [Skills docs](https://code.claude.com/docs/en/skills) —— "Skill descriptions are loaded into context... If you have many skills, they may exceed the character budget"
+- [Subagents docs](https://code.claude.com/docs/en/sub-agents) —— description field used for automatic delegation
+- [Skills troubleshooting](https://code.claude.com/docs/en/skills#claude-doesnt-see-all-my-skills) —— "The budget scales dynamically at 2% of the context window, with a fallback of 16,000 characters"

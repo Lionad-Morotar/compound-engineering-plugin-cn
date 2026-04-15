@@ -1,9 +1,9 @@
-# Models - DHH Rails Style
+# Models - DHH Rails 风格
 
 <model_concerns>
-## Concerns for Horizontal Behavior
+## 用于横向行为的 Concerns
 
-Models heavily use concerns. A typical Card model includes 14+ concerns:
+模型大量使用 concerns。一个典型的 Card 模型包含 14+ 个 concerns：
 
 ```ruby
 class Card < ApplicationRecord
@@ -25,23 +25,23 @@ class Card < ApplicationRecord
 end
 ```
 
-Each concern is self-contained with associations, scopes, and methods.
+每个 concern 都是自包含的，包含 associations、scopes 和 methods。
 
-**Naming:** Adjectives describing capability (`Closeable`, `Publishable`, `Watchable`)
+**命名：** 描述能力的形容词 (`Closeable`, `Publishable`, `Watchable`)
 </model_concerns>
 
 <state_records>
-## State as Records, Not Booleans
+## 状态作为记录，而非布尔值
 
-Instead of boolean columns, create separate records:
+不使用布尔列，而是创建单独的记录：
 
 ```ruby
-# Instead of:
+# 替代方案：
 closed: boolean
 is_golden: boolean
 postponed: boolean
 
-# Create records:
+# 创建记录：
 class Card::Closure < ApplicationRecord
   belongs_to :card
   belongs_to :creator, class_name: "User"
@@ -58,13 +58,13 @@ class Card::NotNow < ApplicationRecord
 end
 ```
 
-**Benefits:**
-- Automatic timestamps (when it happened)
-- Track who made changes
-- Easy filtering via joins and `where.missing`
-- Enables rich UI showing when/who
+**好处：**
+- 自动时间戳（何时发生）
+- 追踪谁做了更改
+- 通过 joins 和 `where.missing` 轻松过滤
+- 支持展示何时/何人的丰富 UI
 
-**In the model:**
+**在模型中：**
 ```ruby
 module Closeable
   extend ActiveSupport::Concern
@@ -87,27 +87,27 @@ module Closeable
 end
 ```
 
-**Querying:**
+**查询：**
 ```ruby
-Card.joins(:closure)         # closed cards
-Card.where.missing(:closure) # open cards
+Card.joins(:closure)         # 已关闭的 cards
+Card.where.missing(:closure) # 未关闭的 cards
 ```
 </state_records>
 
 <callbacks>
-## Callbacks - Used Sparingly
+## Callbacks - 谨慎使用
 
-Only 38 callback occurrences across 30 files in Fizzy. Guidelines:
+Fizzy 中 30 个文件仅有 38 个 callback 出现。指导原则：
 
-**Use for:**
-- `after_commit` for async work
-- `before_save` for derived data
-- `after_create_commit` for side effects
+**用于：**
+- `after_commit` 用于异步工作
+- `before_save` 用于派生数据
+- `after_create_commit` 用于副作用
 
-**Avoid:**
-- Complex callback chains
-- Business logic in callbacks
-- Synchronous external calls
+**避免：**
+- 复杂的 callback 链
+- callback 中的业务逻辑
+- 同步的外部调用
 
 ```ruby
 class Card < ApplicationRecord
@@ -123,9 +123,9 @@ end
 </callbacks>
 
 <scopes>
-## Scope Naming
+## Scope 命名
 
-Standard scope names:
+标准 scope 名称：
 
 ```ruby
 class Card < ApplicationRecord
@@ -134,10 +134,10 @@ class Card < ApplicationRecord
   scope :alphabetically, -> { order(title: :asc) }
   scope :latest, -> { reverse_chronologically.limit(10) }
 
-  # Standard eager loading
+  # 标准预加载
   scope :preloaded, -> { includes(:creator, :assignees, :tags) }
 
-  # Parameterized
+  # 参数化
   scope :indexed_by, ->(column) { order(column => :asc) }
   scope :sorted_by, ->(column, direction = :asc) { order(column => direction) }
 end
@@ -147,7 +147,7 @@ end
 <poros>
 ## Plain Old Ruby Objects
 
-POROs namespaced under parent models:
+在父模型下命名空间的 POROs：
 
 ```ruby
 # app/models/event/description.rb
@@ -157,7 +157,7 @@ class Event::Description
   end
 
   def to_s
-    # Presentation logic for event description
+    # event description 的展示逻辑
   end
 end
 
@@ -168,63 +168,63 @@ class Card::Eventable::SystemCommenter
   end
 
   def comment(message)
-    # Business logic
+    # 业务逻辑
   end
 end
 
 # app/models/user/filtering.rb
 class User::Filtering
-  # View context bundling
+  # 视图上下文捆绑
 end
 ```
 
-**NOT used for service objects.** Business logic stays in models.
+**NOT 用于 service objects。** 业务逻辑保留在模型中。
 </poros>
 
 <verbs_predicates>
-## Method Naming
+## 方法命名
 
-**Verbs** - Actions that change state:
+**动词** - 改变状态的动作：
 ```ruby
 card.close
 card.reopen
-card.gild      # make golden
+card.gild      # 设为 golden
 card.ungild
 board.publish
 board.archive
 ```
 
-**Predicates** - Queries derived from state:
+**谓词** - 从状态派生的查询：
 ```ruby
 card.closed?    # closure.present?
 card.golden?    # goldness.present?
 board.published?
 ```
 
-**Avoid** generic setters:
+**避免** 通用 setter：
 ```ruby
-# Bad
+# 不好
 card.set_closed(true)
 card.update_golden_status(false)
 
-# Good
+# 好
 card.close
 card.ungild
 ```
 </verbs_predicates>
 
 <validation_philosophy>
-## Validation Philosophy
+## 验证理念
 
-Minimal validations on models. Use contextual validations on form/operation objects:
+模型上的最小化验证。在 form/operation 对象上使用上下文验证：
 
 ```ruby
-# Model - minimal
+# Model - 最小化
 class User < ApplicationRecord
   validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
 end
 
-# Form object - contextual
+# Form object - 上下文
 class Signup
   include ActiveModel::Model
 
@@ -240,7 +240,7 @@ class Signup
 end
 ```
 
-**Prefer database constraints** over model validations for data integrity:
+**优先使用数据库约束** 而非模型验证来保证数据完整性：
 ```ruby
 # migration
 add_index :users, :email, unique: true
@@ -249,30 +249,30 @@ add_foreign_key :cards, :boards
 </validation_philosophy>
 
 <error_handling>
-## Let It Crash Philosophy
+## Let It Crash 理念
 
-Use bang methods that raise exceptions on failure:
+使用在失败时抛出异常的 bang 方法：
 
 ```ruby
-# Preferred - raises on failure
+# 推荐 - 失败时抛出异常
 @card = Card.create!(card_params)
 @card.update!(title: new_title)
 @comment.destroy!
 
-# Avoid - silent failures
-@card = Card.create(card_params)  # returns false on failure
+# 避免 - 静默失败
+@card = Card.create(card_params)  # 失败时返回 false
 if @card.save
   # ...
 end
 ```
 
-Let errors propagate naturally. Rails handles ActiveRecord::RecordInvalid with 422 responses.
+让错误自然传播。Rails 会用 422 响应处理 ActiveRecord::RecordInvalid。
 </error_handling>
 
 <default_values>
-## Default Values with Lambdas
+## 使用 Lambda 的默认值
 
-Use lambda defaults for associations with Current:
+对带有 Current 的关联使用 lambda 默认值：
 
 ```ruby
 class Card < ApplicationRecord
@@ -285,13 +285,13 @@ class Comment < ApplicationRecord
 end
 ```
 
-Lambdas ensure dynamic resolution at creation time.
+Lambda 确保在创建时动态解析。
 </default_values>
 
 <rails_71_patterns>
-## Rails 7.1+ Model Patterns
+## Rails 7.1+ 模型模式
 
-**Normalizes** - clean data before validation:
+**Normalizes** - 在验证前清理数据：
 ```ruby
 class User < ApplicationRecord
   normalizes :email, with: ->(email) { email.strip.downcase }
@@ -299,19 +299,19 @@ class User < ApplicationRecord
 end
 ```
 
-**Delegated Types** - replace polymorphic associations:
+**Delegated Types** - 替代多态关联：
 ```ruby
 class Message < ApplicationRecord
   delegated_type :messageable, types: %w[Comment Reply Announcement]
 end
 
-# Now you get:
-message.comment?        # true if Comment
-message.comment         # returns the Comment
-Message.comments        # scope for Comment messages
+# 现在你可以使用：
+message.comment?        # 如果是 Comment 则为 true
+message.comment         # 返回 Comment
+Message.comments        # Comment messages 的 scope
 ```
 
-**Store Accessor** - structured JSON storage:
+**Store Accessor** - 结构化 JSON 存储：
 ```ruby
 class User < ApplicationRecord
   store :settings, accessors: [:theme, :notifications_enabled], coder: JSON
@@ -323,15 +323,15 @@ user.notifications_enabled = true
 </rails_71_patterns>
 
 <concern_guidelines>
-## Concern Guidelines
+## Concern 指导原则
 
-- **50-150 lines** per concern (most are ~100)
-- **Cohesive** - related functionality only
-- **Named for capabilities** - `Closeable`, `Watchable`, not `CardHelpers`
-- **Self-contained** - associations, scopes, methods together
-- **Not for mere organization** - create when genuine reuse needed
+- **50-150 行** 每个 concern（大多数约 100 行）
+- **内聚** - 只包含相关功能
+- **以能力命名** - `Closeable`, `Watchable`，不是 `CardHelpers`
+- **自包含** - associations、scopes、methods 放在一起
+- **不只是为了组织** - 真正需要复用时才创建
 
-**Touch chains** for cache invalidation:
+**Touch chains** 用于缓存失效：
 ```ruby
 class Comment < ApplicationRecord
   belongs_to :card, touch: true
@@ -342,9 +342,9 @@ class Card < ApplicationRecord
 end
 ```
 
-When comment updates, card's `updated_at` changes, which cascades to board.
+当 comment 更新时，card 的 `updated_at` 改变，并级联到 board。
 
-**Transaction wrapping** for related updates:
+**Transaction wrapping** 用于相关更新：
 ```ruby
 class Card < ApplicationRecord
   def close(creator: Current.user)

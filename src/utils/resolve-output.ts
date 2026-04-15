@@ -2,6 +2,11 @@ import os from "os"
 import path from "path"
 import type { TargetScope } from "../targets"
 
+/**
+ * 解析目标输出根目录
+ *
+ * 根据目标提供者名称和作用域，返回插件内容应写入的目录路径。
+ */
 export function resolveTargetOutputRoot(options: {
   targetName: string
   outputRoot: string

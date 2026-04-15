@@ -29,7 +29,7 @@ async function loadPersonalSkills(skillsDir: string): Promise<ClaudeSkill[]> {
     const skills: ClaudeSkill[] = []
 
     for (const entry of entries) {
-      // Check if directory or symlink (symlinks are common for skills)
+      // 检查是否为目录或符号链接（skill 常用符号链接）
       if (!entry.isDirectory() && !entry.isSymbolicLink()) continue
 
       const entryPath = path.join(skillsDir, entry.name)
@@ -37,7 +37,7 @@ async function loadPersonalSkills(skillsDir: string): Promise<ClaudeSkill[]> {
 
       try {
         await fs.access(skillPath)
-        // Resolve symlink to get the actual source directory
+        // 解析符号链接以获取实际源目录
         const sourceDir = entry.isSymbolicLink()
           ? await fs.realpath(entryPath)
           : entryPath
@@ -46,7 +46,7 @@ async function loadPersonalSkills(skillsDir: string): Promise<ClaudeSkill[]> {
           const raw = await fs.readFile(skillPath, "utf8")
           data = parseFrontmatter(raw, skillPath).data
         } catch {
-          // Keep syncing the skill even if frontmatter is malformed.
+          // 即使 frontmatter 格式错误，也继续同步该 skill
         }
         skills.push({
           name: entry.name,
@@ -57,12 +57,12 @@ async function loadPersonalSkills(skillsDir: string): Promise<ClaudeSkill[]> {
           skillPath,
         })
       } catch {
-        // No SKILL.md, skip
+        // 没有 SKILL.md，跳过
       }
     }
     return skills
   } catch {
-    return [] // Directory doesn't exist
+    return [] // 目录不存在
   }
 }
 
@@ -74,7 +74,7 @@ async function loadSettingsMcp(
     const settings = JSON.parse(content) as { mcpServers?: Record<string, ClaudeMcpServer> }
     return settings.mcpServers ?? {}
   } catch {
-    return {} // File doesn't exist or invalid JSON
+    return {} // 文件不存在或 JSON 无效
   }
 }
 

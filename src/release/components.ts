@@ -129,7 +129,7 @@ export function resolveComponentWarnings(
   const warnings: string[] = []
 
   if (!intent.type) {
-    warnings.push("Title does not match the expected conventional format: <type>(optional-scope): description")
+    warnings.push("标题不符合预期的 conventional 格式：<type>(可选 scope): 描述")
     return warnings
   }
 
@@ -138,13 +138,13 @@ export function resolveComponentWarnings(
     const expected = SCOPES_TO_COMPONENTS[normalized]
     if (expected && detectedComponents.length > 0 && !detectedComponents.includes(expected)) {
       warnings.push(
-        `Optional scope "${intent.scope}" does not match the detected component set: ${detectedComponents.join(", ")}`,
+        `可选 scope "${intent.scope}" 与检测到的组件集合不匹配：${detectedComponents.join(", ")}`,
       )
     }
   }
 
   if (detectedComponents.length === 0 && inferBumpFromIntent(intent) !== null) {
-    warnings.push("No releasable component files were detected for this change")
+    warnings.push("未检测到本次变更对应的可发布组件文件")
   }
 
   return warnings
@@ -163,7 +163,7 @@ export function bumpVersion(version: string, bump: BumpLevel | null): string | n
 
   const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version)
   if (!match) {
-    throw new Error(`Unsupported version format: ${version}`)
+    throw new Error(`不支持的版本格式：${version}`)
   }
 
   const major = Number(match[1])

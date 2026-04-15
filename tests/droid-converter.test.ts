@@ -40,7 +40,7 @@ const fixturePlugin: ClaudePlugin = {
 }
 
 describe("convertClaudeToDroid", () => {
-  test("flattens namespaced command names", () => {
+  test("扁平化带命名空间的命令名称", () => {
     const bundle = convertClaudeToDroid(fixturePlugin, {
       agentMode: "subagent",
       inferTemperature: false,
@@ -57,7 +57,7 @@ describe("convertClaudeToDroid", () => {
     expect(parsed.body).toContain("Plan the work.")
   })
 
-  test("converts agents to droids with frontmatter", () => {
+  test("将智能体转换为带 frontmatter 的 droid", () => {
     const bundle = convertClaudeToDroid(fixturePlugin, {
       agentMode: "subagent",
       inferTemperature: false,
@@ -72,12 +72,12 @@ describe("convertClaudeToDroid", () => {
     expect(parsed.data.name).toBe("security-reviewer")
     expect(parsed.data.description).toBe("Security-focused agent")
     expect(parsed.data.model).toBe("claude-sonnet-4-20250514")
-    expect(parsed.body).toContain("Capabilities")
+    expect(parsed.body).toContain("能力")
     expect(parsed.body).toContain("Threat modeling")
     expect(parsed.body).toContain("Focus on vulnerabilities.")
   })
 
-  test("passes through skill directories", () => {
+  test("透传 skill 目录", () => {
     const bundle = convertClaudeToDroid(fixturePlugin, {
       agentMode: "subagent",
       inferTemperature: false,
@@ -89,7 +89,7 @@ describe("convertClaudeToDroid", () => {
     expect(bundle.skillDirs[0].sourceDir).toBe("/tmp/plugin/skills/existing-skill")
   })
 
-  test("passes through model as-is (Factory resolves bare aliases natively)", () => {
+  test("原样透传 model（Factory 原生解析裸别名）", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -113,7 +113,7 @@ describe("convertClaudeToDroid", () => {
     expect(parsed.data.model).toBe("sonnet")
   })
 
-  test("omits model when set to inherit", () => {
+  test("model 设置为 inherit 时省略", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       agents: [
@@ -137,7 +137,7 @@ describe("convertClaudeToDroid", () => {
     expect(parsed.data.model).toBeUndefined()
   })
 
-  test("transforms Task agent calls to droid-compatible syntax", () => {
+  test("将 Task 智能体调用转换为 droid 兼容语法", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -172,7 +172,7 @@ Task best-practices-researcher(topic)`,
     expect(parsed.body).not.toContain("Task repo-research-analyst(")
   })
 
-  test("transforms namespaced Task agent calls using final segment", () => {
+  test("使用最后一段转换带命名空间的 Task 智能体调用", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -202,7 +202,7 @@ Task best-practices-researcher(topic)`,
     expect(parsed.body).not.toContain("compound-engineering:")
   })
 
-  test("transforms zero-argument Task calls", () => {
+  test("转换无参数 Task 调用", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -229,7 +229,7 @@ Task best-practices-researcher(topic)`,
     expect(parsed.body).not.toContain("()")
   })
 
-  test("transforms slash commands by flattening namespaces", () => {
+  test("通过扁平化命名空间转换斜杠命令", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -261,12 +261,12 @@ Don't confuse with file paths like /tmp/output.md or /dev/null.`,
     expect(parsed.body).toContain("/plan_review")
     expect(parsed.body).toContain("/work")
     expect(parsed.body).not.toContain("/workflows:work")
-    // File paths should NOT be transformed
+    // 文件路径不应被转换
     expect(parsed.body).toContain("/tmp/output.md")
     expect(parsed.body).toContain("/dev/null")
   })
 
-  test("transforms @agent references to droid references", () => {
+  test("将 @agent 引用转换为 droid 引用", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -293,7 +293,7 @@ Don't confuse with file paths like /tmp/output.md or /dev/null.`,
     expect(parsed.body).not.toContain("@agent-")
   })
 
-  test("preserves disable-model-invocation on commands", () => {
+  test("在命令上保留 disable-model-invocation", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [
@@ -319,7 +319,7 @@ Don't confuse with file paths like /tmp/output.md or /dev/null.`,
     expect(parsed.data["disable-model-invocation"]).toBe(true)
   })
 
-  test("handles multiple commands including nested and top-level", () => {
+  test("处理多个命令，包括嵌套和顶层命令", () => {
     const plugin: ClaudePlugin = {
       ...fixturePlugin,
       commands: [

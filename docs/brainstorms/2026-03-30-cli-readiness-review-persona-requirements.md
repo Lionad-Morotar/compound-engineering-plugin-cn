@@ -3,63 +3,63 @@ date: 2026-03-30
 topic: cli-readiness-review-persona
 ---
 
-# CLI Agent-Readiness Review Persona in ce:review
+# 在 ce:review 中引入 CLI 智能体就绪审查人格
 
-## Problem Frame
+## 问题框架
 
-The `cli-agent-readiness-reviewer` agent exists as a standalone deep-audit tool, but developers only benefit from it if they know it exists and invoke it explicitly. Most CLI code gets reviewed through `ce:review`, which has no CLI-specific lens. Agent-readiness issues (prose-only output, missing `--json`, interactive prompts without bypass, unbounded list output) ship undetected because no review persona covers them.
+`cli-agent-readiness-reviewer` 智能体作为一个独立的深度审计工具存在，但开发者只有在知道它并显式调用时才能受益。大多数 CLI 代码通过 `ce:review` 进行审查，而 ce:review 没有 CLI 专属视角。智能体就绪问题（仅文本输出、缺少 `--json`、无绕过方式的交互式提示、无限制列表输出）在未被察觉的情况下流入生产，因为没有审查人格覆盖它们。
 
-Adding CLI readiness as a conditional persona in ce:review makes this expertise automatic -- the developer runs their normal review and gets CLI agent-readiness findings alongside security, performance, and other concerns.
+将 CLI 就绪作为 ce:review 中的条件人格添加，可使这项专业知识自动生效 —— 开发者运行常规审查时，会同时收到 CLI 智能体就绪发现，与安全、性能等其他问题并列。
 
-## Requirements
+## 需求
 
-**Persona Selection**
+**人格选择**
 
-- R1. ce:review's orchestrator selects the CLI readiness persona based on diff analysis (same pattern as security-reviewer, performance-reviewer, etc.) -- not always-on
-- R2. Activation signals: diff touches CLI command definitions, argument parsing, CLI framework usage, or command handler implementations. The orchestrator uses judgment (not keyword matching), consistent with how all other conditional personas are activated
-- R3. Non-overlapping scope with agent-native-reviewer: CLI readiness evaluates CLI command structure and agent-friendliness; agent-native evaluates UI/agent tool parity. Both may activate on the same diff if it touches both CLI and UI code -- their findings address different concerns. Overlap is possible and handled during synthesis rather than prevented mechanically
+- R1. ce:review 的编排器基于 diff 分析选择 CLI 就绪人格（与 security-reviewer、performance-reviewer 等采用相同模式）—— 不是始终开启
+- R2. 激活信号：diff 触及 CLI 命令定义、参数解析、CLI 框架使用或命令处理器实现。编排器使用判断（而非关键字匹配），与所有其他条件人格的激活方式一致
+- R3. 与 agent-native-reviewer 的范围不重叠：CLI 就绪评估 CLI 命令结构和智能体友好性；agent-native 评估 UI/智能体工具对等性。当 diff 同时触及 CLI 和 UI 代码时，两者都可能激活 —— 它们的发现针对的是不同问题。重叠是可能的，在综合阶段处理，而非通过机械方式阻止
 
-**Persona Behavior**
+**人格行为**
 
-- R4. Once dispatched, the persona self-scopes: identifies the framework, detects changed commands from the diff, and evaluates against the 7 principles from the standalone `cli-agent-readiness-reviewer` agent (used as reference material, not dispatched directly)
-- R5. The persona returns findings in ce:review's standard JSON findings schema (same as all other conditional personas). For design-level findings that span multiple files or concern missing capabilities, use the most relevant command handler file as the canonical location
-- R6. Severity mapping: Blocker -> P1, Friction -> P2, Optimization -> P3. The severity ceiling is P1 -- CLI readiness issues make the CLI harder for agents to use, they do not crash or corrupt
-- R7. Autofix class: all findings use autofix_class `manual` or `advisory` with owner `human`. CLI readiness findings are design decisions (JSON schema design, flag semantics, error message content) that should not be auto-applied
-- R8. Framework-idiomatic recommendations: findings reference the specific framework's patterns (e.g., "add `@click.option('--json', ...)` " for Click, not generic "add a --json flag")
+- R4. 一旦分派，人格自行确定范围：识别框架、从 diff 中检测变更的命令，并根据独立 `cli-agent-readiness-reviewer` 智能体的 7 项原则进行评估（仅作为参考材料，不直接分派该智能体）
+- R5. 人格以 ce:review 的标准 JSON 发现模式返回结果（与所有其他条件人格相同）。对于跨多个文件或涉及缺失能力的设计级发现，使用最相关的命令处理器文件作为规范位置
+- R6. 严重度映射：Blocker -> P1，Friction -> P2，Optimization -> P3。严重度上限为 P1 —— CLI 就绪问题只会让 CLI 对智能体更难使用，而不会导致崩溃或损坏
+- R7. 自动修复类别：所有发现都使用 autofix_class `manual` 或 `advisory`，所有者为 `human`。CLI 就绪发现属于设计决策（JSON 模式设计、标志语义、错误消息内容），不应自动应用
+- R8. 框架惯用推荐：发现引用特定框架的模式（例如 Click 的 "add `@click.option('--json', ...)`"，而非泛泛的 "add a --json flag"）
 
-**Integration**
+**集成**
 
-- R9. Create a new lightweight persona agent file in `agents/review/` that distills the 7 principles into a code-review-oriented persona producing structured JSON findings. Add it to `ce-review/references/persona-catalog.md` in the cross-cutting conditional section with activation description and severity guidance
-- R10. The existing standalone `cli-agent-readiness-reviewer` agent stays unchanged -- it remains available for direct invocation and whole-CLI audits. The new persona references the same principles but is optimized for ce:review's dispatch pattern and output format
+- R9. 在 `agents/review/` 中创建一个新的轻量级人格智能体文件，将 7 项原则提炼为面向代码审查的人格，产出结构化 JSON 发现。将其添加到 `ce-review/references/persona-catalog.md` 的跨领域条件部分，包含激活描述和严重度指导
+- R10. 现有的独立 `cli-agent-readiness-reviewer` 智能体保持不变 —— 它仍然可用于直接调用和整个 CLI 审计。新人格引用相同原则，但针对 ce:review 的分派模式和输出格式进行了优化
 
-## Success Criteria
+## 成功标准
 
-- A ce:review run on a PR that modifies CLI command handlers includes CLI readiness findings in the review report without the user asking
-- A ce:review run on a PR that only modifies React components or Rails views does not dispatch the CLI readiness persona
-- Findings use framework-specific language matching the CLI's detected framework
-- All findings have severity P1, P2, or P3 (never P0) and autofix_class `manual` or `advisory`
+- 对修改 CLI 命令处理器的 PR 运行 ce:review 时，审查报告中会包含 CLI 就绪发现，无需用户额外要求
+- 对仅修改 React 组件或 Rails 视图的 PR 运行 ce:review 时，不会分派 CLI 就绪人格
+- 发现使用与检测到的 CLI 框架相匹配的框架专属语言
+- 所有发现的严重度为 P1、P2 或 P3（绝不会是 P0），且 autofix_class 为 `manual` 或 `advisory`
 
-## Scope Boundaries
+## 范围边界
 
-- This does not modify the standalone `cli-agent-readiness-reviewer` agent
-- This does not add CLI awareness to ce:brainstorm or ce:plan (deferred -- ce:review alone covers the highest-value case)
-- This does not introduce autofix for CLI readiness findings
+- 不修改独立的 `cli-agent-readiness-reviewer` 智能体
+- 不为 ce:brainstorm 或 ce:plan 添加 CLI 感知（推迟 —— ce:review 单独覆盖最高价值场景）
+- 不为 CLI 就绪发现引入自动修复
 
-## Key Decisions
+## 关键决策
 
-- **New persona agent file**: A lightweight agent in `agents/review/` that distills the standalone agent's 7 principles into structured JSON findings. This matches how every other conditional persona works (security-reviewer, performance-reviewer, etc. are all separate agent files). The standalone agent's narrative report format doesn't match ce:review's JSON findings schema, and prompt surgery at dispatch time would be fragile.
-- **Conditional, not always-on**: Follows the existing pattern where the orchestrator selects personas based on diff content. The persona never runs on non-CLI diffs.
-- **Persona self-scopes**: The persona does its own framework detection and subcommand identification after dispatch. ce:review's orchestrator only decides whether to dispatch, not what framework is in use.
-- **No autofix**: All findings route to human review. CLI readiness issues require design judgment.
-- **Severity ceiling is P1**: CLI readiness issues don't crash the software -- they make it harder for agents to use. The highest reasonable severity is P1 (should fix), not P0 (must fix before merge).
+- **新的人格智能体文件**：`agents/review/` 中的一个轻量级智能体，将独立智能体的 7 项原则提炼为结构化 JSON 发现。这与所有其他条件人格的工作方式一致（security-reviewer、performance-reviewer 等都是独立的智能体文件）。独立智能体的叙述性报告格式与 ce:review 的 JSON 发现模式不匹配，在分派时进行提示词手术会很脆弱。
+- **条件性，而非始终开启**：遵循编排器基于 diff 内容选择人格的现有模式。该人格从不在非 CLI diff 上运行。
+- **人格自行确定范围**：人格在分派后自行进行框架检测和子命令识别。ce:review 的编排器只决定是否分派，而不决定使用什么框架。
+- **无自动修复**：所有发现都路由给人工审查。CLI 就绪问题需要设计判断。
+- **严重度上限为 P1**：CLI 就绪问题不会导致软件崩溃 —— 它们只会让智能体更难使用。最高合理严重度是 P1（应修复），而不是 P0（合并前必须修复）。
 
-## Outstanding Questions
+## 待解决问题
 
-### Deferred to Planning
+### 推迟到规划阶段
 
-- [Affects R9][Needs research] How much of the standalone agent's content should the new persona include directly vs. reference? The standalone agent is 24K+ (the largest review agent) -- the persona should be much smaller, distilling the principles into code-review-oriented checks rather than reproducing the full Framework Idioms Reference.
-- [Affects R4][Needs research] Should the persona evaluate all 7 principles on every dispatch, or should it prioritize principles by command type (as the standalone agent does) and cap findings to avoid flooding the review with low-signal items?
+- [影响 R9][需要调研] 新人格应直接包含独立智能体内容的多少，又有多少应仅作引用？该独立智能体超过 24K（最大的审查智能体）—— 人格应小得多，将原则提炼为面向代码审查的检查，而非复制完整的框架惯用参考。
+- [影响 R4][需要调研] 人格是否应在每次分派时评估全部 7 项原则，还是应按命令类型优先排序原则（如独立智能体所做的那样）并限制发现数量，以避免用低信号项目淹没审查？
 
-## Next Steps
+## 下一步
 
--> `/ce:plan` for structured implementation planning
+-> `/ce:plan` 进行结构化实施规划

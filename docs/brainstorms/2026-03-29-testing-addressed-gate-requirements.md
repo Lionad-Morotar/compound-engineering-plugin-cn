@@ -3,80 +3,80 @@ date: 2026-03-29
 topic: testing-addressed-gate
 ---
 
-# Close the Testing Gap in ce:work and ce:plan
+# 填补 ce:work 与 ce:plan 中的测试缺口
 
-## Problem Frame
+## 问题框架
 
-ce:work has extensive testing instructions -- test discovery, test-first execution posture, system-wide test checks, and a test scenario completeness checklist. But two narrow gaps let untested behavioral changes slip through silently:
+ce:work 拥有详尽的测试指令 —— 测试发现、测试优先执行姿态、全系统测试检查以及测试场景完整性清单。但两个细微的缺口让未经测试的行为变更悄然通过：
 
-1. **ce:work's quality gate says "All tests pass"** -- which is vacuously true when no tests exist. A passing empty test suite is indistinguishable from a passing comprehensive one. "No tests" can be a deliberate decision or an accidental omission, and the skill doesn't distinguish between the two.
+1. **ce:work 的质量门禁说"所有测试通过"** —— 当不存在任何测试时，这句话空洞地成立。一个通过的空测试套件与一个通过的全面测试套件无法区分。"没有测试"可能是刻意决定，也可能是意外遗漏，而 skill 无法区分二者。
 
-2. **ce:plan allows blank test scenarios without annotation** -- when a plan unit has no test scenarios, it's ambiguous whether the planner assessed testing and determined none were needed, or simply didn't think about it. ce:plan already requires test scenarios for feature-bearing units (Plan Quality Bar, Phase 5.1 review), but non-feature-bearing units legitimately omit them, and the template doesn't require saying so.
+2. **ce:plan 允许空白测试场景而不加注释** —— 当计划单元没有测试场景时，无法判断规划者是否评估过测试并认定不需要，还是干脆没有考虑。ce:plan 已经要求功能型单元必须包含测试场景（计划质量门槛，第 5.1 阶段审查），但非功能型单元可以合理省略，而模板并不要求说明这一点。
 
-The testing-reviewer in ce:review catches some of these after the fact by examining diffs for untested branches and missing edge case coverage. But it doesn't specifically flag the broader pattern: behavioral changes with no corresponding test additions at all.
+ce:review 中的 testing-reviewer 会在事后通过检查 diff 来发现部分问题，例如未测试的分支和缺失的边界情况覆盖。但它没有专门标记更广泛的模式：行为变更完全没有对应的测试补充。
 
-The existing testing instructions are thorough but generic. The gap isn't volume of instructions -- it's specificity at the right moments. This targets focused changes at three layers: planning (ce:plan annotation), execution (ce:work per-task deliberation), and review (testing-reviewer detection).
+现有的测试指令很全面但过于通用。缺口不在于指令的数量，而在于关键时刻的针对性。本次目标是在三个层面进行聚焦改动：规划（ce:plan 注释）、执行（ce:work 逐任务审议）和审查（testing-reviewer 检测）。
 
-## Requirements
+## 需求
 
-**ce:plan -- Handle the Blank Case**
+**ce:plan —— 处理空白情况**
 
-- R1. When a plan unit has no test scenarios, the planner should annotate why (e.g., "Test expectation: none -- config-only, no behavioral change") rather than leaving the field blank
-- R2. A blank or missing test scenarios field on a feature-bearing unit should be treated as incomplete during ce:plan's Phase 5.1 review, not silently accepted
-
----
-
-**ce:work -- Per-Task Testing Deliberation**
-
-- R3. Before marking a task done, ce:work's execution loop should include an explicit testing deliberation: did this task change behavior? If yes, were tests written or updated? If no tests were added, why not? This is a prompt for deliberation at the point of action, not a formal artifact
-- R4. The Phase 3 quality checklist item "Tests pass (run project's test command)" and the Final Validation item "All tests pass" should both be updated to "Testing addressed -- tests pass AND new/changed behavior has corresponding test coverage (or an explicit justification for why tests are not needed)"
-- R5. Apply R3 and R4 to ce:work-beta (AGENTS.md requires explicit sync decisions for beta counterparts)
+- R1. 当计划单元没有测试场景时，规划者应标注原因（例如"测试预期：无 —— 仅配置变更，无行为变更"），而不是将该字段留空
+- R2. 功能型单元上空白或缺失的测试场景字段应在 ce:plan 的第 5.1 阶段审查中被视为不完整，而非被默默接受
 
 ---
 
-**testing-reviewer -- Flag the Missing-Test Pattern**
+**ce:work —— 逐任务测试审议**
 
-- R6. The testing-reviewer agent should add a new check: when the diff contains behavioral code changes (new logic branches, state mutations, API changes) with zero corresponding test additions or modifications, flag it as a finding
-- R7. This check complements the existing checks (untested branches, weak assertions, brittle tests, missing edge cases) -- it catches the case those miss: no tests at all for new behavior
+- R3. 在将任务标记为完成之前，ce:work 的执行循环应包含一次明确的测试审议：该任务是否改变了行为？如果是，是否编写或更新了测试？如果没有添加测试，原因是什么？这是在行动点上的审议提示，而非正式产物
+- R4. 第 3 阶段质量清单项"测试通过（运行项目测试命令）"以及最终验证项"所有测试通过"都应更新为"测试已处理 —— 测试通过，且新增/变更行为具有对应的测试覆盖（或明确说明为何不需要测试）"
+- R5. 将 R3 和 R4 应用到 ce:work-beta（AGENTS.md 要求 beta 版本必须有明确的同步决策）
 
-**Contract Tests -- Practice What We Preach**
+---
 
-- R8. Add contract tests verifying each behavioral change ships as intended. Following the existing pattern in `pipeline-review-contract.test.ts` and `review-skill-contract.test.ts` (string assertions against skill/agent file content):
-  - ce:work includes per-task testing deliberation in the execution loop (R3)
-  - ce:work checklist says "Testing addressed", not "Tests pass" or "All tests pass" (R4)
-  - ce:work-beta mirrors the testing deliberation and checklist changes (R5)
-  - ce:plan Phase 5.1 review treats blank test scenarios on feature-bearing units as incomplete (R2)
-  - testing-reviewer agent includes the behavioral-changes-with-no-test-additions check (R6)
+**testing-reviewer —— 标记缺失测试模式**
 
-## Success Criteria
+- R6. testing-reviewer 智能体应增加一项新检查：当 diff 包含行为代码变更（新增逻辑分支、状态变更、API 变更）且没有任何对应的测试添加或修改时，将其标记为一项发现
+- R7. 此项检查是对现有检查（未测试分支、弱断言、脆弱测试、缺失边界情况）的补充 —— 它捕捉的是那些检查遗漏的情况：新行为完全没有测试
 
-- A diff with behavioral changes and no test changes gets flagged by the testing-reviewer (R6) -- the detective layer catches it on real artifacts
-- ce:plan units without test scenarios either have an explicit annotation or get flagged during plan review (R1-R2) -- the preventive layer operates at planning time
-- ce:work's execution loop prompts testing deliberation per task, and the checklist makes the agent explicitly consider whether testing was addressed, not just whether the suite is green (R3-R4)
-- "No tests needed" with justification remains a valid outcome -- the goal is deliberate decisions, not forced ceremony
+**契约测试 —— 以身作则**
 
-## Scope Boundaries
+- R8. 添加契约测试，验证每项行为变更都按预期附带测试。遵循 `pipeline-review-contract.test.ts` 和 `review-skill-contract.test.ts` 中的现有模式（对 skill/智能体文件内容的字符串断言）：
+  - ce:work 在执行循环中包含逐任务测试审议（R3）
+  - ce:work 清单中写的是"测试已处理"，而非"测试通过"或"所有测试通过"（R4）
+  - ce:work-beta 镜像了测试审议和清单变更（R5）
+  - ce:plan 第 5.1 阶段审查将功能型单元上的空白测试场景视为不完整（R2）
+  - testing-reviewer 智能体包含"行为变更但无测试补充"的检查（R6）
 
-- Not adding CI-level enforcement or programmatic gates -- these are prompt-level changes
-- Not adding new abstractions like "testing assessment artifacts" or structured output schemas
-- Not mandating coverage thresholds or specific testing frameworks
-- Not changing the testing-reviewer's output format -- adding one check within its existing review protocol
+## 成功标准
 
-## Key Decisions
+- 包含行为变更但无测试变更的 diff 会被 testing-reviewer 标记（R6）—— 侦探层在真实产物上捕获它
+- 没有测试场景的 ce:plan 单元要么有明确注释，要么在计划审查中被标记（R1-R2）—— 预防层在规划时运作
+- ce:work 的执行循环在每项任务前提示测试审议，且清单让智能体明确考虑是否处理了测试，而不仅仅是套件是否为绿色（R3-R4）
+- "无需测试"并附理由仍然是一种有效结果 —— 目标是做出审慎决定，而非强制仪式
 
-- **Layered approach -- deliberation + detection**: ce:work's per-task deliberation (R3) prompts the agent to think about testing at the point of action. The testing-reviewer (R6) operates on the actual diff as a backstop. Instruction specificity at the right moment matters -- "did you address testing for this task?" is a much more targeted prompt than "tests pass."
-- **Targeted edits over a new system**: Rather than introducing a "testing assessment gate" abstraction, make focused changes to ce:plan, ce:work, and testing-reviewer that close the identified gaps.
-- **Deliberate omission is a first-class outcome**: "No tests needed" with justification is valid. The goal is making "no tests" a deliberate decision, not an accidental one.
+## 范围边界
 
-## Outstanding Questions
+- 不添加 CI 级强制或程序化门禁 —— 这些是提示词级别的变更
+- 不添加"测试评估产物"或结构化输出模式等新抽象
+- 不强制覆盖率阈值或特定测试框架
+- 不改变 testing-reviewer 的输出格式 —— 在其现有审查协议中增加一项检查
 
-### Deferred to Planning
+## 关键决策
 
-- [Affects R1][Technical] What's the lightest-weight annotation for plan units that genuinely need no tests -- a field, a comment, or a convention?
-- [Affects R6][Needs research] Review the testing-reviewer's current check implementation to determine where the new "behavioral changes with no test changes" check fits in its analysis protocol
-- [Affects R3][Technical] Where in ce:work's execution loop (Phase 2 task loop) does the testing deliberation prompt fit -- after "Run tests after changes" or as part of "Mark task as completed"?
-- [Affects R4-R5][Resolved] ce:work's Phase 3 checklist is plaintext markdown in SKILL.md (line ~433 and ~289). ce:work-beta has the same pattern. The change is editing bullet points, no dynamic infrastructure.
+- **分层方法 —— 审议 + 检测**：ce:work 的逐任务审议（R3）在行动点提示智能体思考测试。testing-reviewer（R6）在实际 diff 上作为后盾。在正确时刻提供指令针对性很重要 —— "你是否处理了这项任务的测试？"比"测试通过"是更精准的提示。
+- **针对性编辑而非新系统**：与其引入"测试评估门禁"抽象，不如对 ce:plan、ce:work 和 testing-reviewer 进行聚焦改动，以填补已识别的缺口。
+- **刻意省略是一等结果**："无需测试"并附理由是有效的。目标是让"没有测试"成为审慎决定，而非意外。
 
-## Next Steps
+## 待解决问题
 
--> `/ce:plan` for structured implementation planning
+### 推迟到规划阶段
+
+- [影响 R1][技术] 对于确实不需要测试的计划单元，最轻量的注释方式是什么 —— 字段、注释还是约定？
+- [影响 R6][需要调研] 审查 testing-reviewer 当前的检查实现，以确定新的"行为变更但无测试补充"检查应如何融入其分析协议
+- [影响 R3][技术] ce:work 执行循环（第 2 阶段任务循环）中，测试审议提示应放在何处 —— 在"变更后运行测试"之后，还是作为"标记任务完成"的一部分？
+- [影响 R4-R5][已解决] ce:work 的第 3 阶段清单是 SKILL.md 中的纯文本 markdown（约第 433 行和第 289 行）。ce:work-beta 采用相同模式。改动是编辑项目符号，无需动态基础设施。
+
+## 下一步
+
+-> `/ce:plan` 进行结构化实施规划

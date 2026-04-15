@@ -1,63 +1,63 @@
 ---
 name: deploy-docs
-description: Validate and prepare documentation for GitHub Pages deployment
+description: 验证文档站点并准备将其部署到 GitHub Pages
 disable-model-invocation: true
 ---
 
-# Deploy Documentation Command
+# 部署文档命令
 
-Validate the documentation site and prepare it for GitHub Pages deployment.
+验证文档站点并准备将其部署到 GitHub Pages。
 
-## Step 1: Validate Documentation
+## 步骤 1：验证文档
 
-Run these checks:
+运行以下检查：
 
 ```bash
-# Count components
-echo "Agents: $(ls plugins/compound-engineering/agents/*.md | wc -l)"
+# 统计组件数量
+echo "智能体: $(ls plugins/compound-engineering/agents/*.md | wc -l)"
 echo "Skills: $(ls -d plugins/compound-engineering/skills/*/ 2>/dev/null | wc -l)"
 
-# Validate JSON
-cat .claude-plugin/marketplace.json | jq . > /dev/null && echo "✓ marketplace.json valid"
-cat plugins/compound-engineering/.claude-plugin/plugin.json | jq . > /dev/null && echo "✓ plugin.json valid"
+# 验证 JSON
+cat .claude-plugin/marketplace.json | jq . > /dev/null && echo "✓ marketplace.json 有效"
+cat plugins/compound-engineering/.claude-plugin/plugin.json | jq . > /dev/null && echo "✓ plugin.json 有效"
 
-# Check all HTML files exist
+# 检查所有 HTML 文件是否存在
 for page in index agents commands skills mcp-servers changelog getting-started; do
   if [ -f "plugins/compound-engineering/docs/pages/${page}.html" ] || [ -f "plugins/compound-engineering/docs/${page}.html" ]; then
-    echo "✓ ${page}.html exists"
+    echo "✓ ${page}.html 存在"
   else
-    echo "✗ ${page}.html MISSING"
+    echo "✗ ${page}.html 缺失"
   fi
 done
 ```
 
-## Step 2: Check for Uncommitted Changes
+## 步骤 2：检查未提交的变更
 
 ```bash
 git status --porcelain plugins/compound-engineering/docs/
 ```
 
-If there are uncommitted changes, warn the user to commit first.
+如果存在未提交的变更，提醒用户先提交。
 
-## Step 3: Deployment Instructions
+## 步骤 3：部署说明
 
-Since GitHub Pages deployment requires a workflow file with special permissions, provide these instructions:
+由于 GitHub Pages 部署需要带有特殊权限的 workflow 文件，请提供以下说明：
 
-### First-time Setup
+### 首次设置
 
-1. Create `.github/workflows/deploy-docs.yml` with the GitHub Pages workflow
-2. Go to repository Settings > Pages
-3. Set Source to "GitHub Actions"
+1. 创建 `.github/workflows/deploy-docs.yml`，包含 GitHub Pages 工作流
+2. 进入仓库 Settings > Pages
+3. 将 Source 设置为 "GitHub Actions"
 
-### Deploying
+### 部署
 
-After merging to `main`, the docs will auto-deploy. Or:
+合并到 `main` 后，文档将自动部署。或者：
 
-1. Go to Actions tab
-2. Select "Deploy Documentation to GitHub Pages"
-3. Click "Run workflow"
+1. 进入 Actions 标签页
+2. 选择 "Deploy Documentation to GitHub Pages"
+3. 点击 "Run workflow"
 
-### Workflow File Content
+### 工作流文件内容
 
 ```yaml
 name: Deploy Documentation to GitHub Pages
@@ -93,20 +93,20 @@ jobs:
       - uses: actions/deploy-pages@v4
 ```
 
-## Step 4: Report Status
+## 步骤 4：报告状态
 
-Provide a summary:
+提供一份摘要：
 
 ```
-## Deployment Readiness
+## 部署就绪情况
 
-✓ All HTML pages present
-✓ JSON files valid
-✓ Component counts match
+✓ 所有 HTML 页面已就绪
+✓ JSON 文件有效
+✓ 组件数量匹配
 
-### Next Steps
-- [ ] Commit any pending changes
-- [ ] Push to main branch
-- [ ] Verify GitHub Pages workflow exists
-- [ ] Check deployment at https://everyinc.github.io/compound-engineering-plugin/
+### 后续步骤
+- [ ] 提交所有待处理的变更
+- [ ] 推送到 main 分支
+- [ ] 确认 GitHub Pages 工作流存在
+- [ ] 在 https://everyinc.github.io/compound-engineering-plugin/ 检查部署情况
 ```

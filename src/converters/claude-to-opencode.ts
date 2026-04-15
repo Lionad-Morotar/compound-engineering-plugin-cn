@@ -94,10 +94,9 @@ function convertAgent(agent: ClaudeAgent, options: ClaudeToOpenCodeOptions) {
     mode: options.agentMode,
   }
 
-  // Only write model for primary agents. Subagents inherit from the parent
-  // session, making them provider-agnostic. Writing an explicit model like
-  // "anthropic/claude-haiku-4-5" on a subagent causes ProviderModelNotFoundError
-  // when the user's OpenCode env uses a different provider. See #477.
+  // 仅为主智能体写入模型。子智能体继承自父会话，使其与提供者无关。
+  // 写入显式模型（如 "anthropic/claude-haiku-4-5"）会导致在用户的 OpenCode 环境使用不同提供者时触发 ProviderModelNotFoundError。
+  // 参见 #477。
   if (agent.model && agent.model !== "inherit" && options.agentMode === "primary") {
     frontmatter.model = normalizeModelWithProvider(agent.model)
   }
@@ -117,8 +116,8 @@ function convertAgent(agent: ClaudeAgent, options: ClaudeToOpenCodeOptions) {
   }
 }
 
-// Commands are written as individual .md files rather than entries in opencode.json.
-// Chosen over JSON map because opencode resolves commands by filename at runtime (ADR-001).
+// 命令以独立的 .md 文件形式写入，而不是作为 opencode.json 中的条目。
+// 选择这种方式是因为 OpenCode 在运行时按文件名解析命令（ADR-001）。
 function convertCommands(commands: ClaudeCommand[]): OpenCodeCommandFile[] {
   const files: OpenCodeCommandFile[] = []
   for (const command of commands) {
@@ -184,7 +183,7 @@ function convertHooks(hooks: ClaudeHooks) {
   }
 
   const unmappedComment = unmappedEvents.length > 0
-    ? `// Unmapped Claude hook events: ${unmappedEvents.join(", ")}\n`
+    ? `// 未映射的 Claude hook 事件: ${unmappedEvents.join(", ")}\n`
     : ""
 
   const content = `${unmappedComment}import type { Plugin } from "@opencode-ai/plugin"\n\nexport const ConvertedHooks: Plugin = async ({ $ }) => {\n  return {\n${handlerBlocks.join(",\n")}\n  }\n}\n\nexport default ConvertedHooks\n`
@@ -209,9 +208,9 @@ function renderHookHandlers(
     ? `    if (input?.error) {\n${statements.map((line) => `      ${line}`).join("\n")}\n    }`
     : rendered
 
-  // Wrap tool.execute.before handlers in try-catch to prevent a failing hook
-  // from crashing parallel tool call batches (causes API 400 errors).
-  // See: https://github.com/EveryInc/compound-engineering-plugin/issues/85
+  // 将 tool.execute.before 处理程序包裹在 try-catch 中，以防止失败的 hook
+  // 导致并行工具调用批次崩溃（引发 API 400 错误）。
+  // 参见: https://github.com/EveryInc/compound-engineering-plugin/issues/85
   const isPreToolUse = event === "tool.execute.before"
   const note = options.note ? `    // ${options.note}\n` : ""
   if (isPreToolUse) {
@@ -246,7 +245,7 @@ function renderHookStatements(
         statements.push(`await $\`${hook.command}\``)
       }
       if (hook.timeout) {
-        statements.push(`// timeout: ${hook.timeout}s (not enforced)`)
+        statements.push(`// 超时时间: ${hook.timeout}s (未强制执行)`)
       }
       continue
     }
@@ -267,22 +266,22 @@ function rewriteClaudePaths(body: string): string {
 }
 
 /**
- * Transform skill/agent content for OpenCode compatibility.
- * Composes path rewriting with fully-qualified agent name flattening.
+ * 转换 skill/agent 内容以兼容 OpenCode。
+ * 组合路径重写与完全限定智能体名称扁平化。
  *
- * OpenCode resolves agents by flat filename, so 3-segment FQ references
- * like `compound-engineering:document-review:coherence-reviewer` must be
- * rewritten to just `coherence-reviewer`. 2-segment skill references
- * (e.g. `compound-engineering:document-review`) are left unchanged.
- * See #477.
+ * OpenCode 通过扁平文件名解析智能体，因此三段式完全限定引用
+ * 如 `compound-engineering:document-review:coherence-reviewer` 必须被
+ * 重写为仅 `coherence-reviewer`。两段式 skill 引用
+ * （例如 `compound-engineering:document-review`）保持不变。
+ * 参见 #477。
  */
 export function transformSkillContentForOpenCode(body: string): string {
   let result = rewriteClaudePaths(body)
-  // Rewrite 3-segment FQ agent refs: plugin:category:agent-name -> agent-name.
-  // Boundary assertions prevent partial matching on 4+ segment names
-  // (e.g. `a:b:c:d` would otherwise produce `c:d` or `a:d`).
-  // The `/` in the lookbehind prevents rewriting slash commands like
-  // `/team:ops:deploy` — agent names are never preceded by `/`.
+  // 重写三段式完全限定智能体引用: plugin:category:agent-name -> agent-name。
+  // 边界断言防止对四段及以上名称进行部分匹配
+  // （例如 `a:b:c:d` 否则可能产生 `c:d` 或 `a:d`）。
+  // lookbehind 中的 `/` 防止重写斜杠命令，如
+  // `/team:ops:deploy` — 智能体名称前面永远不会是 `/`。
   result = result.replace(
     /(?<![a-z0-9:/-])[a-z][a-z0-9-]*:[a-z][a-z0-9-]*:([a-z][a-z0-9-]*)(?![a-z0-9:-])/g,
     "$1",

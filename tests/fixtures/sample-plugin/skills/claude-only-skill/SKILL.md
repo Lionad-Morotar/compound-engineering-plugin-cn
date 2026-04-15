@@ -1,7 +1,7 @@
 ---
 name: claude-only-skill
-description: A skill restricted to Claude Code only
+description: 仅限 Claude Code 使用的 skill
 ce_platforms: [claude]
 ---
 
-Claude-only skill body.
+仅限 Claude 使用的 skill 主体。

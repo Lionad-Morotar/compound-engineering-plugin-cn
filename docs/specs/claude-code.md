@@ -1,8 +1,8 @@
-# Claude Code Plugin Spec
+# Claude Code 插件规范
 
 Last verified: 2026-01-21
 
-## Primary sources
+## 主要来源
 
 ```
 https://docs.claude.com/en/docs/claude-code/plugins-reference
@@ -12,56 +12,56 @@ https://docs.claude.com/en/docs/claude-code/skills
 https://docs.claude.com/en/docs/claude-code/plugin-marketplaces
 ```
 
-## Plugin layout and file locations
+## 插件布局与文件位置
 
-- A plugin root contains `.claude-plugin/plugin.json` and optional default directories like `commands/`, `agents/`, `skills/`, `hooks/`, plus `.mcp.json` and `.lsp.json` at the plugin root. citeturn2view7
-- The `.claude-plugin/` directory only holds the manifest; component directories (commands/agents/skills/hooks) must be at the plugin root, not inside `.claude-plugin/`. citeturn2view7
-- The reference table lists default locations and notes that `commands/` is the legacy home for skills; new skills should live under `skills/<name>/SKILL.md`. citeturn2view7
+- 插件根目录包含 `.claude-plugin/plugin.json` 以及可选的默认目录，如 `commands/`、`agents/`、`skills/`、`hooks/`，外加插件根目录下的 `.mcp.json` 和 `.lsp.json`。 citeturn2view7
+- `.claude-plugin/` 目录仅存放清单；组件目录（commands/agents/skills/hooks）必须位于插件根目录，而非 `.claude-plugin/` 内部。 citeturn2view7
+- 参考表格列出了默认位置，并注明 `commands/` 是 skill 的遗留存放位置；新 skill 应放在 `skills/<name>/SKILL.md`。 citeturn2view7
 
-## Manifest schema (`.claude-plugin/plugin.json`)
+## 清单 schema（`.claude-plugin/plugin.json`）
 
-- `name` is required and must be kebab-case with no spaces. citeturn2view8
-- Metadata fields include `version`, `description`, `author`, `homepage`, `repository`, `license`, and `keywords`. citeturn2view8
-- Component path fields include `commands`, `agents`, `skills`, `hooks`, `mcpServers`, `outputStyles`, and `lspServers`. These can be strings or arrays, or inline objects for hooks/MCP/LSP. citeturn2view8turn2view9
-- Custom paths supplement defaults; they do not replace them, and all paths must be relative to the plugin root and start with `./`. citeturn2view9
+- `name` 为必填项，必须是 kebab-case，不能包含空格。 citeturn2view8
+- 元数据字段包括 `version`、`description`、`author`、`homepage`、`repository`、`license` 和 `keywords`。 citeturn2view8
+- 组件路径字段包括 `commands`、`agents`、`skills`、`hooks`、`mcpServers`、`outputStyles` 和 `lspServers`。这些可以是字符串或数组，hooks/MCP/LSP 也可以是内联对象。 citeturn2view8turn2view9
+- 自定义路径补充默认值，不会替换默认值，且所有路径必须相对于插件根目录并以 `./` 开头。 citeturn2view9
 
-## Commands (slash commands)
+## Commands（斜杠命令）
 
-- Command files are Markdown with frontmatter. Supported frontmatter includes `allowed-tools`, `argument-hint`, `description`, `model`, and `disable-model-invocation`, each with documented defaults. citeturn6search0
+- 命令文件是带有 frontmatter 的 Markdown。支持的 frontmatter 包括 `allowed-tools`、`argument-hint`、`description`、`model` 和 `disable-model-invocation`，每个都有文档化的默认值。 citeturn6search0
 
-## Skills (`skills/<name>/SKILL.md`)
+## Skills（`skills/<name>/SKILL.md`）
 
-- Skills are directories containing `SKILL.md` (plus optional support files). Skills and commands are auto-discovered when the plugin is installed. citeturn2view7
-- Skills can be invoked with `/<skill-name>` and are stored in `~/.claude/skills` or `.claude/skills` (project-level); plugins can also ship skills. citeturn12view0
-- Skill frontmatter examples include `name`, `description`, and optional `allowed-tools`. citeturn12view0
+- Skills 是包含 `SKILL.md`（以及可选支持文件）的目录。插件安装时会自动发现 skills 和 commands。 citeturn2view7
+- Skills 可以通过 `/<skill-name>` 调用，并存储在 `~/.claude/skills` 或 `.claude/skills`（项目级）；插件也可以自带 skills。 citeturn12view0
+- Skill frontmatter 示例包括 `name`、`description` 和可选的 `allowed-tools`。 citeturn12view0
 
-## Agents (`agents/*.md`)
+## Agents（`agents/*.md`）
 
-- Agents are markdown files with frontmatter such as `description` and `capabilities`, plus descriptive content for when to invoke the agent. citeturn2view7
+- Agents 是带有 frontmatter（如 `description` 和 `capabilities`）的 Markdown 文件，外加描述何时调用该智能体的内容。 citeturn2view7
 
-## Hooks (`hooks/hooks.json` or inline)
+## Hooks（`hooks/hooks.json` 或内联）
 
-- Hooks can be provided in `hooks/hooks.json` or inline via the manifest. Hooks are organized by event → matcher → hook list. citeturn2view7
-- Plugin hooks are merged with user and project hooks when the plugin is enabled, and matching hooks run in parallel. citeturn1search0
-- Supported events include `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `UserPromptSubmit`, `Notification`, `Stop`, `SubagentStart`, `SubagentStop`, `Setup`, `SessionStart`, `SessionEnd`, and `PreCompact`. citeturn2view7
-- Hook types include `command`, `prompt`, and `agent`. citeturn2view7
-- Hooks can use `${CLAUDE_PLUGIN_ROOT}` to reference plugin files. citeturn1search0
+- Hooks 可以通过 `hooks/hooks.json` 或清单内联提供。Hooks 按 event → matcher → hook list 组织。 citeturn2view7
+- 插件 hooks 在启用时与用户和项目 hooks 合并，匹配的 hooks 并行运行。 citeturn1search0
+- 支持的事件包括 `PreToolUse`、`PostToolUse`、`PostToolUseFailure`、`PermissionRequest`、`UserPromptSubmit`、`Notification`、`Stop`、`SubagentStart`、`SubagentStop`、`Setup`、`SessionStart`、`SessionEnd` 和 `PreCompact`。 citeturn2view7
+- Hook 类型包括 `command`、`prompt` 和 `agent`。 citeturn2view7
+- Hooks 可以使用 `${CLAUDE_PLUGIN_ROOT}` 引用插件文件。 citeturn1search0
 
 ## MCP servers
 
-- Plugins can define MCP servers in `.mcp.json` or inline under `mcpServers` in the manifest. Configuration includes `command`, `args`, `env`, and `cwd`. citeturn2view7turn2view10
-- Plugin MCP servers start automatically when enabled and appear as standard MCP tools. citeturn2view10
+- 插件可以在 `.mcp.json` 中定义 MCP servers，或在清单的 `mcpServers` 下内联定义。配置包括 `command`、`args`、`env` 和 `cwd`。 citeturn2view7turn2view10
+- 插件 MCP servers 在启用时自动启动，并作为标准 MCP 工具出现。 citeturn2view10
 
 ## LSP servers
 
-- LSP servers can be defined in `.lsp.json` or inline in the manifest. Required fields include `command` and `extensionToLanguage`, with optional settings for transport, args, env, and timeouts. citeturn2view7turn2view10
+- LSP servers 可以在 `.lsp.json` 中定义，或在清单中内联定义。必填字段包括 `command` 和 `extensionToLanguage`，可选设置包括 transport、args、env 和 timeouts。 citeturn2view7turn2view10
 
-## Plugin caching and path limits
+## 插件缓存与路径限制
 
-- Claude Code copies plugin files into a cache directory instead of using them in place. Plugins cannot access paths outside the copied root (for example, `../shared-utils`). citeturn2view12
-- To access external files, use symlinks inside the plugin directory or restructure your marketplace so the plugin root contains shared files. citeturn2view12
+- Claude Code 会将插件文件复制到缓存目录，而不是就地使用。插件无法访问复制根目录之外的路径（例如 `../shared-utils`）。 citeturn2view12
+- 要访问外部文件，请在插件目录内使用符号链接，或重新调整市场结构，使插件根目录包含共享文件。 citeturn2view12
 
-## Marketplace schema (`.claude-plugin/marketplace.json`)
+## 市场 schema（`.claude-plugin/marketplace.json`）
 
-- A marketplace JSON file lists plugins and includes fields for marketplace metadata and a `plugins` array. citeturn8view2
-- Each plugin entry includes at least a `name` and `source` and can include additional manifest fields. citeturn8view2
+- 市场 JSON 文件列出插件，并包含市场元数据字段和 `plugins` 数组。 citeturn8view2
+- 每个插件条目至少包含 `name` 和 `source`，还可以包含额外的清单字段。 citeturn8view2

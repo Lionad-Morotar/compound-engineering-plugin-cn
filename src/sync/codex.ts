@@ -13,7 +13,7 @@ export async function syncToCodex(
   await syncSkills(config.skills, path.join(outputRoot, "skills"))
   await syncCodexCommands(config, outputRoot)
 
-  // Write MCP servers to config.toml, or clean up stale managed block if none remain
+  // 将 MCP 服务器写入 config.toml，如果没有剩余则清理过时的托管块
   const configPath = path.join(outputRoot, "config.toml")
   let existingContent = ""
   try {

@@ -3,65 +3,65 @@ date: 2026-02-14
 topic: copilot-converter-target
 ---
 
-# Add GitHub Copilot Converter Target
+# 添加 GitHub Copilot 转换目标
 
-## What We're Building
+## 我们要构建什么
 
-A new converter target that transforms the compound-engineering Claude Code plugin into GitHub Copilot's native format. This follows the same established pattern as the existing converters (Cursor, Codex, OpenCode, Droid, Pi) and outputs files that Copilot can consume directly from `.github/` (repo-level) or `~/.copilot/` (user-wide).
+一个新的转换目标，将 compound-engineering Claude Code 插件转换为 GitHub Copilot 的原生格式。这遵循与现有转换器（Cursor、Codex、OpenCode、Droid、Pi）相同的成熟模式，并输出 Copilot 可以直接从 `.github/`（仓库级别）或 `~/.copilot/`（用户全局）消费的文件。
 
-Copilot's customization system (as of early 2026) supports: custom agents (`.agent.md`), agent skills (`SKILL.md`), prompt files (`.prompt.md`), custom instructions (`copilot-instructions.md`), and MCP servers (via repo settings).
+Copilot 的自定义系统（截至 2026 年初）支持：自定义智能体（`.agent.md`）、智能体 skill（`SKILL.md`）、提示词文件（`.prompt.md`）、自定义指令（`copilot-instructions.md`）以及通过仓库设置配置的 MCP 服务器。
 
-## Why This Approach
+## 为什么采用这种方法
 
-The repository already has a robust multi-target converter infrastructure with a consistent `TargetHandler` pattern. Adding Copilot as a new target follows this proven pattern rather than inventing something new. Copilot's format is close enough to Claude Code's that the conversion is straightforward, and the SKILL.md format is already cross-compatible.
+本仓库已经拥有健壮的多目标转换基础设施，具有一致的 `TargetHandler` 模式。将 Copilot 添加为新目标遵循了这一经过验证的模式，而不是发明新的东西。Copilot 的格式与 Claude Code 足够接近，转换是直接的，而且 SKILL.md 格式已经具备跨平台兼容性。
 
-### Approaches Considered
+### 考虑过的方案
 
-1. **Full converter target (chosen)** — Follow the existing pattern with types, converter, writer, and target registration. Most consistent with codebase conventions.
-2. **Minimal agent-only converter** — Only convert agents, skip commands/skills. Too limited; users would lose most of the plugin's value.
-3. **Documentation-only approach** — Just document how to manually set up Copilot. Doesn't compound — every user would repeat the work.
+1. **完整转换目标（已选择）** — 遵循现有模式，包含类型、转换器、写入器和目标注册。与代码库约定最为一致。
+2. **最小化仅智能体转换器** — 只转换智能体，跳过命令/skill。过于局限；用户会丢失插件的大部分价值。
+3. **仅文档方案** — 仅记录如何手动设置 Copilot。不具备复利效应 — 每个用户都会重复这项工作。
 
-## Key Decisions
+## 关键决策
 
-### Component Mapping
+### 组件映射
 
-| Claude Code Component | Copilot Equivalent | Notes |
+| Claude Code 组件 | Copilot 对应物 | 说明 |
 |----------------------|-------------------|-------|
-| **Agents** (`.md`) | **Custom Agents** (`.agent.md`) | Full frontmatter mapping: description, tools, target, infer |
-| **Commands** (`.md`) | **Agent Skills** (`SKILL.md`) | Commands become skills since Copilot has no direct command equivalent. `allowed-tools` dropped silently. |
-| **Skills** (`SKILL.md`) | **Agent Skills** (`SKILL.md`) | Copy as-is — format is already cross-compatible |
-| **MCP Servers** | **Repo settings JSON** | Generate a `copilot-mcp-config.json` users paste into GitHub repo settings |
-| **Hooks** | **Skipped with warning** | Copilot doesn't have a hooks equivalent |
+| **智能体** (`.md`) | **自定义智能体** (`.agent.md`) | 完整 frontmatter 映射：description、tools、target、infer |
+| **命令** (`.md`) | **智能体 skill** (`SKILL.md`) | 命令变为 skill，因为 Copilot 没有直接的命令等价物。`allowed-tools` 被静默丢弃。 |
+| **skill** (`SKILL.md`) | **智能体 skill** (`SKILL.md`) | 原样复制 — 格式已经具备跨平台兼容性 |
+| **MCP 服务器** | **仓库设置 JSON** | 生成 `copilot-mcp-config.json`，用户粘贴到 GitHub 仓库设置中 |
+| **Hooks** | **跳过并发出警告** | Copilot 没有 hooks 的等价物 |
 
-### Agent Frontmatter Mapping
+### 智能体 Frontmatter 映射
 
-| Claude Field | Copilot Field | Mapping |
+| Claude 字段 | Copilot 字段 | 映射规则 |
 |-------------|--------------|---------|
-| `name` | `name` | Direct pass-through |
-| `description` | `description` (required) | Direct pass-through, generate fallback if missing |
-| `capabilities` | Body text | Fold into body as "## Capabilities" section (like Cursor) |
-| `model` | `model` | Pass through (works in IDE, may be ignored on github.com) |
-| — | `tools` | Default to `["*"]` (all tools). Claude agents have unrestricted tool access, so Copilot agents should too. |
-| — | `target` | Omit (defaults to `both` — IDE + github.com) |
-| — | `infer` | Set to `true` (auto-selection enabled) |
+| `name` | `name` | 直接透传 |
+| `description` | `description`（必填） | 直接透传，缺失时生成兜底内容 |
+| `capabilities` | 正文文本 | 折叠到正文中作为 "## Capabilities" 章节（与 Cursor 类似） |
+| `model` | `model` | 透传（在 IDE 中有效，在 github.com 上可能被忽略） |
+| — | `tools` | 默认为 `["*"]`（所有工具）。Claude 智能体拥有无限制的工具访问权限，因此 Copilot 智能体也应如此。 |
+| — | `target` | 省略（默认为 `both` — IDE + github.com） |
+| — | `infer` | 设为 `true`（启用自动选择） |
 
-### Output Directories
+### 输出目录
 
-- **Repository-level (default):** `.github/agents/`, `.github/skills/`
-- **User-wide (with --personal flag):** `~/.copilot/skills/` (only skills supported at this level)
+- **仓库级别（默认）：** `.github/agents/`、`.github/skills/`
+- **用户全局（使用 --personal 标志）：** `~/.copilot/skills/`（仅在此级别支持 skill）
 
-### Content Transformation
+### 内容转换
 
-Apply transformations similar to Cursor converter:
+应用与 Cursor 转换器类似的转换：
 
-1. **Task agent calls:** `Task agent-name(args)` → `Use the agent-name skill to: args`
-2. **Slash commands:** `/workflows:plan` → `/plan` (flatten namespace)
-3. **Path rewriting:** `.claude/` → `.github/` (Copilot's repo-level config path)
-4. **Agent references:** `@agent-name` → `the agent-name agent`
+1. **Task 智能体调用：** `Task agent-name(args)` → `Use the agent-name skill to: args`
+2. **斜杠命令：** `/workflows:plan` → `/plan`（扁平化命名空间）
+3. **路径重写：** `.claude/` → `.github/`（Copilot 的仓库级配置路径）
+4. **智能体引用：** `@agent-name` → `the agent-name agent`
 
-### MCP Server Handling
+### MCP 服务器处理
 
-Generate a `copilot-mcp-config.json` file with the structure Copilot expects:
+生成 Copilot 期望结构的 `copilot-mcp-config.json` 文件：
 
 ```json
 {
@@ -79,39 +79,39 @@ Generate a `copilot-mcp-config.json` file with the structure Copilot expects:
 }
 ```
 
-Note: Copilot requires env vars to use the `COPILOT_MCP_` prefix. The converter should transform env var names accordingly and include a comment/note about this.
+注意：Copilot 要求环境变量使用 `COPILOT_MCP_` 前缀。转换器应相应地转换环境变量名称，并包含关于此点的注释/说明。
 
-## Files to Create/Modify
+## 需要创建/修改的文件
 
-### New Files
+### 新建文件
 
-- `src/types/copilot.ts` — Type definitions (CopilotAgent, CopilotSkill, CopilotBundle, etc.)
-- `src/converters/claude-to-copilot.ts` — Converter with `transformContentForCopilot()`
-- `src/targets/copilot.ts` — Writer with `writeCopilotBundle()`
-- `docs/specs/copilot.md` — Format specification document
+- `src/types/copilot.ts` — 类型定义（CopilotAgent、CopilotSkill、CopilotBundle 等）
+- `src/converters/claude-to-copilot.ts` — 转换器，包含 `transformContentForCopilot()`
+- `src/targets/copilot.ts` — 写入器，包含 `writeCopilotBundle()`
+- `docs/specs/copilot.md` — 格式规范文档
 
-### Modified Files
+### 修改的文件
 
-- `src/targets/index.ts` — Register copilot target handler
-- `src/commands/sync.ts` — Add "copilot" to valid sync targets
+- `src/targets/index.ts` — 注册 copilot 目标处理器
+- `src/commands/sync.ts` — 将 "copilot" 添加到有效的同步目标中
 
-### Test Files
+### 测试文件
 
-- `tests/copilot-converter.test.ts` — Converter tests following existing patterns
+- `tests/copilot-converter.test.ts` — 遵循现有模式的转换器测试
 
-### Character Limit
+### 字符限制
 
-Copilot imposes a 30,000 character limit on agent body content. If an agent body exceeds this after folding in capabilities, the converter should truncate with a warning to stderr.
+Copilot 对智能体正文内容施加了 30,000 字符的限制。如果智能体正文在折叠 capabilities 后超过此限制，转换器应截断并向 stderr 发出警告。
 
-### Agent File Extension
+### 智能体文件扩展名
 
-Use `.agent.md` (not plain `.md`). This is the canonical Copilot convention and makes agent files immediately identifiable.
+使用 `.agent.md`（而非普通的 `.md`）。这是 Copilot 的规范约定，使智能体文件可以立即被识别。
 
-## Open Questions
+## 待解决的问题
 
-- Should the converter generate a `copilot-setup-steps.yml` workflow file for MCP servers that need special dependencies (e.g., `uv`, `pipx`)?
-- Should `.github/copilot-instructions.md` be generated with any base instructions from the plugin?
+- 转换器是否应为需要特殊依赖（例如 `uv`、`pipx`）的 MCP 服务器生成 `copilot-setup-steps.yml` 工作流文件？
+- 是否应从插件生成包含任何基础指令的 `.github/copilot-instructions.md`？
 
-## Next Steps
+## 下一步
 
-→ `/workflows:plan` for implementation details
+→ `/workflows:plan` 了解实现细节

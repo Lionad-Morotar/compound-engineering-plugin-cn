@@ -7,31 +7,31 @@ export async function writeOpenClawBundle(outputRoot: string, bundle: OpenClawBu
   const paths = resolveOpenClawPaths(outputRoot)
   await ensureDir(paths.root)
 
-  // Write openclaw.plugin.json
+  // 写入 openclaw.plugin.json
   await writeJson(paths.manifestPath, bundle.manifest)
 
-  // Write package.json
+  // 写入 package.json
   await writeJson(paths.packageJsonPath, bundle.packageJson)
 
-  // Write index.ts entry point
+  // 写入 index.ts 入口文件
   await writeText(paths.entryPointPath, bundle.entryPoint)
 
-  // Write generated skills (agents + commands converted to SKILL.md)
+  // 写入生成的 skills（智能体 + 命令转换为 SKILL.md）
   for (const skill of bundle.skills) {
     const skillDir = path.join(paths.skillsDir, sanitizePathName(skill.dir))
     await ensureDir(skillDir)
     await writeText(path.join(skillDir, "SKILL.md"), skill.content + "\n")
   }
 
-  // Copy original skill directories (preserving references/, assets/, scripts/)
-  // and rewrite .claude/ paths to .openclaw/ in markdown files
+  // 复制原始 skill 目录（保留 references/、assets/、scripts/）
+  // 并在 markdown 文件中将 .claude/ 路径重写为 .openclaw/
   for (const skill of bundle.skillDirCopies) {
     const destDir = path.join(paths.skillsDir, sanitizePathName(skill.name))
     await copyDir(skill.sourceDir, destDir)
     await rewritePathsInDir(destDir)
   }
 
-  // Write openclaw.json config fragment if MCP servers exist
+  // 如果存在 MCP 服务器，写入 openclaw.json 配置片段
   if (bundle.openclawConfig) {
     const configPath = path.join(paths.root, "openclaw.json")
     const backupPath = await backupFile(configPath)
@@ -84,7 +84,7 @@ async function mergeOpenClawConfig(
     return incoming
   }
 
-  // Merge MCP servers: existing takes precedence on conflict
+  // 合并 MCP 服务器：发生冲突时，现有配置优先
   const incomingMcp = (incoming.mcpServers ?? {}) as Record<string, unknown>
   const existingMcp = (existing.mcpServers ?? {}) as Record<string, unknown>
   const mergedMcp = { ...incomingMcp, ...existingMcp }

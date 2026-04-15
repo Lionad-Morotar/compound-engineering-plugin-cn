@@ -1,17 +1,17 @@
 ---
 name: git-clean-gone-branches
-description: Clean up local branches whose remote tracking branch is gone. Use when the user says "clean up branches", "delete gone branches", "prune local branches", "clean gone", or wants to remove stale local branches that no longer exist on the remote. Also handles removing associated worktrees for branches that have them.
+description: 清理远程跟踪分支已不存在的本地分支。当用户说 "clean up branches"、"delete gone branches"、"prune local branches"、"clean gone" 或想要删除远程已不存在的陈旧本地分支时使用。同时会处理删除这些分支关联的 worktree。
 ---
 
-# Clean Gone Branches
+# 清理已消失的远程分支
 
-Delete local branches whose remote tracking branch has been deleted, including any associated worktrees.
+删除远程跟踪分支已被删除的本地分支，包括其关联的 worktree。
 
-## Workflow
+## 工作流
 
-### Step 1: Discover gone branches
+### 步骤 1：发现已消失的远程分支
 
-Run the discovery script to fetch the latest remote state and identify gone branches:
+运行发现脚本以获取最新远程状态并识别已消失的远程分支：
 
 ```bash
 bash scripts/clean-gone
@@ -19,45 +19,45 @@ bash scripts/clean-gone
 
 [scripts/clean-gone](./scripts/clean-gone)
 
-The script runs `git fetch --prune` first, then parses `git branch -vv` for branches marked `: gone]`.
+脚本首先运行 `git fetch --prune`，然后解析 `git branch -vv` 中标记为 `: gone]` 的分支。
 
-If the script outputs `__NONE__`, report that no stale branches were found and stop.
+如果脚本输出 `__NONE__`，报告未找到陈旧分支并停止。
 
-### Step 2: Present branches and ask for confirmation
+### 步骤 2：展示分支并请求确认
 
-Show the user the list of branches that will be deleted. Format as a simple list:
+向用户展示将被删除的分支列表。格式化为简单列表：
 
 ```
-These local branches have been deleted from the remote:
+以下本地分支已从远程删除：
 
   - feature/old-thing
   - bugfix/resolved-issue
   - experiment/abandoned
 
-Delete all of them? (y/n)
+全部删除？（y/n）
 ```
 
-Wait for the user's answer using the platform's question tool (e.g., `AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini). If no question tool is available, present the list and wait for the user's reply before proceeding.
+使用平台的提问工具等待用户回答（例如 Claude Code 中的 `AskUserQuestion`、Codex 中的 `request_user_input`、Gemini 中的 `ask_user`）。如果没有可用的提问工具，展示列表并等待用户回复后再继续。
 
-This is a yes-or-no decision on the entire list -- do not offer multi-selection or per-branch choices.
+这是对整个列表的是/否决策 —— 不要提供多选或逐分支选择。
 
-### Step 3: Delete confirmed branches
+### 步骤 3：删除已确认的分支
 
-If the user confirms, delete each branch. For each branch:
+如果用户确认，删除每个分支。对每个分支执行以下操作：
 
-1. Check if it has an associated worktree (`git worktree list | grep "\\[$branch\\]"`)
-2. If a worktree exists and is not the main repo root, remove it first: `git worktree remove --force "$worktree_path"`
-3. Delete the branch: `git branch -D "$branch"`
+1. 检查它是否有关联的 worktree（`git worktree list | grep "\\[$branch\\]"`）
+2. 如果 worktree 存在且不是主仓库根目录，先移除它：`git worktree remove --force "$worktree_path"`
+3. 删除分支：`git branch -D "$branch"`
 
-Report results as you go:
+实时报告结果：
 
 ```
-Removed worktree: .worktrees/feature/old-thing
-Deleted branch: feature/old-thing
-Deleted branch: bugfix/resolved-issue
-Deleted branch: experiment/abandoned
+已移除 worktree：.worktrees/feature/old-thing
+已删除分支：feature/old-thing
+已删除分支：bugfix/resolved-issue
+已删除分支：experiment/abandoned
 
-Cleaned up 3 branches.
+已清理 3 个分支。
 ```
 
-If the user declines, acknowledge and stop without deleting anything.
+如果用户拒绝，确认并停止，不删除任何内容。

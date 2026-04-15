@@ -10,18 +10,18 @@ origin: docs/brainstorms/2026-03-28-ce-review-headless-mode-requirements.md
 
 ## Overview
 
-Add `mode:headless` to ce:review so other skills can invoke it programmatically and receive structured findings without interactive prompts. Follows the pattern established by document-review's headless mode (PR #425).
+Add `mode:headless` to ce:review so other skills can invoke it programmatically and receive structured findings without interactive 提示词s. Follows the pattern established by document-review's headless mode (PR #425).
 
 ## Problem Frame
 
-ce:review has three modes (interactive, autofix, report-only), but none is designed for skill-to-skill invocation where the caller wants structured findings returned as parseable output. Autofix applies fixes and writes todos; report-only is read-only and outputs a human-readable report. Neither returns structured output for a calling workflow to consume and route. (see origin: `docs/brainstorms/2026-03-28-ce-review-headless-mode-requirements.md`)
+ce:review has three modes (interactive, autofix, report-only), but none is designed for skill-to-skill invocation where the caller wants structured findings returned as parseable output. Autofix applies fixes and writes todos; report-only is read-only and outputs a human-readable report. Neither returns structured output for a calling 工作流 to consume and route. (see origin: `docs/brainstorms/2026-03-28-ce-review-headless-mode-requirements.md`)
 
 ## Requirements Trace
 
 - R1. Add `mode:headless` argument, parsed alongside existing mode flags
 - R2. In headless mode, apply `safe_auto` fixes silently (matching autofix behavior)
 - R3. Return all non-auto findings as structured text output, preserving severity, autofix_class, owner, requires_verification, confidence, evidence[], pre_existing
-- R4. No `AskUserQuestion` or other interactive prompts in headless mode
+- R4. No `AskUserQuestion` or other interactive 提示词s in headless mode
 - R5. End with a clear completion signal so callers can detect when the review is done
 - R6. Follow document-review's structural output *pattern* (completion header, metadata block, autofix-class-grouped findings, trailing sections) while using ce:review's own section headings and per-finding fields
 
@@ -29,7 +29,7 @@ ce:review has three modes (interactive, autofix, report-only), but none is desig
 
 - Not changing existing three modes (interactive, autofix, report-only)
 - Not adding new reviewer personas or changing the review pipeline (Stages 3-5)
-- Not building a specific caller workflow — just enabling the capability
+- Not building a specific caller 工作流 — just enabling the capability
 - Not adding headless invocations to existing orchestrators (lfg, slfg) in this change
 
 ## Context & Research
@@ -55,13 +55,13 @@ ce:review has three modes (interactive, autofix, report-only), but none is desig
 
 - **No shared checkout switching, but NOT safe for concurrent use**: Headless follows report-only's checkout guard — if a PR/branch target is passed, headless must run in an isolated worktree or stop. However, unlike report-only, headless mutates files (applies safe_auto fixes). Callers must not run headless concurrently with other mutating operations on the same checkout. The headless rules section should explicitly state this.
 
-- **Single-pass, no re-review rounds**: Headless applies `safe_auto` fixes in one pass and returns. No bounded fixer loop. Rationale: autofix uses max_rounds:2 because it operates autonomously within a larger workflow; headless returns structured output to a caller that can re-invoke if needed. The caller owns the iteration decision, keeping headless simple and predictable. Applied fixes that introduce new issues will be caught on a subsequent invocation if the caller chooses to re-review.
+- **Single-pass, no re-review rounds**: Headless applies `safe_auto` fixes in one pass and returns. No bounded fixer loop. Rationale: autofix uses max_rounds:2 because it operates autonomously within a larger 工作流; headless returns structured output to a caller that can re-invoke if needed. The caller owns the iteration decision, keeping headless simple and predictable. Applied fixes that introduce new issues will be caught on a subsequent invocation if the caller chooses to re-review.
 
 - **Write run artifacts, skip todos**: Run artifacts (`.context/compound-engineering/ce-review/<run-id>/`) provide an audit trail of what headless did. Todo files are skipped because the caller receives structured findings and routes downstream work itself.
 
 - **Reject conflicting mode flags**: `mode:headless` is incompatible with `mode:autofix` and `mode:report-only`. If multiple mode tokens appear, emit an error and stop. This follows the "fail fast with actionable errors" principle.
 
-- **Require diff scope with structured error**: Like document-review requiring a document path in headless mode, ce:review headless requires that a diff scope is determinable (branch, PR, or `base:` ref). If scope cannot be determined, emit a structured error: `Review failed (headless mode). Reason: <no diff scope detected | merge-base unresolved | conflicting mode flags>`. No agents are dispatched. The same structured error format applies to conflicting mode flags.
+- **Require diff scope with structured error**: Like document-review requiring a document path in headless mode, ce:review headless requires that a diff scope is determinable (branch, PR, or `base:` ref). If scope cannot be determined, emit a structured error: `Review failed (headless mode). Reason: <no diff scope detected | merge-base unresolved | conflicting mode flags>`. No 智能体s are dispatched. The same structured error format applies to conflicting mode flags.
 
 ## Open Questions
 
@@ -219,7 +219,7 @@ Then output "Review complete" as the terminal signal.
 **Verification:**
 - SKILL.md mentions headless alongside report-only in checkout guard sections
 - SKILL.md mentions headless alongside autofix/report-only in intent discovery sections
-- SKILL.md specifies headless behavior for untracked files (proceed, don't prompt)
+- SKILL.md specifies headless behavior for untracked files (proceed, don't 提示词)
 
 ---
 
@@ -273,7 +273,7 @@ Then output "Review complete" as the terminal signal.
 - SKILL.md has a headless output format section with the structured text envelope
 - review-output-template.md includes headless mode format
 - Post-review flow has a headless branch in Steps 2, 4, and 5
-- No AskUserQuestion or interactive prompts reachable in headless mode
+- No AskUserQuestion or interactive 提示词s reachable in headless mode
 
 ---
 
@@ -312,7 +312,7 @@ Then output "Review complete" as the terminal signal.
 - **Error propagation:** New error paths (conflicting flags, missing scope) emit text errors and stop. No cascading failure risk.
 - **State lifecycle risks:** Headless writes run artifacts but not todos. A caller that expects todos from headless would get none — this is intentional and documented.
 - **API surface parity:** Headless mode is a new API surface for skill-to-skill invocation. Future orchestrators may adopt it, but existing ones are unchanged.
-- **Unchanged invariants:** Stages 3-5 (reviewer selection, sub-agent dispatch, merge/dedup pipeline) are completely unchanged. The findings schema is unchanged. The confidence threshold (0.60) is unchanged.
+- **Unchanged invariants:** Stages 3-5 (reviewer selection, sub-智能体 dispatch, merge/dedup pipeline) are completely unchanged. The findings schema is unchanged. The confidence threshold (0.60) is unchanged.
 
 ## Risks & Dependencies
 

@@ -1,91 +1,91 @@
-# Debugging Anti-Patterns
+# 调试反模式
 
-Read this before forming hypotheses. These patterns describe the most common ways debugging goes wrong. They feel productive in the moment — that is what makes them dangerous.
-
----
-
-## Prediction Quality
-
-The prediction requirement exists to prevent symptom-fixing. A prediction tests whether your understanding of the bug is correct, not just whether a fix makes the error go away.
-
-**Bad prediction (restates the hypothesis):**
-> Hypothesis: The null pointer is because `user` is not initialized.
-> Prediction: `user` will be null when I log it.
-
-This just re-describes the symptom. It cannot be wrong if the hypothesis is right — so it cannot catch a wrong hypothesis.
-
-**Good prediction (tests something non-obvious):**
-> Hypothesis: The null pointer is because the auth middleware skips initialization on cached requests.
-> Prediction: Non-cached requests to the same endpoint will NOT produce the null pointer, and the `X-Cache` header will be present on failing requests.
-
-This tests a different code path and a different observable. If the prediction is wrong — cached and non-cached requests both fail — the hypothesis is wrong even if "initializing user earlier" happens to fix the immediate error.
-
-**Rule of thumb:** A good prediction names something you have not looked at yet. If confirming the prediction requires only looking at the same line of code you already identified, the prediction is not adding information.
+在形成假设之前先阅读本文。这些模式描述了调试中最常见的失败方式。它们在当下感觉很有效率——这正是它们的危险之处。
 
 ---
 
-## Shotgun Debugging
+## 预测质量
 
-Changing multiple things at once to "see if it helps."
+预测的要求是为了防止症状修复。预测检验的是你对 bug 的理解是否正确，而不仅仅是某个修复是否让错误消失。
 
-**How it feels:** Productive. You're making changes, running tests, making progress.
+**糟糕的预测（只是重述假设）：**
+> 假设：空指针是因为 `user` 未初始化。
+> 预测：当我记录它时，`user` 会是 null。
 
-**What actually happens:** If the bug goes away, you do not know which change fixed it. If it persists, you do not know which changes are relevant. You have introduced variables instead of eliminating them.
+这只是重新描述了症状。如果假设正确，预测就不可能错误——所以它无法发现错误的假设。
 
-**The fix:** One hypothesis, one change, one test. If the first change does not fix it, revert it before trying the next. Changes should be additive to understanding, not cumulative to the codebase.
+**好的预测（检验非显而易见的东西）：**
+> 假设：空指针是因为认证中间件在缓存请求上跳过了初始化。
+> 预测：非缓存请求访问同一端点不会产生空指针，并且失败请求上会有 `X-Cache` 头。
 
----
+这检验了不同的代码路径和不同的可观察现象。如果预测错误——缓存和非缓存请求都失败——那么即使"提前初始化 user"碰巧修复了当前错误，假设也是错误的。
 
-## Confirmation Bias
-
-Interpreting ambiguous evidence as supporting your current hypothesis.
-
-**How it looks:**
-- A log line that *could* support your theory — you treat it as proof
-- A test passes after your change — you declare the bug fixed without checking if the test was actually exercising the failure path
-- The error message changes slightly — you interpret the change as "getting closer" instead of recognizing a different failure mode
-
-**The defense:** Before declaring a hypothesis confirmed, ask: "What evidence would DISPROVE this hypothesis?" If you cannot name something that would change your mind, you are not testing — you are justifying.
+**经验法则：** 好的预测会提到你还没看过的东西。如果验证预测只需要看你已经确定的那一行代码，那么预测没有增加任何信息。
 
 ---
 
-## "It Works Now, Move On"
+## 霰弹枪调试
 
-The bug stops appearing after a change. The temptation is to declare victory and move on.
+同时修改多个东西，"看看有没有帮助"。
 
-**When this is a trap:** If you cannot explain WHY the change fixed the bug — the full causal chain from your change through the system to the symptom — you may have:
-- Fixed a symptom while the root cause remains
-- Introduced a change that masks the bug without resolving it
-- Gotten lucky with timing (especially for intermittent bugs)
+**感觉如何：** 很有成效。你在做修改、运行测试、取得进展。
 
-**The test:** Can you explain the fix to someone else without using the words "somehow" or "I think"? If not, the root cause is not confirmed.
+**实际发生什么：** 如果 bug 消失了，你不知道是哪个修改修好的。如果 bug 还在，你不知道哪些修改是相关的。你引入了新变量，而不是消除变量。
 
----
-
-## Thoughts That Signal You Are About to Shortcut
-
-These feel like reasonable next steps. They are warning signs that investigation is being skipped.
-
-**Proposing a fix before explaining the cause.** If the words "I think we should change..." come before "the root cause is...", pause. The fix might be right, but without a confirmed causal chain there is no way to know. Explain the cause first.
-
-**Reaching for another attempt without new information.** After 2-3 failed hypotheses, trying a 4th without learning something new from the failures is not debugging — it is guessing with increasing frustration. Stop and diagnose why previous hypotheses failed (see smart escalation).
-
-**Certainty without evidence.** The feeling of "I know what this is" before reading the relevant code. Experienced developers have strong pattern-matching instincts, and they are right often enough to be dangerous when wrong. Read the code even when you are confident.
-
-**Minimizing the scope.** "It is probably just..." — the word "just" signals an assumption that the problem is small. Small problems do not resist 2-3 fix attempts. If you are still debugging, it is not "just" anything.
-
-**Treating environmental differences as irrelevant.** When something works in one environment and fails in another, the difference between environments IS the investigation. Do not dismiss it — compare them systematically.
+**解决办法：** 一个假设，一个修改，一个测试。如果第一个修改没有修复，在尝试下一个之前先回退。修改应该是对理解的累加，而不是对代码库的累积。
 
 ---
 
-## Smart Escalation Patterns
+## 确认偏误
 
-When 2-3 hypotheses have been tested and none confirmed, the problem is not "I need hypothesis #4." The problem is usually one of these:
+将模棱两可的证据解释为支持当前假设。
 
-**Different subsystems keep appearing.** Hypothesis 1 pointed to auth, hypothesis 2 to the database, hypothesis 3 to caching. This scatter pattern means the bug is not in any one subsystem — it is in the interaction between them, or in an architectural assumption that cuts across all of them. This is a design problem, not a localized bug.
+**表现形式：**
+- 一条日志*可能*支持你的理论——你把它当作证据
+- 修改后测试通过了——你宣布 bug 已修复，却没有检查测试是否真的覆盖了失败路径
+- 错误信息稍有变化——你把这解释为"越来越接近"，而没有认识到这是不同的失败模式
 
-**Evidence contradicts itself.** The logs say X happened, but the code makes X impossible. The test fails with error A, but the code path that produces error A is unreachable from the test. When evidence contradicts, the mental model is wrong. Step back. Re-read the code from the entry point without any assumptions about what it does.
+**防御方法：** 在宣布假设被证实之前，问自己："什么证据能**推翻**这个假设？" 如果你说不出什么会改变你的想法，那你不是在测试——你是在自圆其说。
 
-**Works locally, fails elsewhere.** The most common causes: environment variables, dependency versions, file system differences (case sensitivity, path separators), timing differences (faster/slower machines), and data differences (test fixtures vs production data). Systematically compare the two environments rather than debugging the code.
+---
 
-**Fix works but prediction was wrong.** This is the most dangerous pattern. The bug appears fixed, but the causal chain you identified was incorrect. The real cause is still present and will resurface. Keep investigating — you found a coincidental fix, not the root cause.
+## "现在能跑了，继续吧"
+
+修改后 bug 不再出现。诱惑是宣布胜利然后继续。
+
+**这是陷阱的情况：** 如果你无法解释为什么这个修改修复了 bug——从你的修改经过系统到症状的完整因果链——你可能：
+- 修复了症状，但根本原因仍在
+- 引入了一个掩盖 bug 的修改，而没有真正解决它
+- 只是运气好（尤其是间歇性 bug）
+
+**检验方法：** 你能在不使用"不知怎么"或"我觉得"的情况下向别人解释这个修复吗？如果不能，根本原因就没有被确认。
+
+---
+
+## 预示你即将走捷径的想法
+
+这些听起来像是合理的下一步。它们是调查正在被跳过的警告信号。
+
+**在解释原因之前就提出修复。** 如果"我觉得我们应该改……"出现在"根本原因是……"之前，停下来。修复可能是对的，但没有确认的因果链就无法知道。先解释原因。
+
+**没有新信息就继续下一次尝试。** 2-3 个假设失败后，在没有从失败中学到新东西的情况下尝试第 4 个，这不是调试——这是带着越来越强烈的挫败感在猜。停下来，诊断为什么之前的假设失败了（参见智能升级）。
+
+**没有证据就确信。** 在还没读相关代码之前就"我知道这是什么"的感觉。经验丰富的开发者有强大的模式匹配直觉，而它们足够经常正确，以至于在错误时会很危险。即使你很有信心，也要读代码。
+
+**缩小范围。** "可能只是……"——"只是"这个词预示着一种认为问题很小的假设。小问题不会抵抗 2-3 次修复尝试。如果你还在调试，它就不是"只是"什么。
+
+**把环境差异当作无关紧要。** 当某个环境能跑而另一个环境失败时，环境之间的差异**就是**调查对象。不要轻视它——系统地比较它们。
+
+---
+
+## 智能升级模式
+
+当 2-3 个假设被测试后都没有被证实时，问题不是"我需要第 4 个假设"。问题通常是以下之一：
+
+**不同的子系统不断出现。** 假设 1 指向认证，假设 2 指向数据库，假设 3 指向缓存。这种分散模式意味着 bug 不在任何一个子系统中——而是在它们之间的交互中，或者在一个贯穿所有子系统的架构假设中。这是一个设计问题，不是局部 bug。
+
+**证据自相矛盾。** 日志说发生了 X，但代码让 X 不可能发生。测试以错误 A 失败，但产生错误 A 的代码路径从测试中无法到达。当证据矛盾时，心智模型是错误的。退一步。不要假设代码做什么，从入口点重新读代码。
+
+**本地能跑，别处失败。** 最常见的原因：环境变量、依赖版本、文件系统差异（大小写敏感、路径分隔符）、时序差异（机器快慢）、数据差异（测试夹具 vs 生产数据）。系统地比较两个环境，而不是调试代码。
+
+**修复有效但预测错了。** 这是最危险的模式。bug 看起来被修复了，但你识别的因果链是错误的。真正的原因仍然存在，并且会再次出现。继续调查——你找到的是巧合修复，不是根本原因。

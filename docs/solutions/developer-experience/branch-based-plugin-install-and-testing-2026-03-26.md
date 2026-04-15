@@ -1,5 +1,5 @@
 ---
-title: "Branch-based plugin install and testing for Claude Code plugins"
+title: "基于分支的 Claude Code 插件安装与测试"
 date: 2026-03-26
 problem_type: developer_experience
 category: developer-experience
@@ -15,13 +15,13 @@ tags:
   - git-clone
   - plugin-path
 symptoms:
-  - "No way to install or test a Claude Code plugin from a specific git branch"
-  - "install command always cloned the default branch from GitHub"
-  - "claude --plugin-dir only accepts a local filesystem path with no branch support"
-  - "Developers had to manually checkout branches to test others' plugin changes"
-root_cause_detail: "The CLI lacked any mechanism to target a specific git branch when installing or testing plugins. Claude Code's --plugin-dir flag only accepts local paths, and the install command had no --branch option."
-solution_summary: "Added a new plugin-path subcommand that clones a specific branch to a deterministic cache path (~/.cache/compound-engineering/branches/) and outputs it for use with claude --plugin-dir. Also added a --branch flag to the install command for non-Claude targets."
-key_insight: "Worktree-based development means multiple branches are active simultaneously and the repo root checkout can't serve as a reliable plugin source. A deterministic cache path based on the sanitized branch name enables branch-specific plugin testing without disrupting any checkout, and re-runs update in place via git fetch + reset --hard."
+  - "无法从特定 git 分支安装或测试 Claude Code 插件"
+  - "install 命令总是从 GitHub 克隆默认分支"
+  - "claude --plugin-dir 只接受本地文件系统路径，不支持分支"
+  - "开发者必须手动切换分支才能测试他人的插件变更"
+root_cause_detail: "CLI 缺乏在安装或测试插件时定位特定 git 分支的机制。Claude Code 的 --plugin-dir 标志只接受本地路径，且 install 命令没有 --branch 选项。"
+solution_summary: "新增了一个 plugin-path 子命令，将特定分支克隆到确定性缓存路径（~/.cache/compound-engineering/branches/）并输出该路径，供 claude --plugin-dir 使用。同时为非 Claude 目标平台的 install 命令添加了 --branch 标志。"
+key_insight: "基于 worktree 的开发意味着多个分支同时处于活跃状态，而仓库根目录的 checkout 无法作为可靠的插件来源。基于经过清理的分支名称构建的确定性缓存路径，使得分支级别的插件测试无需干扰任何 checkout，且通过 git fetch + reset --hard 实现重复运行时的原地更新。"
 files_changed:
   - src/commands/plugin-path.ts
   - src/commands/install.ts
@@ -29,102 +29,102 @@ files_changed:
   - tests/plugin-path.test.ts
   - tests/cli.test.ts
 verification_steps:
-  - "Run bun test to confirm all tests pass including 5 new plugin-path tests and 1 new CLI test"
-  - "Test plugin-path subcommand outputs correct deterministic cache path for a given branch"
-  - "Test install --branch flag clones from the specified branch for non-Claude targets"
-  - "Verify re-running plugin-path on same branch updates via fetch+reset rather than re-cloning"
+  - "运行 bun test 以确认所有测试通过，包括 5 个新的 plugin-path 测试和 1 个新的 CLI 测试"
+  - "测试 plugin-path 子命令能否为给定分支输出正确的确定性缓存路径"
+  - "测试 install --branch 标志是否能从指定分支克隆非 Claude 目标平台"
+  - "验证对同一分支重复运行 plugin-path 时，是否通过 fetch+reset 更新而非重新克隆"
 related_docs:
   - docs/solutions/adding-converter-target-providers.md
   - docs/solutions/plugin-versioning-requirements.md
 ---
 
-## Problem
+## 问题
 
-The compound-engineering plugin CLI's `install` command always cloned the default branch from GitHub, and Claude Code's `--plugin-dir` flag only accepts local filesystem paths. Developers who wanted to test a plugin from a specific git branch had to manually check out that branch in their local repo, disrupting their working tree.
+compound-engineering 插件 CLI 的 `install` 命令总是从 GitHub 克隆默认分支，而 Claude Code 的 `--plugin-dir` 标志只接受本地文件系统路径。开发者若想从特定 git 分支测试插件，就必须在本地仓库手动切换到该分支，从而干扰当前工作树。
 
-This is especially painful in worktree-based workflows where `./plugins/compound-engineering` always points to whatever branch the main checkout is on. Two concrete scenarios:
+这在基于 worktree 的工作流中尤其痛苦，因为 `./plugins/compound-engineering` 始终指向主 checkout 所在的分支。以下是两个具体场景：
 
-- **Cross-repo**: You're working in a different project and want to use a CE branch as your plugin. Without this, you'd have to switch the CE repo's checkout — which is likely WIP on something else.
-- **Same-repo**: You're working on CE itself — `feat/feature-2` in your main checkout, `feat/feature-1` in a worktree. You want to test feature-1's plugin while continuing to develop feature-2. The main checkout can't serve both purposes.
+- **跨仓库**：你正在另一个项目中工作，希望使用某个 CE 分支作为插件。没有此功能的话，你就必须切换 CE 仓库的 checkout —— 而那里很可能还有进行中的其他工作。
+- **同仓库**：你正在 CE 本身上工作 —— 主 checkout 在 `feat/feature-2`，worktree 在 `feat/feature-1`。你希望在继续开发 feature-2 的同时测试 feature-1 的插件。主 checkout 无法同时满足这两个需求。
 
-Note: the `--branch` flag works with pushed branches (those available on the remote). For unpushed local worktree branches, developers can point `--plugin-dir` directly at the worktree path (e.g., `claude --plugin-dir /path/to/worktree/plugins/compound-engineering`).
-
----
-
-## Symptoms
-
-- Running `bunx compound-engineering install <plugin>` always fetched the default branch regardless of what branch contained the changes under review.
-- `claude --plugin-dir` required a local path, so there was no way to point it at a remote branch without a manual `git clone` or `git checkout`.
-- Developers testing PR branches had to stash or commit their local work, switch branches, test, then switch back -- a disruptive and error-prone workflow.
-- In worktree-based workflows, `./plugins/compound-engineering` in the repo root always points to the main checkout's branch, not the worktree branch being developed. Developers working on multiple branches simultaneously had no ergonomic way to install from a specific worktree's branch.
-- No scripting path existed to spin up a branch-specific plugin directory for automated testing.
+注意：`--branch` 标志仅适用于已推送的分支（即在远程上可用的分支）。对于未推送的本地 worktree 分支，开发者可以直接将 `--plugin-dir` 指向 worktree 路径（例如 `claude --plugin-dir /path/to/worktree/plugins/compound-engineering`）。
 
 ---
 
-## What Didn't Work
+## 症状
 
-- **Using `/tmp/` for cloned branches** was rejected because temporary directories are cleared on reboot, forcing a full re-clone every session and losing the fast-update path.
-- **Random temp directory names** (e.g., `mktemp -d`) were rejected because they cause directory proliferation and make it impossible to re-run the same command and update in place.
-- **Extending `claude --plugin-dir` itself** was not an option -- that flag is owned by Claude Code and only accepts local filesystem paths; the solution had to live in the plugin CLI layer.
-- **Symlinking the bundled plugin** would not help because the bundled copy is always pinned to the installed CLI version, not an arbitrary remote branch.
-- **Naive branch sanitization** (`replace(/[^a-zA-Z0-9._-]/g, "-")`) collapsed distinct branches to the same cache path (e.g., `feat/foo-bar` and `feat-foo/bar` both became `feat-foo-bar`). An escape-then-replace scheme (`~` → `~~`, `/` → `~`) was attempted next but was still not injective — `feat~~foo` and `feat~//foo` both produced `feat~~~~foo`. The correct insight was that `~` is illegal in git branch names (`git-check-ref-format` reserves it for reflog notation), so a simple `/` → `~` replacement is injective without any escape step.
+- 运行 `bunx compound-engineering install <plugin>` 总是获取默认分支，无论正在 review 的变更位于哪个分支。
+- `claude --plugin-dir` 需要本地路径，因此无法在不手动执行 `git clone` 或 `git checkout` 的情况下指向远程分支。
+- 开发者测试 PR 分支时，必须先 stash 或提交本地工作、切换分支、测试、再切换回来 —— 这是一个干扰性强且容易出错的工作流。
+- 在基于 worktree 的工作流中，仓库根目录的 `./plugins/compound-engineering` 始终指向主 checkout 的分支，而非正在开发的 worktree 分支。同时处理多个分支的开发者没有一种符合人体工程学的方式来从特定 worktree 的分支进行安装。
+- 不存在可用于为自动化测试生成分支专属插件目录的脚本路径。
 
 ---
 
-## Solution
+## 尝试过但无效的方案
 
-Two complementary features were added:
+- **使用 `/tmp/` 存放克隆的分支** 被拒绝，因为临时目录在重启后会被清空，导致每次会话都必须完整重新克隆，且无法利用快速更新路径。
+- **随机临时目录名称**（例如 `mktemp -d`）被拒绝，因为它们会导致目录激增，并且无法通过重复运行同一命令实现原地更新。
+- **扩展 `claude --plugin-dir` 本身** 不可行 —— 该标志由 Claude Code 拥有，且仅接受本地文件系统路径；解决方案必须位于插件 CLI 层。
+- **为打包后的插件创建符号链接** 没有帮助，因为打包副本始终锁定到已安装的 CLI 版本，而非任意远程分支。
+- **简单的分支名称清理**（`replace(/[^a-zA-Z0-9._-]/g, "-")`）会将不同分支折叠到同一缓存路径（例如 `feat/foo-bar` 和 `feat-foo/bar` 都变成 `feat-foo-bar`）。随后尝试了转义再替换方案（`~` → `~~`，`/` → `~`），但仍然不是单射 —— `feat~~foo` 和 `feat~//foo` 都产生 `feat~~~~foo`。正确的洞见是：`~` 在 git 分支名称中是非法的（`git-check-ref-format` 将其保留给 reflog 表示法），因此简单的 `/` → `~` 替换无需任何转义步骤就是单射的。
 
-### 1. New `plugin-path` command (for Claude Code)
+---
 
-Clones a branch to a deterministic cache directory and prints the path for use with `claude --plugin-dir`.
+## 解决方案
+
+添加了两个互补的功能：
+
+### 1. 新的 `plugin-path` 命令（用于 Claude Code）
+
+将分支克隆到确定性缓存目录，并打印路径以供 `claude --plugin-dir` 使用。
 
 ```bash
 bun run src/index.ts plugin-path compound-engineering --branch feat/new-agents
-# Output: claude --plugin-dir ~/.cache/compound-engineering/branches/compound-engineering-feat~new-agents/plugins/compound-engineering
+# 输出: claude --plugin-dir ~/.cache/compound-engineering/branches/compound-engineering-feat~new-agents/plugins/compound-engineering
 ```
 
-Key implementation details in `src/commands/plugin-path.ts`:
+`src/commands/plugin-path.ts` 中的关键实现细节：
 
-- Cache path: `~/.cache/compound-engineering/branches/<plugin>-<sanitized-branch>/`
-- Branch sanitization: `/` → `~`, then strip remaining non-`[a-zA-Z0-9._~-]` chars. This is injective because `~` is illegal in git branch names (`git-check-ref-format` reserves it for reflog notation), so no valid branch input contains `~` and the mapping is 1:1.
-- First run: `git clone --depth 1 --branch <name> <source> <dest>`
-- Re-run: `git fetch origin <branch>` + `git reset --hard origin/<branch>`
+- 缓存路径：`~/.cache/compound-engineering/branches/<plugin>-<sanitized-branch>/`
+- 分支名称清理：`/` → `~`，然后去除剩余的非 `[a-zA-Z0-9._~-]` 字符。这是单射的，因为 `~` 在 git 分支名称中是非法的（`git-check-ref-format` 将其保留给 reflog 表示法），因此没有有效的分支输入会包含 `~`，映射是 1:1 的。
+- 首次运行：`git clone --depth 1 --branch <name> <source> <dest>`
+- 重复运行：`git fetch origin <branch>` + `git reset --hard origin/<branch>`
 
-### 2. `--branch` flag on `install` command (for Codex, OpenCode, etc.)
+### 2. `install` 命令上的 `--branch` 标志（用于 Codex、OpenCode 等）
 
-Threads a branch name through the full resolution chain so `install` clones from the specified branch instead of the default.
+将分支名称贯穿整个解析链，使 `install` 从指定分支而非默认分支进行克隆。
 
 ```bash
 bun run src/index.ts install compound-engineering --to codex --branch feat/new-agents
 ```
 
-Changes in `src/commands/install.ts`:
+`src/commands/install.ts` 中的变更：
 
-- When `--branch` is provided, skips bundled plugin lookup (user explicitly wants a remote version)
-- Threaded through `resolvePluginPath` -> `resolveGitHubPluginPath` -> `cloneGitHubRepo`
-- `cloneGitHubRepo` conditionally adds `--branch <name>` to `git clone --depth 1`
+- 提供 `--branch` 时，跳过捆绑插件查找（用户明确要求远程版本）
+- 通过 `resolvePluginPath` -> `resolveGitHubPluginPath` -> `cloneGitHubRepo` 传递
+- `cloneGitHubRepo` 有条件地将 `--branch <name>` 添加到 `git clone --depth 1`
 
-### Key difference between the two
+### 两者之间的关键区别
 
-`plugin-path` caches the checkout in `~/.cache/` for reuse across sessions. `install --branch` uses an ephemeral temp directory that's cleaned up after the install completes -- it only needs the clone long enough to read and convert the plugin.
-
----
-
-## Why This Works
-
-The root issue was a missing indirection layer: the CLI assumed "install" always means "use the default branch," and Claude Code assumes "plugin directory" always means "a path that already exists locally." The solution bridges that gap by:
-
-- **Deterministic cache paths** mean the same branch always maps to the same directory. No proliferation, no ambiguity.
-- **Fetch + hard reset on re-run** keeps the cached checkout current without requiring a full re-clone, making iteration fast.
-- **`~/.cache/`** follows XDG conventions, persists across reboots, and is understood by users and tooling as a safe-to-delete cache layer.
-- **The `COMPOUND_PLUGIN_GITHUB_SOURCE` env var** works with both features, allowing tests to use local git repos and avoiding network dependency.
+`plugin-path` 将 checkout 缓存在 `~/.cache/` 中，以便跨会话复用。`install --branch` 使用一个临时的临时目录，在安装完成后即被清理 —— 它只需要足够长的时间来读取和转换插件。
 
 ---
 
-## Prevention
+## 为什么有效
 
-- **Test coverage**: `tests/plugin-path.test.ts` (6 tests: clone-to-cache, slash sanitization, update-on-rerun, slash-placement collision resistance, nonexistent branch error, nonexistent plugin error) and `tests/cli.test.ts` (1 test: install --branch clones specific branch). All tests use local git repos via `COMPOUND_PLUGIN_GITHUB_SOURCE`.
-- **Cache directory convention**: Any future features that need ephemeral or semi-persistent clones should use `~/.cache/compound-engineering/<purpose>/` with deterministic, sanitized subdirectory names. Avoid `/tmp/` for anything that benefits from surviving a reboot.
-- **Branch sanitization**: Always sanitize branch names before using them in filesystem paths. Using `~` as the slash replacement is injective because `~` is illegal in git branch names (`git-check-ref-format`). A naive `replace(/[^a-zA-Z0-9._-]/g, "-")` is insufficient because it collapses branches like `feat/foo-bar` and `feat-foo/bar` into the same path.
-- **Resolution chain threading**: When adding new resolution strategies to the CLI, thread optional parameters through the full `resolvePluginPath -> resolveGitHubPluginPath -> cloneGitHubRepo` chain rather than branching at the top level. This keeps the resolution logic composable.
+根本问题是一个缺失的间接层：CLI 假设 "install" 总是意味着 "使用默认分支"，而 Claude Code 假设 "插件目录" 总是意味着 "一个已经本地存在的路径"。该解决方案通过以下方式弥合了这一差距：
+
+- **确定性缓存路径** 意味着同一分支始终映射到同一目录。不会激增，也不会产生歧义。
+- **重复运行时执行 fetch + hard reset** 使缓存的 checkout 保持最新，无需完整重新克隆，从而实现快速迭代。
+- **`~/.cache/`** 遵循 XDG 规范，在重启后仍然保留，并且用户和工具都理解它是一个可安全删除的缓存层。
+- **`COMPOUND_PLUGIN_GITHUB_SOURCE` 环境变量** 对两个功能都有效，允许测试使用本地 git 仓库，避免了对网络的依赖。
+
+---
+
+## 预防措施
+
+- **测试覆盖**：`tests/plugin-path.test.ts`（6 个测试：克隆到缓存、斜杠清理、重复运行时更新、斜杠位置碰撞抵抗、不存在的分支报错、不存在的插件报错）和 `tests/cli.test.ts`（1 个测试：install --branch 克隆特定分支）。所有测试都通过 `COMPOUND_PLUGIN_GITHUB_SOURCE` 使用本地 git 仓库。
+- **缓存目录约定**：任何未来需要临时或半持久克隆的功能，都应使用 `~/.cache/compound-engineering/<purpose>/` 并搭配经过清理的确定性子目录名称。避免对需要在重启后保留的内容使用 `/tmp/`。
+- **分支名称清理**：在将分支名称用于文件系统路径之前，始终对其进行清理。使用 `~` 作为斜杠替换是单射的，因为 `~` 在 git 分支名称中是非法的（`git-check-ref-format`）。简单的 `replace(/[^a-zA-Z0-9._-]/g, "-")` 是不够的，因为它会将 `feat/foo-bar` 和 `feat-foo/bar` 折叠到同一路径。
+- **解析链传递**：在为 CLI 添加新的解析策略时，通过完整的 `resolvePluginPath -> resolveGitHubPluginPath -> cloneGitHubRepo` 链传递可选参数，而不是在顶层分支。这可以保持解析逻辑的可组合性。

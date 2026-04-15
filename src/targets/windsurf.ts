@@ -6,15 +6,14 @@ import type { WindsurfBundle } from "../types/windsurf"
 import type { TargetScope } from "./index"
 
 /**
- * Write a WindsurfBundle directly into outputRoot.
+ * 将 WindsurfBundle 直接写入 outputRoot。
  *
- * Unlike other target writers, this writer expects outputRoot to be the final
- * resolved directory — the CLI handles scope-based nesting (global vs workspace).
+ * 与其他目标写入器不同，此写入器期望 outputRoot 为最终解析目录 — CLI 负责基于作用域的嵌套（全局 vs 工作空间）。
  */
 export async function writeWindsurfBundle(outputRoot: string, bundle: WindsurfBundle, scope?: TargetScope): Promise<void> {
   await ensureDir(outputRoot)
 
-  // Write agent skills (before pass-through copies so pass-through takes precedence on collision)
+  // 写入智能体 skill（在透传复制之前，以便碰撞时透传优先）
   if (bundle.agentSkills.length > 0) {
     const skillsDir = path.join(outputRoot, "skills")
     await ensureDir(skillsDir)
@@ -33,7 +32,7 @@ export async function writeWindsurfBundle(outputRoot: string, bundle: WindsurfBu
     }
   }
 
-  // Write command workflows (flat in global_workflows/ for global scope, workflows/ for workspace)
+  // 写入命令工作流（全局作用域下平铺在 global_workflows/，工作空间作用域下在 workflows/）
   if (bundle.commandWorkflows.length > 0) {
     const workflowsDirName = scope === "global" ? "global_workflows" : "workflows"
     const workflowsDir = path.join(outputRoot, workflowsDirName)
@@ -45,7 +44,7 @@ export async function writeWindsurfBundle(outputRoot: string, bundle: WindsurfBu
     }
   }
 
-  // Copy pass-through skill directories (after generated skills so copies overwrite on collision)
+  // 复制透传 skill 目录（在生成 skill 之后，以便复制覆盖碰撞项）
   if (bundle.skillDirs.length > 0) {
     const skillsDir = path.join(outputRoot, "skills")
     await ensureDir(skillsDir)
@@ -66,7 +65,7 @@ export async function writeWindsurfBundle(outputRoot: string, bundle: WindsurfBu
     }
   }
 
-  // Merge MCP config
+  // 合并 MCP 配置
   if (bundle.mcpConfig) {
     const mcpPath = path.join(outputRoot, "mcp_config.json")
     const backupPath = await backupFile(mcpPath)

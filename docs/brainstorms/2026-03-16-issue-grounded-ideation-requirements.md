@@ -3,63 +3,63 @@ date: 2026-03-16
 topic: issue-grounded-ideation
 ---
 
-# Issue-Grounded Ideation Mode for ce:ideate
+# ce:ideate 的 Issue 驱动构思模式
 
-## Problem Frame
+## 问题框架
 
-When a team wants to ideate on improvements, their issue tracker holds rich signal about real user pain, recurring failures, and severity patterns — but ce:ideate currently only looks at the codebase and past learnings. Teams have to manually synthesize issue patterns before ideating, or they ideate without that context and miss what their users are actually hitting.
+当一个团队想要构思改进时，他们的 issue 跟踪器持有关于真实用户痛点、反复失败和严重性模式的丰富信号 — 但 ce:ideate 目前只看代码库和过去的知识。团队必须手动综合 issue 模式才能构思，或者在没有这些上下文的情况下构思，从而错过用户实际遇到的问题。
 
-The goal is not "fix individual bugs" but "generate strategic improvement ideas grounded in the patterns your issue tracker reveals." 25 duplicate bugs about the same failure mode is a signal about collaboration reliability, not 25 separate problems.
+目标不是"修复单个 bug"，而是"生成基于 issue 跟踪器揭示的模式的战略改进想法"。关于同一失败模式的 25 个重复 bug 是一个关于协作可靠性的信号，而不是 25 个独立的问题。
 
-## Requirements
+## 需求
 
-- R1. When the user's argument indicates they want issue-tracker data as input (e.g., "bugs", "github issues", "open issues", "what users are reporting", "issue patterns"), ce:ideate activates an issue intelligence step alongside the existing Phase 1 scans
-- R2. A new **issue intelligence agent** fetches, clusters, deduplicates, and analyzes issues, returning structured theme analysis — not a list of individual issues
-- R3. The agent fetches **open issues** plus **recently closed issues** (approximately 30 days), filtering out issues closed as duplicate, won't-fix, or not-planned. Recently fixed issues are included because they show which areas had enough pain to warrant action.
-- R4. Issue clusters drive the ideation frames in Phase 2 using a **hybrid strategy**: derive frames from clusters, pad with default frames (e.g., "assumption-breaking", "leverage/compounding") when fewer than 4 clusters exist. This ensures ideas are grounded in real pain patterns while maintaining ideation diversity.
-- R5. The existing Phase 1 scans (codebase context + learnings search) still run in parallel — issue analysis is additive context, not a replacement
-- R6. The issue intelligence agent detects the repository from the current directory's git remote
-- R7. Start with GitHub issues via `gh` CLI. Design the agent prompt and output structure so Linear or other trackers can be added later without restructuring the ideation flow.
-- R8. The issue intelligence agent is independently useful outside of ce:ideate — it can be dispatched directly by a user or other workflows to summarize issue themes, understand the current landscape, or reason over recent activity. Its output should be self-contained, not coupled to ideation-specific context.
-- R9. The agent's output must communicate at the **theme level**, not the individual-issue level. Each theme should convey: what the pattern is, why it matters (user impact, severity, frequency, trend direction), and what it signals about the system. The output should help a human or agent fully understand the importance and shape of each theme without needing to read individual issues.
+- R1. 当用户的参数表明他们希望将 issue-tracker 数据作为输入时（例如，"bugs"、"github issues"、"open issues"、"what users are reporting"、"issue patterns"），ce:ideate 会在现有的 Phase 1 扫描旁边激活一个 issue 智能步骤
+- R2. 一个新的 **issue 智能体** 获取、聚类、去重和分析 issues，返回结构化的主题分析 — 而不是单个 issues 的列表
+- R3. 该智能体获取 **open issues** 加上 **最近关闭的 issues**（大约 30 天），过滤掉因重复、won't-fix 或 not-planned 而关闭的 issues。包含最近修复的 issues 是因为它们显示了哪些领域有足够的痛苦值得采取行动。
+- R4. Issue 聚类使用 **混合策略** 驱动 Phase 2 的构思框架：从聚类中派生框架，当聚类少于 4 个时，用默认框架（例如，"打破假设"、"杠杆/复利"）填充。这确保了想法扎根于真实的痛苦模式，同时保持构思多样性。
+- R5. 现有的 Phase 1 扫描（代码库上下文 + 知识搜索）仍然并行运行 — issue 分析是附加上下文，而不是替代
+- R6. Issue 智能体从当前目录的 git remote 检测仓库
+- R7. 从通过 `gh` CLI 的 GitHub issues 开始。设计智能体提示和输出结构，以便以后可以添加 Linear 或其他跟踪器，而无需重新构建构思流程。
+- R8. Issue 智能体在 ce:ideate 之外具有独立的有用性 — 它可以直接由用户或其他工作流派遣，以总结 issue 主题、了解当前状况或推理最近的活动。其输出应该是自包含的，而不是与构思特定的上下文耦合。
+- R9. 智能体的输出必须在 **主题层面** 沟通，而不是单个 issue 层面。每个主题应传达：模式是什么、为什么重要（用户影响、严重性、频率、趋势方向），以及它关于系统的信号。输出应帮助人类或智能体完全理解每个主题的重要性和形状，而无需阅读单个 issues。
 
-## Success Criteria
+## 成功标准
 
-- Running `/ce:ideate bugs` on a repo with noisy/duplicate issues (like proof's 25+ LIVE_DOC_UNAVAILABLE variants) produces clustered themes, not a rehash of individual issues
-- Surviving ideas are strategic improvements ("invest in collaboration reliability infrastructure") not bug fixes ("fix LIVE_DOC_UNAVAILABLE")
-- The issue intelligence agent's output is structured enough that ideation sub-agents can engage with themes meaningfully
-- Ideation quality is at least as good as the default mode, with the added benefit of issue grounding
+- 在具有嘈杂/重复 issues 的仓库（如 proof 的 25+ LIVE_DOC_UNAVAILABLE 变体）上运行 `/ce:ideate bugs`，会产生聚类主题，而不是单个 issues 的重复
+- 幸存的想法是战略改进（"投资于协作可靠性基础设施"），而不是 bug 修复（"修复 LIVE_DOC_UNAVAILABLE"）
+- Issue 智能体的输出结构足够好，以至于构思子智能体可以有意义地参与主题
+- 构思质量至少与默认模式一样好，并增加了 issue 基础构建的好处
 
-## Scope Boundaries
+## 范围边界
 
-- GitHub issues only in v1 (Linear is a future extension)
-- No issue triage or management — this is read-only analysis for ideation input
-- No changes to Phase 3 (adversarial filtering) or Phase 4 (presentation) — only Phase 1 and Phase 2 frame derivation are affected
-- The issue intelligence agent is a new agent file, not a modification to an existing research agent
-- The agent is designed as a standalone capability that ce:ideate composes, not an ideation-internal module
-- Assumes `gh` CLI is available and authenticated in the environment
-- When a repo has too few issues to cluster meaningfully (e.g., < 5 open+recent), the agent should report that and ce:ideate should fall back to default ideation with a note to the user
+- v1 仅支持 GitHub issues（Linear 是未来扩展）
+- 没有 issue 分类或管理 — 这只是用于构思输入的只读分析
+- 不改变 Phase 3（对抗性过滤）或 Phase 4（展示）— 只有 Phase 1 和 Phase 2 的框架派生受到影响
+- Issue 智能体是一个新的智能体文件，而不是对现有研究智能体的修改
+- 该智能体被设计为 ce:ideate 组合的一个独立能力，而不是构思内部模块
+- 假设环境中 `gh` CLI 可用且已认证
+- 当仓库的 issues 太少而无法有意义地聚类时（例如，< 5 个 open+recent），智能体应报告这一点，ce:ideate 应回退到默认构思，并向用户说明
 
-## Key Decisions
+## 关键决策
 
-- **Pattern-first, not issue-first**: The output is improvement ideas grounded in bug patterns, not a prioritized bug list. The ideation instructions already prevent "just fix bug #534" thinking.
-- **Hybrid frame strategy**: Clusters derive ideation frames, padded with defaults when thin. Pure cluster-derived frames risk too few frames; pure default frames risk ignoring the issue signal.
-- **Flexible argument detection**: Use intent-based parsing ("reasonable interpretation rather than formal parsing") consistent with the existing volume hint system. No rigid keyword matching.
-- **Open + recently closed**: Including recently fixed issues provides richer pattern data — shows which areas warranted action, not just what's currently broken.
-- **Additive to Phase 1**: Issue analysis runs as a third parallel agent alongside codebase scan and learnings search. All three feed the grounding summary.
-- **Titles + labels + sample bodies**: Read titles and labels for all issues (cheap), then read full bodies for 2-3 representative issues per emerging cluster. This handles both well-labeled repos (labels drive clustering, bodies confirm) and poorly-labeled repos (bodies drive clustering). Avoids reading all bodies which is expensive at scale.
+- **模式优先，而不是 issue 优先**：输出是基于 bug 模式的改进想法，而不是优先化的 bug 列表。构思指令已经防止了"只是修复 bug #534"的思维。
+- **混合框架策略**：聚类派生构思框架，当稀疏时用默认值填充。纯聚类派生的框架风险太少；纯默认框架风险忽略 issue 信号。
+- **灵活的参数检测**：使用基于意图的解析（"合理推断而不是正式解析"），与现有的数量提示系统一致。没有 rigid 的关键字匹配。
+- **Open + 最近关闭**：包含最近修复的 issues 提供更丰富的模式数据 — 显示了哪些领域值得采取行动，而不仅仅是当前损坏的。
+- **附加到 Phase 1**：Issue 分析作为第三个并行智能体运行，与代码库扫描和知识搜索并列。所有三个都输入到基础摘要中。
+- **标题 + 标签 + 样本正文**：阅读所有 issues 的标题和标签（便宜），然后阅读每个新兴聚类中 2-3 个代表性 issues 的完整正文。这适用于标签良好的仓库（标签驱动聚类，正文确认）和标签不良的仓库（正文驱动聚类）。避免阅读所有正文，因为在大规模时这很昂贵。
 
-## Outstanding Questions
+## 未决问题
 
-### Deferred to Planning
+### 推迟到规划
 
-- [Affects R2][Technical] What structured output format should the issue intelligence agent return? Likely theme clusters with: theme name, issue count, severity distribution, representative issue titles, and a one-line synthesis.
-- [Affects R3][Technical] How to detect GitHub close reasons (completed vs not-planned vs duplicate) via `gh` CLI? May need `gh issue list --state closed --json stateReason` or label-based filtering.
-- [Affects R4][Technical] What's the threshold for "too few clusters"? Current thinking: pad with default frames when fewer than 4 clusters, but this may need tuning.
-- [Affects R6][Technical] How to extract the GitHub repo from git remote? Standard `gh repo view --json nameWithOwner` or parse the remote URL.
-- [Affects R7][Needs research] What would a Linear integration look like? Just swapping the fetch mechanism, or does Linear's project/cycle structure change the clustering approach?
-- [Affects R2][Technical] Exact number of sample bodies per cluster to read (starting point: 2-3 per cluster).
+- [影响 R2][技术] Issue 智能体应返回什么结构化输出格式？可能是主题聚类，包含：主题名称、issue 数量、严重性分布、代表性 issue 标题和一行综合。
+- [影响 R3][技术] 如何通过 `gh` CLI 检测 GitHub 关闭原因（completed vs not-planned vs duplicate）？可能需要 `gh issue list --state closed --json stateReason` 或基于标签的过滤。
+- [影响 R4][技术] "太少聚类"的阈值是多少？当前想法：当少于 4 个聚类时用默认框架填充，但这可能需要调整。
+- [影响 R6][技术] 如何从 git remote 提取 GitHub 仓库？标准的 `gh repo view --json nameWithOwner` 或解析 remote URL。
+- [影响 R7][需要研究] Linear 集成会是什么样子？只是替换获取机制，还是 Linear 的项目/周期结构会改变聚类方法？
+- [影响 R2][技术] 每个聚类要阅读的样本正文的确切数量（起点：每个聚类 2-3 个）。
 
-## Next Steps
+## 下一步
 
-→ `/ce:plan` for structured implementation planning
+→ `/ce:plan` 进行结构化实施规划

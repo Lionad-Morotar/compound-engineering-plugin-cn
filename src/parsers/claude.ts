@@ -51,7 +51,7 @@ async function resolveClaudeRoot(inputPath: string): Promise<string> {
     return path.dirname(path.dirname(absolute))
   }
 
-  throw new Error(`Could not find ${PLUGIN_MANIFEST} under ${inputPath}`)
+  throw new Error(`无法在 ${inputPath} 下找到 ${PLUGIN_MANIFEST}`)
 }
 
 async function loadAgents(agentsDirs: string[]): Promise<ClaudeAgent[]> {
@@ -260,5 +260,5 @@ function resolveWithinRoot(root: string, entry: string, label: string): string {
   if (resolvedPath === resolvedRoot || resolvedPath.startsWith(resolvedRoot + path.sep)) {
     return resolvedPath
   }
-  throw new Error(`Invalid ${label}: ${entry}. Paths must stay within the plugin root.`)
+  throw new Error(`无效的 ${label}: ${entry}。路径必须保持在插件根目录内。`)
 }

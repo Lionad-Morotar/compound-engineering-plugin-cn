@@ -1,10 +1,10 @@
-# DSPy.rb Core Concepts
+# DSPy.rb 核心概念
 
 ## Signatures
 
-Signatures define the interface between application code and language models. They specify inputs, outputs, and a task description using Sorbet types for compile-time and runtime type safety.
+Signatures 定义了应用代码与大语言模型之间的接口。它们使用 Sorbet 类型指定输入、输出和任务描述，以在编译时和运行时保证类型安全。
 
-### Structure
+### 结构
 
 ```ruby
 class ClassifyEmail < DSPy::Signature
@@ -22,24 +22,24 @@ class ClassifyEmail < DSPy::Signature
 end
 ```
 
-### Supported Types
+### 支持的类型
 
-| Type | JSON Schema | Notes |
-|------|-------------|-------|
-| `String` | `string` | Required string |
-| `Integer` | `integer` | Whole numbers |
-| `Float` | `number` | Decimal numbers |
+| 类型 | JSON Schema | 说明 |
+|------|-------------|------|
+| `String` | `string` | 必填字符串 |
+| `Integer` | `integer` | 整数 |
+| `Float` | `number` | 小数 |
 | `T::Boolean` | `boolean` | true/false |
-| `T::Array[X]` | `array` | Typed arrays |
-| `T::Hash[K, V]` | `object` | Typed key-value maps |
-| `T.nilable(X)` | nullable | Optional fields |
-| `Date` | `string` (ISO 8601) | Auto-converted |
-| `DateTime` | `string` (ISO 8601) | Preserves timezone |
-| `Time` | `string` (ISO 8601) | Converted to UTC |
+| `T::Array[X]` | `array` | 类型化数组 |
+| `T::Hash[K, V]` | `object` | 类型化键值映射 |
+| `T.nilable(X)` | nullable | 可选字段 |
+| `Date` | `string` (ISO 8601) | 自动转换 |
+| `DateTime` | `string` (ISO 8601) | 保留时区 |
+| `Time` | `string` (ISO 8601) | 转换为 UTC |
 
-### Date and Time Types
+### 日期和时间类型
 
-Date, DateTime, and Time fields serialize to ISO 8601 strings and auto-convert back to Ruby objects on output.
+Date、DateTime 和 Time 字段会序列化为 ISO 8601 字符串，并在输出时自动转换回 Ruby 对象。
 
 ```ruby
 class EventScheduler < DSPy::Signature
@@ -71,11 +71,11 @@ result.scheduled_date.class  # => Date
 result.event_datetime.class  # => DateTime
 ```
 
-Timezone conventions follow ActiveRecord: Time objects convert to UTC, DateTime objects preserve timezone, Date objects are timezone-agnostic.
+时区约定遵循 ActiveRecord：Time 对象转换为 UTC，DateTime 对象保留时区，Date 对象不受时区影响。
 
-### Enums with T::Enum
+### 使用 T::Enum 的枚举
 
-Define constrained output values using `T::Enum` classes. Do not use inline `T.enum([...])` syntax.
+使用 `T::Enum` 类定义受限的输出值。不要使用内联 `T.enum([...])` 语法。
 
 ```ruby
 class SentimentAnalysis < DSPy::Signature
@@ -107,11 +107,11 @@ result.sentiment.serialize    # => "positive"
 result.confidence             # => 0.92
 ```
 
-Enum matching is case-insensitive. The LLM returning `"POSITIVE"` matches `new('positive')`.
+枚举匹配不区分大小写。大语言模型返回 `"POSITIVE"` 会匹配 `new('positive')`。
 
-### Default Values
+### 默认值
 
-Default values work on both inputs and outputs. Input defaults reduce caller boilerplate. Output defaults provide fallbacks when the LLM omits optional fields.
+输入和输出都支持默认值。输入默认值减少调用方样板代码。输出默认值在大语言模型省略可选字段时提供回退。
 
 ```ruby
 class SmartSearch < DSPy::Signature
@@ -136,9 +136,9 @@ result = search.call(query: "Ruby programming")
 # If LLM omits `cached`, it defaults to false
 ```
 
-### Field Descriptions
+### 字段描述
 
-Add `description:` to any field to guide the LLM on expected content. These descriptions appear in the generated JSON schema sent to the model.
+为任何字段添加 `description:` 以引导大语言模型了解预期内容。这些描述会出现在发送给模型的生成 JSON schema 中。
 
 ```ruby
 class ASTNode < T::Struct
@@ -152,7 +152,7 @@ ASTNode.field_descriptions[:node_type]  # => "The type of AST node ..."
 ASTNode.field_descriptions[:children]   # => nil (no description set)
 ```
 
-Field descriptions also work inside signature `input` and `output` blocks:
+字段描述在 signature 的 `input` 和 `output` 块中同样有效：
 
 ```ruby
 class ExtractEntities < DSPy::Signature
@@ -170,17 +170,17 @@ class ExtractEntities < DSPy::Signature
 end
 ```
 
-### Schema Formats
+### Schema 格式
 
-DSPy.rb supports three schema formats for communicating type structure to LLMs.
+DSPy.rb 支持三种用于向大语言模型传递类型结构的 schema 格式。
 
-#### JSON Schema (default)
+#### JSON Schema（默认）
 
-Verbose but universally supported. Access via `YourSignature.output_json_schema`.
+详细但通用支持。通过 `YourSignature.output_json_schema` 访问。
 
 #### BAML Schema
 
-Compact format that reduces schema tokens by 80-85%. Requires the `sorbet-baml` gem.
+紧凑格式，可减少 schema token 80-85%。需要 `sorbet-baml` gem。
 
 ```ruby
 DSPy.configure do |c|
@@ -191,11 +191,11 @@ DSPy.configure do |c|
 end
 ```
 
-BAML applies only in Enhanced Prompting mode (`structured_outputs: false`). When `structured_outputs: true`, the provider receives JSON Schema directly.
+BAML 仅在增强提示模式（`structured_outputs: false`）下生效。当 `structured_outputs: true` 时，提供者直接接收 JSON Schema。
 
-#### TOON Schema + Data Format
+#### TOON Schema + 数据格式
 
-Table-oriented text format that shrinks both schema definitions and prompt values.
+面向表格的文本格式，可缩减 schema 定义和提示词值。
 
 ```ruby
 DSPy.configure do |c|
@@ -207,11 +207,11 @@ DSPy.configure do |c|
 end
 ```
 
-`schema_format: :toon` replaces the schema block in the system prompt. `data_format: :toon` renders input values and output templates inside `toon` fences. Only works with Enhanced Prompting mode. The `sorbet-toon` gem is included automatically as a dependency.
+`schema_format: :toon` 替换 system prompt 中的 schema 块。`data_format: :toon` 在 `toon` 围栏内渲染输入值和输出模板。仅在增强提示模式下生效。`sorbet-toon` gem 作为依赖自动包含。
 
-### Recursive Types
+### 递归类型
 
-Structs that reference themselves produce `$defs` entries in the generated JSON schema, using `$ref` pointers to avoid infinite recursion.
+引用自身的 Struct 会在生成的 JSON schema 中产生 `$defs` 条目，使用 `$ref` 指针避免无限递归。
 
 ```ruby
 class ASTNode < T::Struct
@@ -221,7 +221,7 @@ class ASTNode < T::Struct
 end
 ```
 
-The schema generator detects the self-reference in `T::Array[ASTNode]` and emits:
+schema 生成器会检测 `T::Array[ASTNode]` 中的自引用并输出：
 
 ```json
 {
@@ -237,11 +237,11 @@ The schema generator detects the self-reference in `T::Array[ASTNode]` and emits
 }
 ```
 
-Access the schema with accumulated definitions via `YourSignature.output_json_schema_with_defs`.
+通过 `YourSignature.output_json_schema_with_defs` 访问带累积定义的 schema。
 
-### Union Types with T.any()
+### 使用 T.any() 的联合类型
 
-Specify fields that accept multiple types:
+指定接受多种类型的字段：
 
 ```ruby
 output do
@@ -249,7 +249,7 @@ output do
 end
 ```
 
-For struct unions, DSPy.rb automatically adds a `_type` discriminator field to each struct's JSON schema. The LLM returns `_type` in its response, and DSPy converts the hash to the correct struct instance.
+对于 struct 联合类型，DSPy.rb 会自动为每个 struct 的 JSON schema 添加 `_type` 判别字段。大语言模型会在响应中返回 `_type`，DSPy 将 hash 转换为正确的 struct 实例。
 
 ```ruby
 class CreateTask < T::Struct
@@ -279,7 +279,7 @@ result.action.class  # => CreateTask
 result.action.title  # => "Q4 Review"
 ```
 
-Pattern matching works on the result:
+可对结果进行模式匹配：
 
 ```ruby
 case result.action
@@ -288,7 +288,7 @@ when DeleteTask then puts "Deleting: #{result.action.task_id}"
 end
 ```
 
-Union types also work inside arrays for heterogeneous collections:
+联合类型也支持在数组中用于异构集合：
 
 ```ruby
 output do
@@ -296,15 +296,15 @@ output do
 end
 ```
 
-Limit unions to 2-4 types for reliable LLM comprehension. Use clear struct names since they become the `_type` discriminator values.
+为获得可靠的大语言模型理解，请将联合类型限制在 2-4 种类型。使用清晰的 struct 名称，因为它们会成为 `_type` 判别值。
 
 ---
 
 ## Modules
 
-Modules are composable building blocks that wrap predictors. Define a `forward` method; invoke the module with `.call()`.
+Modules 是可组合的基本单元，用于包装 predictors。定义 `forward` 方法；使用 `.call()` 调用 module。
 
-### Basic Structure
+### 基本结构
 
 ```ruby
 class SentimentAnalyzer < DSPy::Module
@@ -325,13 +325,13 @@ result.sentiment    # => "positive"
 result.confidence   # => 0.9
 ```
 
-**API rules:**
-- Invoke modules and predictors with `.call()`, not `.forward()`.
-- Access result fields with `result.field`, not `result[:field]`.
+**API 规则：**
+- 使用 `.call()` 调用 modules 和 predictors，而不是 `.forward()`。
+- 使用 `result.field` 访问结果字段，而不是 `result[:field]`。
 
-### Module Composition
+### Module 组合
 
-Combine multiple modules through explicit method calls in `forward`:
+通过在 `forward` 中显式方法调用组合多个 modules：
 
 ```ruby
 class DocumentProcessor < DSPy::Module
@@ -353,17 +353,17 @@ class DocumentProcessor < DSPy::Module
 end
 ```
 
-### Lifecycle Callbacks
+### 生命周期回调
 
-Modules support `before`, `after`, and `around` callbacks on `forward`. Declare them as class-level macros referencing private methods.
+Modules 支持在 `forward` 上设置 `before`、`after` 和 `around` 回调。将它们声明为引用私有方法的类级宏。
 
-#### Execution order
+#### 执行顺序
 
-1. `before` callbacks (in registration order)
-2. `around` callbacks (before `yield`)
-3. `forward` method
-4. `around` callbacks (after `yield`)
-5. `after` callbacks (in registration order)
+1. `before` 回调（按注册顺序）
+2. `around` 回调（在 `yield` 之前）
+3. `forward` 方法
+4. `around` 回调（在 `yield` 之后）
+5. `after` 回调（按注册顺序）
 
 ```ruby
 class InstrumentedModule < DSPy::Module
@@ -400,11 +400,11 @@ class InstrumentedModule < DSPy::Module
 end
 ```
 
-Multiple callbacks of the same type execute in registration order. Callbacks inherit from parent classes; parent callbacks run first.
+同类型的多个回调按注册顺序执行。回调从父类继承；父类回调先运行。
 
-#### Around callbacks
+#### Around 回调
 
-Around callbacks must call `yield` to execute the wrapped method and return the result:
+Around 回调必须调用 `yield` 来执行被包装的方法并返回结果：
 
 ```ruby
 def with_retry
@@ -419,9 +419,9 @@ def with_retry
 end
 ```
 
-### Instruction Update Contract
+### 指令更新契约
 
-Teleprompters (GEPA, MIPROv2) require modules to expose immutable update hooks. Include `DSPy::Mixins::InstructionUpdatable` and implement `with_instruction` and `with_examples`, each returning a new instance:
+Teleprompters（GEPA、MIPROv2）要求 modules 暴露不可变的更新钩子。包含 `DSPy::Mixins::InstructionUpdatable` 并实现 `with_instruction` 和 `with_examples`，每个都返回一个新实例：
 
 ```ruby
 class SentimentPredictor < DSPy::Module
@@ -446,17 +446,17 @@ class SentimentPredictor < DSPy::Module
 end
 ```
 
-If a module omits these hooks, teleprompters raise `DSPy::InstructionUpdateError` instead of silently mutating state.
+如果 module 省略这些钩子，teleprompters 会抛出 `DSPy::InstructionUpdateError`，而不是静默修改状态。
 
 ---
 
 ## Predictors
 
-Predictors are execution engines that take a signature and produce structured results from a language model. DSPy.rb provides four predictor types.
+Predictors 是执行引擎，接收一个 signature 并从大语言模型生成结构化结果。DSPy.rb 提供四种 predictor 类型。
 
 ### Predict
 
-Direct LLM call with typed input/output. Fastest option, lowest token usage.
+直接调用大语言模型，支持类型化输入/输出。速度最快，token 使用量最低。
 
 ```ruby
 classifier = DSPy::Predict.new(ClassifyText)
@@ -469,7 +469,7 @@ result.confidence   # => 0.92
 
 ### ChainOfThought
 
-Adds a `reasoning` field to the output automatically. The model generates step-by-step reasoning before the final answer. Do not define a `:reasoning` field in the signature output when using ChainOfThought.
+自动在输出中添加 `reasoning` 字段。模型在给出最终答案之前生成逐步推理。使用 ChainOfThought 时，不要在 signature 输出中定义 `:reasoning` 字段。
 
 ```ruby
 class SolveMathProblem < DSPy::Signature
@@ -492,11 +492,11 @@ result.reasoning  # => "Step by step: 15 - 7 = 8, then 8 + 12 = 20"
 result.answer     # => "20 apples"
 ```
 
-Use ChainOfThought for complex analysis, multi-step reasoning, or when explainability matters.
+在复杂分析、多步推理或可解释性重要时使用 ChainOfThought。
 
 ### ReAct
 
-Reasoning + Action agent that uses tools in an iterative loop. Define tools by subclassing `DSPy::Tools::Base`. Group related tools with `DSPy::Tools::Toolset`.
+在迭代循环中使用工具的推理+行动智能体。通过继承 `DSPy::Tools::Base` 定义工具。使用 `DSPy::Tools::Toolset` 对相关工具进行分组。
 
 ```ruby
 class WeatherTool < DSPy::Tools::Base
@@ -536,7 +536,7 @@ result.iterations       # => 3
 result.tools_used       # => ["weather"]
 ```
 
-Use toolsets to expose multiple tool methods from a single class:
+使用 toolsets 从单个类暴露多个工具方法：
 
 ```ruby
 text_tools = DSPy::Tools::TextProcessingToolset.to_tools
@@ -545,7 +545,7 @@ agent = DSPy::ReAct.new(MySignature, tools: text_tools)
 
 ### CodeAct
 
-Think-Code-Observe agent that synthesizes and executes Ruby code. Ships as a separate gem.
+思考-编码-观察智能体，可合成并执行 Ruby 代码。作为单独的 gem 提供。
 
 ```ruby
 # Gemfile
@@ -557,18 +557,18 @@ programmer = DSPy::CodeAct.new(ProgrammingSignature, max_iterations: 10)
 result = programmer.call(task: "Calculate the factorial of 20")
 ```
 
-### Predictor Comparison
+### Predictor 对比
 
-| Predictor | Speed | Token Usage | Best For |
+| Predictor | 速度 | Token 使用 | 最适合 |
 |-----------|-------|-------------|----------|
-| Predict | Fastest | Low | Classification, extraction |
-| ChainOfThought | Moderate | Medium-High | Complex reasoning, analysis |
-| ReAct | Slower | High | Multi-step tasks with tools |
-| CodeAct | Slowest | Very High | Dynamic programming, calculations |
+| Predict | 最快 | 低 | 分类、提取 |
+| ChainOfThought | 中等 | 中高 | 复杂推理、分析 |
+| ReAct | 较慢 | 高 | 使用工具的多步任务 |
+| CodeAct | 最慢 | 非常高 | 动态编程、计算 |
 
-### Concurrent Predictions
+### 并发预测
 
-Process multiple independent predictions simultaneously using `Async::Barrier`:
+使用 `Async::Barrier` 同时处理多个独立的预测：
 
 ```ruby
 require 'async'
@@ -591,7 +591,7 @@ Async do
 end
 ```
 
-Add `gem 'async', '~> 2.29'` to the Gemfile. Handle errors within each `barrier.async` block to prevent one failure from cancelling others:
+在 Gemfile 中添加 `gem 'async', '~> 2.29'`。在每个 `barrier.async` 块中处理错误，以防止一个失败取消其他任务：
 
 ```ruby
 barrier.async do
@@ -603,7 +603,7 @@ barrier.async do
 end
 ```
 
-### Few-Shot Examples and Instruction Tuning
+### Few-Shot 示例和指令调优
 
 ```ruby
 classifier = DSPy::Predict.new(SentimentAnalysis)
@@ -621,20 +621,20 @@ tuned = classifier.with_instruction("Be precise and confident.")
 
 ---
 
-## Type System
+## 类型系统
 
-### Automatic Type Conversion
+### 自动类型转换
 
-DSPy.rb v0.9.0+ automatically converts LLM JSON responses to typed Ruby objects:
+DSPy.rb v0.9.0+ 自动将大语言模型的 JSON 响应转换为类型化的 Ruby 对象：
 
-- **Enums**: String values become `T::Enum` instances (case-insensitive)
-- **Structs**: Nested hashes become `T::Struct` objects
-- **Arrays**: Elements convert recursively
-- **Defaults**: Missing fields use declared defaults
+- **Enums**：字符串值变为 `T::Enum` 实例（不区分大小写）
+- **Structs**：嵌套 hash 变为 `T::Struct` 对象
+- **Arrays**：元素递归转换
+- **Defaults**：缺失字段使用声明的默认值
 
-### Discriminators for Union Types
+### 联合类型的判别器
 
-When a field uses `T.any()` with struct types, DSPy adds a `_type` field to each struct's schema. On deserialization, `_type` selects the correct struct class:
+当字段使用 `T.any()` 与 struct 类型时，DSPy 会向每个 struct 的 schema 添加 `_type` 字段。反序列化时，`_type` 选择正确的 struct 类：
 
 ```json
 {
@@ -645,11 +645,11 @@ When a field uses `T.any()` with struct types, DSPy adds a `_type` field to each
 }
 ```
 
-DSPy matches `"CreateTask"` against the union members and instantiates the correct struct. No manual discriminator field is needed.
+DSPy 将 `"CreateTask"` 与联合成员匹配并实例化正确的 struct。不需要手动判别字段。
 
-### Recursive Types
+### 递归类型
 
-Structs referencing themselves are supported. The schema generator tracks visited types and produces `$ref` pointers under `$defs`:
+支持引用自身的 Structs。schema 生成器跟踪已访问的类型并在 `$defs` 下生成 `$ref` 指针：
 
 ```ruby
 class TreeNode < T::Struct
@@ -658,17 +658,17 @@ class TreeNode < T::Struct
 end
 ```
 
-The generated schema uses `"$ref": "#/$defs/TreeNode"` for the children array items, preventing infinite schema expansion.
+生成的 schema 对 children 数组项使用 `"$ref": "#/$defs/TreeNode"`，防止无限 schema 展开。
 
-### Nesting Depth
+### 嵌套深度
 
-- 1-2 levels: reliable across all providers.
-- 3-4 levels: works but increases schema complexity.
-- 5+ levels: may trigger OpenAI depth validation warnings and reduce LLM accuracy. Flatten deeply nested structures or split into multiple signatures.
+- 1-2 层：在所有提供者上都可靠。
+- 3-4 层：可用但会增加 schema 复杂度。
+- 5+ 层：可能触发 OpenAI 深度验证警告并降低大语言模型准确性。展平过深的嵌套结构或拆分为多个 signatures。
 
-### Tips
+### 提示
 
-- Prefer `T::Array[X], default: []` over `T.nilable(T::Array[X])` -- the nilable form causes schema issues with OpenAI structured outputs.
-- Use clear struct names for union types since they become `_type` discriminator values.
-- Limit union types to 2-4 members for reliable model comprehension.
-- Check schema compatibility with `DSPy::OpenAI::LM::SchemaConverter.validate_compatibility(schema)`.
+- 优先使用 `T::Array[X], default: []` 而非 `T.nilable(T::Array[X])` —— nilable 形式会导致 OpenAI 结构化输出的 schema 问题。
+- 为联合类型使用清晰的 struct 名称，因为它们会成为 `_type` 判别值。
+- 为获得可靠的模型理解，将联合类型限制在 2-4 个成员。
+- 使用 `DSPy::OpenAI::LM::SchemaConverter.validate_compatibility(schema)` 检查 schema 兼容性。

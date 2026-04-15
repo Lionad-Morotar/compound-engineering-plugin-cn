@@ -1,6 +1,6 @@
 ---
 name: deploy-docs
-description: Deploy documentation site
+description: 部署文档站点
 disable-model-invocation: true
 ---
 

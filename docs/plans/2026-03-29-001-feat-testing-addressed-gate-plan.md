@@ -10,7 +10,7 @@ origin: docs/brainstorms/2026-03-29-testing-addressed-gate-requirements.md
 
 ## Overview
 
-Targeted edits to three skill/agent files to make "no tests" a deliberate decision rather than an accidental omission. Adds per-task testing deliberation in ce:work's execution loop, blank-test-scenarios handling in ce:plan's review, and a missing-test-pattern check in the testing-reviewer agent. Ships with contract tests following the existing repo pattern.
+Targeted edits to three skill/智能体 files to make "no tests" a deliberate decision rather than an accidental omission. Adds per-task testing deliberation in ce:work's execution loop, blank-test-scenarios handling in ce:plan's review, and a missing-test-pattern check in the testing-reviewer 智能体. Ships with contract tests following the existing repo pattern.
 
 ## Problem Frame
 
@@ -29,7 +29,7 @@ ce:work has thorough testing instructions but two narrow gaps let untested behav
 
 ## Scope Boundaries
 
-- Prompt-level changes only -- no CI enforcement, no programmatic gates
+- 提示词-level changes only -- no CI enforcement, no programmatic gates
 - No new abstractions (no "testing assessment artifacts" or structured output schemas)
 - No changes to testing-reviewer's output format (findings JSON stays the same)
 - Deliberate test omission with justification is a valid outcome
@@ -43,7 +43,7 @@ ce:work has thorough testing instructions but two narrow gaps let untested behav
 - `plugins/compound-engineering/skills/ce-work-beta/SKILL.md` — Identical loop/checklist structure. Final Validation at lines 296-304, Quality Checklist at lines 500-516
 - `plugins/compound-engineering/agents/review/testing-reviewer.md` — 4 existing checks in "What you're hunting for" (lines 15-20), confidence calibration (lines 22-29), output format (lines 37-48)
 - `tests/pipeline-review-contract.test.ts` — Contract tests for ce:work, ce:work-beta, ce:brainstorm, ce:plan using `readRepoFile()` + `toContain`/`not.toContain` assertions
-- `tests/review-skill-contract.test.ts` — Contract tests for ce:review agent using same pattern, includes frontmatter parsing and cross-file schema alignment
+- `tests/review-skill-contract.test.ts` — Contract tests for ce:review 智能体 using same pattern, includes frontmatter parsing and cross-file schema alignment
 
 ### Institutional Learnings
 
@@ -53,7 +53,7 @@ ce:work has thorough testing instructions but two narrow gaps let untested behav
 
 ## Key Technical Decisions
 
-- **Testing deliberation goes after "Run tests after changes" in the loop**: This is the natural deliberation point — tests have just run (or not), and the agent should assess whether testing was adequately addressed before marking the task done. Placing it earlier (before test execution) would be premature; placing it at "Mark task as completed" would intermingle it with completion bookkeeping.
+- **Testing deliberation goes after "Run tests after changes" in the loop**: This is the natural deliberation point — tests have just run (or not), and the 智能体 should assess whether testing was adequately addressed before marking the task done. Placing it earlier (before test execution) would be premature; placing it at "Mark task as completed" would intermingle it with completion bookkeeping.
 - **Annotation uses existing template field, not a new field**: `Test expectation: none -- [reason]` goes in the Test scenarios section rather than adding a new template field. This keeps the template stable and leverages the existing Phase 5.1 check surface.
 - **New testing-reviewer check is a 5th bullet, not a replacement**: It's conceptually distinct from check #1 (untested branches within new code). Check #1 looks at branch coverage within tests that exist; the new check flags when no tests exist at all for behavioral changes.
 - **Contract tests extend existing files**: New ce:work/ce:plan assertions go in `pipeline-review-contract.test.ts`. Testing-reviewer assertion goes in `review-skill-contract.test.ts`. This follows the established convention rather than creating a new file.
@@ -62,14 +62,14 @@ ce:work has thorough testing instructions but two narrow gaps let untested behav
 
 ### Resolved During Planning
 
-- **Where does testing deliberation go in the loop?** After "Run tests after changes" (bullet 8) and before "Mark task as completed" (bullet 9). The agent has just run tests or skipped them — now it deliberates.
+- **Where does testing deliberation go in the loop?** After "Run tests after changes" (bullet 8) and before "Mark task as completed" (bullet 9). The 智能体 has just run tests or skipped them — now it deliberates.
 - **What annotation format for units with no tests?** `Test expectation: none -- [reason]` in the Test scenarios field. Follows existing template structure.
 - **Where does the new check go in testing-reviewer?** 5th bullet in "What you're hunting for" after the existing 4 checks.
-- **New test file or extend existing?** Extend existing — `pipeline-review-contract.test.ts` for skill changes, `review-skill-contract.test.ts` for the agent change.
+- **New test file or extend existing?** Extend existing — `pipeline-review-contract.test.ts` for skill changes, `review-skill-contract.test.ts` for the 智能体 change.
 
 ### Deferred to Implementation
 
-- Exact wording of the testing deliberation prompt in the execution loop — should be concise and action-oriented, final phrasing determined during implementation
+- Exact wording of the testing deliberation 提示词 in the execution loop — should be concise and action-oriented, final phrasing determined during implementation
 - Whether the testing-reviewer's "What you don't flag" section needs a corresponding exclusion for non-behavioral changes (config, formatting, comments) — inspect during implementation
 
 ## Implementation Units
@@ -87,7 +87,7 @@ ce:work has thorough testing instructions but two narrow gaps let untested behav
 
 **Approach:**
 - Two edit sites in ce:plan for the annotation convention:
-  - The instruction prose (section 3.5, around line 339) that describes how to write Test scenarios — mention the `Test expectation: none -- [reason]` convention here so the planner agent learns it when reading instructions
+  - The instruction prose (section 3.5, around line 339) that describes how to write Test scenarios — mention the `Test expectation: none -- [reason]` convention here so the planner 智能体 learns it when reading instructions
   - The plan output template (around line 499) which contains the HTML comment `<!-- Include only categories that apply to this unit. Omit categories that don't. -->` — update this comment to also show the annotation convention for units with no test scenarios
 - In Phase 5.1 review checklist (after line 592), add a new bullet: blank or missing test scenarios on a feature-bearing unit (as defined by ce:plan's existing Plan Quality Bar language) should be flagged as incomplete
 - In the Phase 5.3.3 confidence-scoring checklist for Implementation Units (around line 717), add a parallel item so the confidence check also catches blank test scenarios
@@ -122,7 +122,7 @@ ce:work has thorough testing instructions but two narrow gaps let untested behav
 - Modify: `plugins/compound-engineering/skills/ce-work-beta/SKILL.md`
 
 **Approach:**
-- In the Phase 2 task execution loop (lines ~143-155 in ce:work, ~144-156 in ce:work-beta), add a **new bullet** between "Run tests after changes" and "Mark task as completed". The new bullet should prompt the agent to assess: did this task change behavior? If yes, were tests written or updated? If no tests were added, what is the justification? Keep it concise — 2-3 questions in one bullet, matching the existing loop bullet style. Do not expand into a multi-paragraph section
+- In the Phase 2 task execution loop (lines ~143-155 in ce:work, ~144-156 in ce:work-beta), add a **new bullet** between "Run tests after changes" and "Mark task as completed". The new bullet should 提示词 the 智能体 to assess: did this task change behavior? If yes, were tests written or updated? If no tests were added, what is the justification? Keep it concise — 2-3 questions in one bullet, matching the existing loop bullet style. Do not expand into a multi-paragraph section
 - In the Quality Checklist (ce:work line ~433, ce:work-beta line ~506), replace `- [ ] Tests pass (run project's test command)` with `- [ ] Testing addressed -- tests pass AND new/changed behavior has corresponding test coverage (or an explicit justification for why tests are not needed)`
 - In the Final Validation (ce:work line ~289, ce:work-beta line ~298), replace `- All tests pass` with `- Testing addressed -- tests pass and new/changed behavior has corresponding test coverage (or an explicit justification for why tests are not needed)`
 - Ensure both files receive identical changes
@@ -149,7 +149,7 @@ ce:work has thorough testing instructions but two narrow gaps let untested behav
 
 - [ ] **Unit 3: testing-reviewer — Behavioral changes with no test additions check**
 
-**Goal:** Add a 5th check to the testing-reviewer agent that flags behavioral code changes in the diff with zero corresponding test additions or modifications.
+**Goal:** Add a 5th check to the testing-reviewer 智能体 that flags behavioral code changes in the diff with zero corresponding test additions or modifications.
 
 **Requirements:** R6, R7
 
@@ -179,7 +179,7 @@ ce:work has thorough testing instructions but two narrow gaps let untested behav
 
 - [ ] **Unit 4: Contract tests for all changes**
 
-**Goal:** Add contract tests that verify each skill/agent modification ships as intended, following the existing string-assertion pattern.
+**Goal:** Add contract tests that verify each skill/智能体 modification ships as intended, following the existing string-assertion pattern.
 
 **Requirements:** R8
 
@@ -217,8 +217,8 @@ Use negative assertions (`not.toContain`) for the old checklist language to prev
 
 ## System-Wide Impact
 
-- **Interaction graph:** These are prompt-level skill edits. No callbacks, middleware, or runtime dependencies. The testing-reviewer is invoked by ce:review which is invoked by ce:work — the chain is: ce:work -> ce:review -> testing-reviewer. Changes to the reviewer's check list affect what ce:review surfaces but not how it surfaces it.
-- **Error propagation:** Not applicable — no runtime error paths. If the testing deliberation prompt is poorly worded, the worst case is the agent ignores it (same as today).
+- **Interaction graph:** These are 提示词-level skill edits. No callbacks, middleware, or runtime dependencies. The testing-reviewer is invoked by ce:review which is invoked by ce:work — the chain is: ce:work -> ce:review -> testing-reviewer. Changes to the reviewer's check list affect what ce:review surfaces but not how it surfaces it.
+- **Error propagation:** Not applicable — no runtime error paths. If the testing deliberation 提示词 is poorly worded, the worst case is the 智能体 ignores it (same as today).
 - **API surface parity:** ce:work and ce:work-beta must remain in sync per AGENTS.md. Contract tests enforce this.
 - **Unchanged invariants:** The testing-reviewer's output format (JSON with `findings`, `residual_risks`, `testing_gaps`) is unchanged. The plan template's structure is unchanged — only the comment and Phase 5.1 checklist are modified.
 
@@ -226,7 +226,7 @@ Use negative assertions (`not.toContain`) for the old checklist language to prev
 
 | Risk | Mitigation |
 |------|------------|
-| Testing deliberation prompt is too verbose and gets ignored by the agent | Keep it concise — 2-3 questions, not a paragraph. Match the existing loop bullet style. |
+| Testing deliberation 提示词 is too verbose and gets ignored by the 智能体 | Keep it concise — 2-3 questions, not a paragraph. Match the existing loop bullet style. |
 | Old "Tests pass" language persists in one location, creating contradiction | Negative contract test assertions (`not.toContain`) catch any leftover old language |
 | ce:work-beta drifts from ce:work | Contract tests explicitly assert both files contain identical testing changes |
 

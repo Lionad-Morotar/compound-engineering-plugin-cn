@@ -55,8 +55,8 @@ export type ClaudeSkill = {
 }
 
 /**
- * Filter skills to those available on a given platform.
- * Skills without a `platforms` field are available everywhere.
+ * 将 skill 过滤为在指定平台上可用的那些。
+ * 没有 `platforms` 字段的 skill 在所有平台都可用。
  */
 export function filterSkillsByPlatform(skills: ClaudeSkill[], platform: string): ClaudeSkill[] {
   return skills.filter((skill) => !skill.ce_platforms || skill.ce_platforms.includes(platform))

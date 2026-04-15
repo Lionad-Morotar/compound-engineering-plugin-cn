@@ -3,85 +3,85 @@ date: 2026-04-05
 topic: universal-planning
 ---
 
-# Universal Planning: Non-Software Task Support for ce:plan and ce:brainstorm
+# 通用规划：为 ce:plan 和 ce:brainstorm 提供非软件任务支持
 
-## Problem Frame
+## 问题框架
 
-Users naturally reach for `/ce:plan` to plan any multi-step task — trip itineraries, study plans, content strategies, research workflows. Currently, the model self-gates and refuses non-software tasks because ce:plan's language is heavily software-centric ("implementation units", "test scenarios", "repo patterns"). This forces users back to unstructured prompting for non-software work, losing the structured thinking that makes ce:plan valuable.
+用户自然地会使用 `/ce:plan` 来规划任何多步骤任务——旅行行程、学习计划、内容策略、研究工作流。目前，大语言模型会自我限制并拒绝非软件任务，因为 ce:plan 的语言高度以软件为中心（"实现单元"、"测试场景"、"仓库模式"）。这迫使用户回到非结构化的提示词来完成非软件工作，失去了使 ce:plan 有价值的结构化思考。
 
-The structured thinking behind ce:plan — breaking down ambiguity, researching context, sequencing steps, identifying dependencies — is domain-agnostic. The skill's value proposition should not be limited to software.
+ce:plan 背后的结构化思考——分解模糊性、研究上下文、排序步骤、识别依赖——是领域无关的。该 skill 的价值主张不应局限于软件。
 
-**Why a conditional path instead of just softening language:** Softening the self-gating language in SKILL.md would be cheaper and might stop the refusal. But the value of ce:plan for non-software tasks comes from the structured workflow — ambiguity assessment, research orchestration, quality-guided output, and a durable plan file. Without the non-software path, the model would attempt to follow software-specific phases (repo research, implementation units, test scenarios) on a non-software task, producing a worse result than a direct prompt. The conditional path lets non-software tasks benefit from structured thinking without fighting software-specific structure.
+**为什么选择条件路径而非仅仅软化语言：** 在 SKILL.md 中软化自我限制的语言会更便宜，可能也能阻止拒绝。但 ce:plan 对非软件任务的价值来自于结构化工作流——模糊性评估、研究编排、质量引导输出和持久的计划文件。没有非软件路径，大语言模型会尝试在非软件任务上遵循软件特定阶段（仓库研究、实现单元、测试场景），产生的结果甚至比直接提示更差。条件路径让非软件任务受益于结构化思考，而无需与软件特定结构对抗。
 
-See: [GitHub issue #517](https://github.com/EveryInc/compound-engineering-plugin/issues/517)
+参见：[GitHub issue #517](https://github.com/EveryInc/compound-engineering-plugin/issues/517)
 
-## Requirements
+## 需求
 
-**Skill Description and Trigger Language**
+**Skill 描述与触发语言**
 
-- R1. ce:plan's YAML `description` and trigger phrases are updated to include non-software planning. The model reads this description when deciding which skill to invoke — if triggers only mention software concepts, the internal detection logic never fires. Example: *"Create structured plans for any multi-step task — software features, research workflows, events, study plans, or any goal that benefits from structured breakdown."*
+- R1. 更新 ce:plan 的 YAML `description` 和触发短语，使其包含非软件规划。大语言模型在决定调用哪个 skill 时会读取此描述——如果触发词只提到软件概念，内部检测逻辑永远不会触发。示例：*"为任何多步骤任务创建结构化计划——软件功能、研究工作流、活动、学习计划，或任何受益于结构化分解的目标。"*
 
-**Detection and Routing**
+**检测与路由**
 
-- R2. ce:plan detects whether a task is software-related or not early in Phase 0, before searching for requirements docs or launching software-specific research agents
-- R3. Detection error policy: false positives (software task routed to non-software path) are worse than false negatives (non-software task staying on software path), because a false positive skips repo research and produces a disconnected plan. When detection is ambiguous, ask the user rather than guessing. Default to software path when uncertain.
-- R4. ce:brainstorm: verify whether it actually self-gates on non-software tasks. If it doesn't (its description is already domain-agnostic), no changes needed — its existing Phase 4 handoff to ce:plan already works. If it does self-gate, soften the gating language so it stops refusing. ce:plan owns the non-software planning path; ce:brainstorm only needs to not block the flow.
+- R2. ce:plan 在阶段 0 早期检测任务是否与软件相关，在搜索需求文档或启动软件特定研究智能体之前
+- R3. 检测错误策略：假阳性（软件任务被路由到非软件路径）比假阴性（非软件任务留在软件路径）更糟糕，因为假阳性会跳过仓库研究并产生脱节的计划。当检测不明确时，询问用户而不是猜测。不确定时默认走软件路径。
+- R4. ce:brainstorm：验证它是否确实对非软件任务进行自我限制。如果没有（其描述已经是领域无关的），则无需更改——其现有的阶段 4 交接给 ce:plan 已经有效。如果确实自我限制，则软化限制语言以停止拒绝。ce:plan 拥有非软件规划路径；ce:brainstorm 只需要不阻塞流程。
 
-**Non-Software Planning Path in ce:plan (Core — Phase 1)**
+**ce:plan 中的非软件规划路径（核心 — 阶段 1）**
 
-- R5. When a non-software task is detected, ce:plan skips Phases 0.2-0.5 and Phase 1 (all software-specific) and loads a reference file (`references/universal-planning.md`) containing the alternative workflow. Existing Phase 5.2 (Write Plan File) and Phase 5.4 (Handoff options) are reusable; Phase 5.3 (Confidence Check with software-specific agents) is not.
-- R6. The non-software path assesses ambiguity: is the request clear enough to plan directly, or does it need clarification first?
-- R7. When clarification is needed, the non-software path runs focused Q&A inline — up to 3 questions as a guideline, not a hard cap — targeting the most impactful clarifying questions. Stop when remaining ambiguity is acceptable to defer to plan execution.
-- R8. The plan output is guided by quality principles (what makes a great plan), not a prescribed template. The model decides the format based on the task domain
+- R5. 当检测到非软件任务时，ce:plan 跳过阶段 0.2-0.5 和阶段 1（所有软件特定阶段），并加载一个包含替代工作流的参考文件（`references/universal-planning.md`）。现有的阶段 5.2（写入计划文件）和阶段 5.4（交接选项）可复用；阶段 5.3（使用软件特定智能体进行信心检查）不可复用。
+- R6. 非软件路径评估模糊性：请求是否足够清晰可以直接规划，还是需要先澄清？
+- R7. 需要澄清时，非软件路径运行内联聚焦问答——最多 3 个问题作为指导原则，而非硬上限——针对最具影响力的澄清问题。当剩余模糊性可以推迟到计划执行时停止。
+- R8. 计划输出由质量原则（什么构成一个好计划）引导，而非规定的模板。大语言模型根据任务领域决定格式
 
-**Non-Software Planning Path (Extensions — Phase 2, after core validation)**
+**非软件规划路径（扩展 — 阶段 2，核心验证后）**
 
-- R9. The non-software path can invoke web search directly (no new MCP integrations or research subsystems) when the task benefits from external context. The main skill collates findings inline.
-- R10. The non-software path can still interact with local files when the task involves them (e.g., "read these materials and create a study plan")
+- R9. 当任务受益于外部上下文时，非软件路径可以直接调用网页搜索（无需新的 MCP 集成或研究子系统）。主 skill 内联整理发现。
+- R10. 当任务涉及本地文件时，非软件路径仍然可以与本地文件交互（例如"阅读这些材料并创建学习计划"）
 
-**Token Cost Management**
+**Token 成本管理**
 
-- R11. The non-software path lives entirely in reference files loaded conditionally via backtick paths. Main SKILL.md changes are minimal — detection stub only
-- R12. The software planning path remains completely unchanged — negligible token cost increase for software-only users (detection stub only)
+- R11. 非软件路径完全通过反引号路径条件加载的参考文件存在。主 SKILL.md 的更改最小化——仅检测存根
+- R12. 软件规划路径完全保持不变——对仅使用软件的用户来说 token 成本增加可忽略不计（仅检测存根）
 
-## Success Criteria
+## 成功标准
 
-- `/ce:plan a 3 day trip to Disney World with 2 kids ages 11 and 13` produces a thoughtful, structured plan instead of refusing
-- `/ce:plan look at the materials in this folder and create a study plan` reads local files and produces a study plan
-- `/ce:brainstorm plan my team offsite` produces a structured plan (verify — may already work without changes)
-- `/ce:plan plan the database migration to support multi-tenancy` routes to the software path (boundary case — software despite "plan" and "migration")
-- `/ce:plan plan our team's migration to the new office` routes to the non-software path (boundary case — non-software despite "migration")
-- Software tasks continue to work identically — no regression
-- Non-software detection adds negligible tokens to the software path
+- `/ce:plan a 3 day trip to Disney World with 2 kids ages 11 and 13` 产生一个深思熟虑的、结构化的计划，而不是拒绝
+- `/ce:plan look at the materials in this folder and create a study plan` 读取本地文件并生成学习计划
+- `/ce:brainstorm plan my team offsite` 产生一个结构化计划（需验证——可能无需更改即可工作）
+- `/ce:plan plan the database migration to support multi-tenancy` 路由到软件路径（边界案例——尽管有"plan"和"migration"，但仍是软件）
+- `/ce:plan plan our team's migration to the new office` 路由到非软件路径（边界案例——尽管有"migration"，但属于非软件）
+- 软件任务继续以相同方式工作——无回归
+- 非软件检测为软件路径增加的 token 可忽略不计
 
-## Scope Boundaries
+## 范围边界
 
-- Not building domain-specific planning templates (travel, education, etc.) — the model adapts format to domain
-- Not changing the software planning path in ce:plan at all
-- Not adding non-software support to ce:work or other downstream skills — those remain software-focused
-- Not adding MCP integrations or domain-specific research tools — use existing web research capabilities
-- Pipeline mode (LFG/SLFG): non-software tasks are not supported. Detection should short-circuit the pipeline gracefully rather than producing a plan that ce:work cannot execute. The short-circuit contract (what ce:plan returns, how LFG's retry gate handles it) is deferred to planning.
+- 不构建领域特定的规划模板（旅行、教育等）——大语言模型根据领域自适应格式
+- 完全不更改 ce:plan 中的软件规划路径
+- 不为 ce:work 或其他下游 skill 添加非软件支持——这些仍专注于软件
+- 不添加 MCP 集成或领域特定研究工具——使用现有的网页研究能力
+- Pipeline 模式（LFG/SLFG）：不支持非软件任务。检测应优雅地短路 pipeline，而不是产生 ce:work 无法执行的计划。短路契约（ce:plan 返回什么、LFG 的重试门控如何处理）推迟到规划阶段。
 
-## Key Decisions
+## 关键决策
 
-- **ce:plan owns universal planning, not ce:brainstorm**: The durable output is a plan file. Brainstorming Q&A is a means to an end, not a separate non-software workflow. ce:plan does its own focused Q&A when needed.
-- **No prescribed template for non-software outputs**: Impossible to anticipate all domains. Quality principles guide the model; format is emergent.
-- **Reference file extraction**: Non-software path in `references/universal-planning.md` keeps token costs down and avoids bloating the main skill for software users.
-- **Default to software when uncertain**: False positives (software → non-software) are costlier than false negatives (non-software → software). When ambiguous, ask the user.
-- **Non-software plan file location is user-chosen.** Before writing, prompt the user with options: (a) `docs/plans/` if it exists, (b) current working directory, (c) `/tmp`, or (d) a path they specify. Frontmatter omits software-specific fields (`type: feat|fix|refactor`). Filename convention (`YYYY-MM-DD-<descriptive-name>-plan.md`) applies regardless of location.
-- **Incremental delivery**: Core path (R5-R8) first — detection, ambiguity assessment, quality-guided output. Extensions (R9-R10) — research orchestration, local file interaction — added after core validation.
+- **ce:plan 拥有通用规划，而非 ce:brainstorm**：持久输出是一份计划文件。头脑风暴问答是一种手段，不是独立的非软件工作流。ce:plan 在需要时进行自己的聚焦问答。
+- **非软件输出没有规定模板**：无法预见所有领域。质量原则引导大语言模型；格式是涌现的。
+- **参考文件提取**：非软件路径放在 `references/universal-planning.md` 中，可降低 token 成本并避免为主 skill 增加负担。
+- **不确定时默认软件**：假阳性（软件 → 非软件）的成本高于假阴性（非软件 → 软件）。不明确时询问用户。
+- **非软件计划文件位置由用户选择。** 写入前，向用户提示选项：(a) 如果存在则为 `docs/plans/`，(b) 当前工作目录，(c) `/tmp`，或 (d) 用户指定的路径。Frontmatter 省略软件特定字段（`type: feat|fix|refactor`）。文件名约定（`YYYY-MM-DD-<descriptive-name>-plan.md`）无论位置如何都适用。
+- **增量交付**：核心路径（R5-R8）优先——检测、模糊性评估、质量引导输出。扩展（R9-R10）——研究编排、本地文件交互——在核心验证后添加。
 
-## Outstanding Questions
+## 待解决问题
 
-### Deferred to Planning
+### 推迟到规划阶段
 
-- [Affects R2][Technical] What heuristics should the detection use? Likely a combination of: does the request reference code/repos/files in a software context, specific programming languages, software concepts? Needs to handle ambiguous cases like "plan a migration" (could be data migration or office migration). Error policy (R3) constrains the design: default to software, ask when uncertain.
-- [Affects R8][Technical] What output quality principles produce the best non-software plans? Define these directly during planning — principles like specificity, sequencing, resource identification, contingency planning — rather than running a separate research effort.
-- [Affects R9][Technical] Which research mechanisms work best for non-software tasks? WebSearch/WebFetch directly, or best-practices-researcher adapted for non-software topics? Defer until core path is validated.
-- [Affects R4][Technical] Does ce:brainstorm actually self-gate on non-software tasks? Verify before building detection there. Its description appears domain-agnostic — changes may be unnecessary. Note: even if it doesn't self-gate, its Phase 1.1 repo scan would waste tokens finding nothing on a non-software task. Decide whether that's acceptable or needs a skip.
-- [Affects R5][Technical] Non-software plan file location: prompt the user with options (docs/plans/ if it exists, CWD, /tmp, or custom path). Only show docs/plans/ option when the directory exists.
-- [Affects pipeline][Technical] LFG/SLFG short-circuit contract: does ce:plan write a stub file, return an error, or produce no file? LFG has a hard gate that retries if no plan file exists — the contract must satisfy or bypass that gate.
+- [影响 R2][技术] 检测应使用哪些启发式规则？很可能是组合：请求是否在软件上下文中引用代码/仓库/文件、特定编程语言、软件概念？需要处理模糊案例，如"plan a migration"（可能是数据迁移或办公室迁移）。错误策略（R3）约束设计：默认软件，不明确时询问。
+- [影响 R8][技术] 哪些输出质量原则能产生最佳的非软件计划？直接在规划阶段定义这些——诸如具体性、排序、资源识别、应急规划等原则——而不是进行单独的研究工作。
+- [影响 R9][技术] 哪些研究机制对非软件任务最有效？直接使用 WebSearch/WebFetch，还是为 non-software 主题调整后的 best-practices-researcher？推迟到核心路径验证后。
+- [影响 R4][技术] ce:brainstorm 是否真的对非软件任务进行自我限制？在构建检测之前先验证。其描述看起来是领域无关的——更改可能是不必要的。注意：即使它不自我限制，其阶段 1.1 的仓库扫描在非软件任务上会浪费 token 却一无所获。决定这是否可接受或需要跳过。
+- [影响 R5][技术] 非软件计划文件位置：向用户提示选项（如果存在则为 docs/plans/、CWD、/tmp 或自定义路径）。仅当目录存在时才显示 docs/plans/ 选项。
+- [影响 pipeline][技术] LFG/SLFG 短路契约：ce:plan 是写入存根文件、返回错误，还是不产生文件？LFG 有一个硬门控，如果没有计划文件会重试——契约必须满足或绕过该门控。
 
-## Next Steps
+## 下一步
 
--> `/ce:plan` for structured implementation planning
+-> `/ce:plan` 进行结构化实现规划

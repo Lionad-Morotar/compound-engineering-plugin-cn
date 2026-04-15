@@ -1,10 +1,10 @@
-# Experiment Worker Prompt Template
+# 实验 Worker 提示词模板
 
-This template is used by the orchestrator to dispatch each experiment to a subagent or Codex. Variable substitution slots are filled at spawn time.
+此模板由编排器（orchestrator）用于将每个实验分派给子智能体或 Codex。变量替换槽在生成时被填充。
 
 ---
 
-## Template
+## 模板
 
 ```
 You are an optimization experiment worker.
@@ -64,26 +64,26 @@ Focus on implementing the hypothesis well. The orchestrator will measure and eva
 </instructions>
 ```
 
-## Variable Reference
+## 变量参考
 
 | Variable | Source | Description |
 |----------|--------|-------------|
-| `{iteration}` | Experiment counter | Sequential experiment number |
-| `{spec_name}` | Spec file `name` field | Optimization target identifier |
-| `{hypothesis_description}` | Hypothesis backlog | What this experiment should try |
-| `{hypothesis_category}` | Hypothesis backlog | Category (signal-extraction, algorithm, etc.) |
-| `{current_best_metrics}` | Experiment log `best` section | Current best metric values (compact YAML or key: value pairs) |
-| `{baseline_metrics}` | Experiment log `baseline` section | Original baseline before any optimization |
-| `{scope_mutable}` | Spec `scope.mutable` | List of files/dirs the worker may modify |
-| `{scope_immutable}` | Spec `scope.immutable` | List of files/dirs the worker must not touch |
-| `{constraints}` | Spec `constraints` | Free-text constraints to follow |
-| `{approved_dependencies}` | Spec `dependencies.approved` | Dependencies approved for use |
-| `{recent_experiment_summaries}` | Rolling window (last 10) from experiment log | Compact summaries: hypothesis, outcome, learnings |
+| `{iteration}` | Experiment counter | 顺序实验编号 |
+| `{spec_name}` | Spec file `name` field | 优化目标标识符 |
+| `{hypothesis_description}` | Hypothesis backlog | 本实验应尝试的内容 |
+| `{hypothesis_category}` | Hypothesis backlog | 类别（signal-extraction、algorithm 等） |
+| `{current_best_metrics}` | Experiment log `best` section | 当前最佳指标值（紧凑 YAML 或键值对） |
+| `{baseline_metrics}` | Experiment log `baseline` section | 任何优化之前的原始基线 |
+| `{scope_mutable}` | Spec `scope.mutable` | Worker 可以修改的文件/目录列表 |
+| `{scope_immutable}` | Spec `scope.immutable` | Worker 禁止触碰的文件/目录列表 |
+| `{constraints}` | Spec `constraints` | 需要遵循的自由文本约束 |
+| `{approved_dependencies}` | Spec `dependencies.approved` | 批准使用的依赖 |
+| `{recent_experiment_summaries}` | Rolling window (last 10) from experiment log | 紧凑摘要：假设、结果、经验总结 |
 
-## Notes
+## 备注
 
-- This template works for both subagent and Codex dispatch. No platform-specific assumptions.
-- For Codex dispatch: write the filled template to a temp file and pipe via stdin (`cat /tmp/optimize-exp-XXXXX.txt | codex exec --skip-git-repo-check - 2>&1`).
-- For subagent dispatch: pass the filled template as the subagent prompt.
-- Keep `{recent_experiment_summaries}` concise -- 2-3 lines per experiment, last 10 only. Do not include the full experiment log.
-- The worker should NOT read the full experiment log or strategy digest. It receives only what the orchestrator provides.
+- 本模板同时适用于子智能体和 Codex 分派。无平台特定假设。
+- 对于 Codex 分派：将填充后的模板写入临时文件，并通过 stdin 管道传入（`cat /tmp/optimize-exp-XXXXX.txt | codex exec --skip-git-repo-check - 2>&1`）。
+- 对于子智能体分派：将填充后的模板作为子智能体提示词传入。
+- 保持 `{recent_experiment_summaries}` 简洁——每个实验 2-3 行，仅最近 10 个。不要包含完整实验日志。
+- Worker 不应读取完整实验日志或策略摘要。它只接收编排器提供的信息。

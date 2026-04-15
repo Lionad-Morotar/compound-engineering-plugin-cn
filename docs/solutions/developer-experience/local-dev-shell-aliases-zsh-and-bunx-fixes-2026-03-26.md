@@ -1,16 +1,16 @@
 ---
-title: "Local development shell aliases broken by zsh word-splitting, npm dependency, and missing Codex alias"
+title: "zsh 分词、npm 依赖缺失以及缺少 Codex 别名导致的本地开发 shell 别名失效"
 date: 2026-03-26
 category: developer-experience
 module: developer-tooling
 problem_type: developer_experience
 component: tooling
 symptoms:
-  - "codex-ce alias installed from published npm instead of local checkout"
-  - "ccb errored with 'no such file or directory: bun run /Users/.../src/index.ts' in zsh"
-  - "bunx plugin-path failed because npm publishing was broken (2.42.0 published, 2.54.1 needed)"
-  - "README split local dev into two unrelated sections making setup unclear"
-  - "No shell alias existed for Codex local dev"
+  - "codex-ce 别名从已发布的 npm 安装，而非本地 checkout"
+  - "ccb 在 zsh 中报错 'no such file or directory: bun run /Users/.../src/index.ts'"
+  - "bunx plugin-path 失败，因为 npm 发布中断（已发布 2.42.0，需要 2.54.1）"
+  - "README 将本地开发拆分为两个不相关的章节，导致设置不清晰"
+  - "不存在用于 Codex 本地开发的 shell 别名"
 root_cause: incomplete_setup
 resolution_type: documentation_update
 severity: medium
@@ -26,43 +26,43 @@ tags:
   - bunx
 ---
 
-# Local development shell aliases broken by zsh word-splitting, npm dependency, and missing Codex alias
+# zsh 分词、npm 依赖缺失以及缺少 Codex 别名导致的本地开发 shell 别名失效
 
-## Problem
+## 问题
 
-Shell aliases for local plugin development failed in multiple ways: the Codex alias installed from the remote npm package instead of the local checkout, a string-variable CLI wrapper broke in zsh, and the README organized local dev instructions across two disconnected sections.
+本地插件开发的 shell 别名在多个方面失效：Codex 别名从远程 npm 包安装而非本地 checkout，一个字符串变量形式的 CLI 包装器在 zsh 中崩溃，且 README 将本地开发说明分散在两个不相关的章节中。
 
-## Symptoms
+## 症状
 
-- `codex-ce` ran `bunx @every-env/compound-plugin install compound-engineering --to codex` (remote npm) instead of the local CLI, so local changes were never tested
-- `ccb feat/fix-issue-389` errored: `no such file or directory: bun run /Users/tmchow/code/compound-engineering-plugin/src/index.ts` because zsh treated the `$CE_CLI` string variable as a single command name
-- `bunx @every-env/compound-plugin plugin-path` failed with `Unknown command plugin-path` because npm publishing was broken (latest published: 2.42.0, but `plugin-path` was added in 2.54.1)
-- README had "Installing from a Branch" and "Local Development" as separate sections, but both are local dev scenarios
-- No Codex local dev shell alias existed despite the raw command being documented
+- `codex-ce` 运行的是 `bunx @every-env/compound-plugin install compound-engineering --to codex`（远程 npm），而非本地 CLI，因此本地变更从未被测试
+- `ccb feat/fix-issue-389` 报错：`no such file or directory: bun run /Users/tmchow/code/compound-engineering-plugin/src/index.ts`，因为 zsh 将 `$CE_CLI` 字符串变量视为单个命令名
+- `bunx @every-env/compound-plugin plugin-path` 报错 `Unknown command plugin-path`，因为 npm 发布中断（最新已发布：2.42.0，但 `plugin-path` 是在 2.54.1 中添加的）
+- README 中 "Installing from a Branch" 和 "Local Development" 是两个独立章节，但两者都属于本地开发场景
+- 尽管原始命令已在文档中说明，但不存在用于 Codex 本地开发的 shell 别名
 
-## What Didn't Work
+## 尝试过但无效的方案
 
-- **String variable for CLI path**: `CE_CLI="bun run $CE_REPO/src/index.ts"` then `$CE_CLI args` -- zsh does not word-split unquoted variable expansions the way bash does. The entire string is treated as a single command name, causing "no such file or directory."
-- **`bunx` for all aliases**: Depends on the latest version being published to npm. When publishing is broken or lagging, any new CLI feature (e.g., `plugin-path`) is unavailable via `bunx`.
-- **`alias` for functions needing positional args**: Shell aliases cannot consume `$1` separately from remaining args. Only functions can route positional parameters.
+- **字符串变量作为 CLI 路径**：`CE_CLI="bun run $CE_REPO/src/index.ts"`，然后 `$CE_CLI args` —— zsh 不会像 bash 那样对未加引号的变量扩展进行分词。整个字符串被视为单个命令名，导致 "no such file or directory"。
+- **对所有别名使用 `bunx`**：依赖于最新版本已发布到 npm。当发布中断或滞后时，任何新的 CLI 功能（例如 `plugin-path`）都无法通过 `bunx` 使用。
+- **对需要位置参数的函数使用 `alias`**：shell 别名无法单独消费 `$1` 和剩余参数。只有函数才能路由位置参数。
 
-## Solution
+## 解决方案
 
-Restructured README into a single "Local Development" section with three subsections and fixed all aliases to use the local CLI via a function wrapper:
+将 README 重构为单一的 "Local Development" 章节，包含三个子章节，并修复所有别名以通过函数包装器使用本地 CLI：
 
 ```bash
 CE_REPO=~/code/compound-engineering-plugin
 
 ce-cli() { bun run "$CE_REPO/src/index.ts" "$@"; }
 
-# --- Local checkout (active development) ---
+# --- 本地 checkout（活跃开发） ---
 alias cce='claude --plugin-dir $CE_REPO/plugins/compound-engineering'
 
 codex-ce() {
   ce-cli install "$CE_REPO/plugins/compound-engineering" --to codex "$@"
 }
 
-# --- Pushed branch (testing PRs, worktree workflows) ---
+# --- 已推送分支（测试 PR、worktree 工作流） ---
 ccb() {
   claude --plugin-dir "$(ce-cli plugin-path compound-engineering --branch "$1")" "${@:2}"
 }
@@ -72,37 +72,37 @@ codex-ceb() {
 }
 ```
 
-Key design decisions:
+关键设计决策：
 
-- **`ce-cli()` function** instead of a string variable -- functions word-split correctly in both bash and zsh
-- **`alias` for `cce`** works because trailing args are automatically appended by the shell (no positional routing needed)
-- **Functions for `ccb`/`codex-ceb`** because they need `$1` routed to `--branch` and `${@:2}` forwarded separately
-- **Short names**: `cce`/`ccb` (3 chars) for Claude Code (most common), `codex-ce`/`codex-ceb` for the less-common target
-- **All aliases use the local CLI** so there's no dependency on npm publishing
+- **`ce-cli()` 函数** 替代字符串变量 —— 函数在 bash 和 zsh 中都能正确分词
+- **`cce` 使用 `alias`** 有效，因为尾部参数会被 shell 自动追加（无需路由位置参数）
+- **`ccb`/`codex-ceb` 使用函数**，因为它们需要将 `$1` 路由到 `--branch`，并将 `${@:2}` 单独转发
+- **简短名称**：`cce`/`ccb`（3 个字符）用于 Claude Code（最常见），`codex-ce`/`codex-ceb` 用于较少见的目标平台
+- **所有别名都使用本地 CLI**，因此不依赖 npm 发布
 
-README reorganized from:
-- "Installing from a Branch" (separate section)
-- "Local Development" (separate section)
+README 从以下结构：
+- "Installing from a Branch"（独立章节）
+- "Local Development"（独立章节）
 
-Into:
+重构为：
 - "Local Development" > "From your local checkout"
 - "Local Development" > "From a pushed branch"
 - "Local Development" > "Shell aliases"
 
-## Why This Works
+## 为什么有效
 
-1. **Function wrappers avoid zsh word-splitting**: `ce-cli arg1 arg2` invokes `bun run "/path/to/index.ts" arg1 arg2` as separate arguments in both bash and zsh. String variables only work in bash due to its default word-splitting behavior.
-2. **Local CLI eliminates npm dependency**: `bun run src/index.ts` uses whatever code is checked out locally, so new commands work immediately without waiting for a publish cycle.
-3. **Grouped by intent, not mechanism**: "Local Development" is what the user cares about. Whether the source is a local checkout or a pushed branch is a sub-detail, not a separate concept.
+1. **函数包装器避免 zsh 分词问题**：`ce-cli arg1 arg2` 在 bash 和 zsh 中都会以独立参数的形式调用 `bun run "/path/to/index.ts" arg1 arg2`。字符串变量仅在 bash 中有效，因为 bash 默认会进行分词。
+2. **本地 CLI 消除了 npm 依赖**：`bun run src/index.ts` 使用本地 checkout 中的代码，因此新命令无需等待发布周期即可立即生效。
+3. **按意图而非机制分组**："Local Development" 是用户关心的。来源是本地 checkout 还是已推送分支只是子细节，而非独立概念。
 
-## Prevention
+## 预防措施
 
-- **Always use function wrappers for multi-word commands in shell aliases** -- zsh (macOS default since Catalina) and bash handle word-splitting of variables differently. Functions work correctly in both.
-- **Default to local CLI for local dev tooling** -- npm publishing latency or breakage should never block local development workflows. Reserve `bunx` for consumer-facing install instructions.
-- **Group documentation by user intent** -- organize by what users are trying to do (e.g., "local development"), not by implementation mechanism (e.g., "branch installs" vs "local checkout").
-- **Test shell aliases in zsh before documenting** -- many developers use zsh; test both simple aliases and function wrappers before adding them to README.
+- **对于 shell 别名中的多词命令，始终使用函数包装器** —— zsh（自 Catalina 以来 macOS 的默认 shell）和 bash 对变量分词的处理方式不同。函数在两者中都能正确工作。
+- **本地开发工具默认使用本地 CLI** —— npm 发布的延迟或中断不应阻塞本地开发工作流。仅在面向消费者的安装说明中保留 `bunx`。
+- **按用户意图组织文档** —— 按用户想要做的事情（例如 "local development"）组织，而不是按实现机制（例如 "branch installs" vs "local checkout"）。
+- **在记录之前先在 zsh 中测试 shell 别名** —— 许多开发者使用 zsh；在将简单别名和函数包装器添加到 README 之前，先在 zsh 中测试它们。
 
-## Related Issues
+## 相关问题
 
-- [PR #395](https://github.com/EveryInc/compound-engineering-plugin/pull/395): Added `plugin-path` command and initial shell alias examples that this learning fixes
-- [branch-based-plugin-install-and-testing-2026-03-26.md](../developer-experience/branch-based-plugin-install-and-testing-2026-03-26.md): Predecessor doc that introduced the branch-based workflow; the aliases documented here are the corrected versions
+- [PR #395](https://github.com/EveryInc/compound-engineering-plugin/pull/395)：添加了 `plugin-path` 命令和初始 shell 别名示例，而本文档修复了这些别名
+- [branch-based-plugin-install-and-testing-2026-03-26.md](../developer-experience/branch-based-plugin-install-and-testing-2026-03-26.md)：引入基于分支的工作流的前置文档；本文档记录的别名是修正后的版本

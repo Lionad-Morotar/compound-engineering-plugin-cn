@@ -143,7 +143,7 @@ function convertCommandToSkill(command: ClaudeCommand): OpenClawSkillFile {
 function convertCommand(command: ClaudeCommand): OpenClawCommandRegistration {
   return {
     name: command.name.replace(/:/g, "-"),
-    description: command.description ?? `Run ${command.name}`,
+    description: command.description ?? `运行 ${command.name}`,
     acceptsArgs: Boolean(command.argumentHint),
     body: rewritePaths(command.body),
   }
@@ -192,8 +192,8 @@ function generateEntryPoint(commands: OpenClawCommandRegistration[]): string {
     })
     .join("\n\n")
 
-  return `// Auto-generated OpenClaw plugin entry point
-// Converted from Claude Code plugin format by compound-plugin CLI
+  return `// 自动生成的 OpenClaw 插件入口文件
+// 由 compound-plugin CLI 从 Claude Code 插件格式转换而来
 export default function register(api) {
 ${commandRegistrations}
 }

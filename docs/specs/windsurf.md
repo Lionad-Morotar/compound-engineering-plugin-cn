@@ -1,96 +1,96 @@
-# Windsurf Editor Global Configuration Guide
+# Windsurf 编辑器全局配置指南
 
-> **Purpose**: Technical reference for programmatically creating and managing Windsurf's global Skills, Workflows, and Rules.
+> **目的**：以编程方式创建和管理 Windsurf 的全局 Skill、工作流和规则的技术参考。
 >
-> **Source**: Official Windsurf documentation at [docs.windsurf.com](https://docs.windsurf.com) + local file analysis.
+> **来源**：官方 Windsurf 文档 [docs.windsurf.com](https://docs.windsurf.com) + 本地文件分析。
 >
-> **Last Updated**: February 2026
+> **最后更新**：2026 年 2 月
 
 ---
 
-## Table of Contents
+## 目录
 
-1. [Overview](#overview)
-2. [Base Directory Structure](#base-directory-structure)
+1. [概述](#概述)
+2. [基础目录结构](#基础目录结构)
 3. [Skills](#skills)
-4. [Workflows](#workflows)
-5. [Rules](#rules)
-6. [Memories](#memories)
-7. [System-Level Configuration (Enterprise)](#system-level-configuration-enterprise)
-8. [Programmatic Creation Reference](#programmatic-creation-reference)
-9. [Best Practices](#best-practices)
+4. [工作流](#工作流)
+5. [规则](#规则)
+6. [记忆](#记忆)
+7. [系统级配置（企业版）](#系统级配置企业版)
+8. [程序化创建参考](#程序化创建参考)
+9. [最佳实践](#最佳实践)
 
 ---
 
-## Overview
+## 概述
 
-Windsurf provides three main customization mechanisms:
+Windsurf 提供三种主要自定义机制：
 
-| Feature | Purpose | Invocation |
+| 功能 | 目的 | 调用方式 |
 |---------|---------|------------|
-| **Skills** | Complex multi-step tasks with supporting resources | Automatic (progressive disclosure) or `@skill-name` |
-| **Workflows** | Reusable step-by-step procedures | Slash command `/workflow-name` |
-| **Rules** | Behavioral guidelines and preferences | Trigger-based (always-on, glob, manual, or model decision) |
+| **Skills** | 复杂多步骤任务，附带支持资源 | 自动（渐进式披露）或 `@skill-name` |
+| **工作流** | 可复用的分步程序 | 斜杠命令 `/workflow-name` |
+| **规则** | 行为准则和偏好 | 基于触发器（始终开启、glob、手动或由模型决定） |
 
-All three support both **workspace-level** (project-specific) and **global** (user-wide) scopes.
+这三种都支持**工作区级别**（项目专属）和**全局级别**（用户范围）两种作用域。
 
 ---
 
-## Base Directory Structure
+## 基础目录结构
 
-### Global Configuration Root
+### 全局配置根目录
 
-| OS | Path |
+| 操作系统 | 路径 |
 |----|------|
 | **Windows** | `C:\Users\{USERNAME}\.codeium\windsurf\` |
 | **macOS** | `~/.codeium/windsurf/` |
 | **Linux** | `~/.codeium/windsurf/` |
 
-### Directory Layout
+### 目录布局
 
 ```
 ~/.codeium/windsurf/
-├── skills/                    # Global skills (directories)
+├── skills/                    # 全局 skills（目录）
 │   └── {skill-name}/
 │       └── SKILL.md
-├── global_workflows/           # Global workflows (flat .md files)
+├── global_workflows/           # 全局工作流（平铺 .md 文件）
 │   └── {workflow-name}.md
-├── rules/                     # Global rules (flat .md files)  
+├── rules/                     # 全局规则（平铺 .md 文件）  
 │   └── {rule-name}.md
 ├── memories/
-│   ├── global_rules.md        # Always-on global rules (plain text)
-│   └── *.pb                   # Auto-generated memories (protobuf)
-├── mcp_config.json            # MCP server configuration
-└── user_settings.pb           # User settings (protobuf)
+│   ├── global_rules.md        # 始终开启的全局规则（纯文本）
+│   └── *.pb                   # 自动生成的记忆（protobuf）
+├── mcp_config.json            # MCP 服务器配置
+└── user_settings.pb           # 用户设置（protobuf）
 ```
 
 ---
 
 ## Skills
 
-Skills bundle instructions with supporting resources for complex, multi-step tasks. Cascade uses **progressive disclosure** to automatically invoke skills when relevant.
+Skills 将指令与支持资源打包在一起，用于复杂的多步骤任务。Cascade 使用**渐进式披露**在相关时自动调用 skill。
 
-### Storage Locations
+### 存储位置
 
-| Scope | Location |
+| 作用域 | 位置 |
 |-------|----------|
-| **Global** | `~/.codeium/windsurf/skills/{skill-name}/SKILL.md` |
-| **Workspace** | `.windsurf/skills/{skill-name}/SKILL.md` |
+| **全局** | `~/.codeium/windsurf/skills/{skill-name}/SKILL.md` |
+| **工作区** | `.windsurf/skills/{skill-name}/SKILL.md` |
 
-### Directory Structure
+### 目录结构
 
-Each skill is a **directory** (not a single file) containing:
+每个 skill 是一个**目录**（不是单个文件），包含：
 
 ```
 {skill-name}/
-├── SKILL.md              # Required: Main skill definition
-├── references/           # Optional: Reference documentation
-├── assets/               # Optional: Images, diagrams, etc.
-├── scripts/              # Optional: Helper scripts
-└── {any-other-files}     # Optional: Templates, configs, etc.
+├── SKILL.md              # 必需：主 skill 定义
+├── references/           # 可选：参考文档
+├── assets/               # 可选：图片、图表等
+├── scripts/              # 可选：辅助脚本
+└── {any-other-files}     # 可选：模板、配置等
 ```
 
-### SKILL.md Format
+### SKILL.md 格式
 
 ```markdown
 ---
@@ -111,24 +111,24 @@ Reference supporting files using relative paths:
 - Run script: [deploy.sh](./scripts/deploy.sh)
 ```
 
-### Required YAML Frontmatter Fields
+### 必需的 YAML Frontmatter 字段
 
-| Field | Required | Description |
+| 字段 | 必需 | 说明 |
 |-------|----------|-------------|
-| `name` | **Yes** | Unique identifier (lowercase letters, numbers, hyphens only). Must match directory name. |
-| `description` | **Yes** | Explains what the skill does and when to use it. Critical for automatic invocation. |
+| `name` | **是** | 唯一标识符（仅小写字母、数字、连字符）。必须与目录名一致。 |
+| `description` | **是** | 解释 skill 的作用和何时使用。对自动调用至关重要。 |
 
-### Naming Convention
+### 命名约定
 
-- Use **lowercase-kebab-case**: `deploy-to-staging`, `code-review`, `setup-dev-environment`
-- Name must match the directory name exactly
+- 使用 **lowercase-kebab-case**：`deploy-to-staging`、`code-review`、`setup-dev-environment`
+- 名称必须与目录名完全一致
 
-### Invocation Methods
+### 调用方式
 
-1. **Automatic**: Cascade automatically invokes when request matches skill description
-2. **Manual**: Type `@skill-name` in Cascade input
+1. **自动**：Cascade 在请求匹配 skill 描述时自动调用
+2. **手动**：在 Cascade 输入中输入 `@skill-name`
 
-### Example: Complete Skill
+### 示例：完整 Skill
 
 ```
 ~/.codeium/windsurf/skills/deploy-to-production/
@@ -138,7 +138,7 @@ Reference supporting files using relative paths:
 └── config-template.yaml
 ```
 
-**SKILL.md:**
+**SKILL.md：**
 ```markdown
 ---
 name: deploy-to-production
@@ -159,20 +159,20 @@ See [rollback-procedure.md](./rollback-procedure.md) if issues occur.
 
 ---
 
-## Workflows
+## 工作流
 
-Workflows define step-by-step procedures invoked via slash commands. They guide Cascade through repetitive tasks.
+工作流定义通过斜杠命令调用的分步程序。它们引导 Cascade 完成重复性任务。
 
-### Storage Locations
+### 存储位置
 
-| Scope | Location |
+| 作用域 | 位置 |
 |-------|----------|
-| **Global** | `~/.codeium/windsurf/global_workflows/{workflow-name}.md` |
-| **Workspace** | `.windsurf/workflows/{workflow-name}.md` |
+| **全局** | `~/.codeium/windsurf/global_workflows/{workflow-name}.md` |
+| **工作区** | `.windsurf/workflows/{workflow-name}.md` |
 
-### File Format
+### 文件格式
 
-Workflows are **single markdown files** (not directories):
+工作流是**单个 markdown 文件**（不是目录）：
 
 ```markdown
 ---
@@ -190,25 +190,25 @@ Step-by-step instructions in markdown.
 3. Third step
 ```
 
-### Required YAML Frontmatter Fields
+### 必需的 YAML Frontmatter 字段
 
-| Field | Required | Description |
+| 字段 | 必需 | 说明 |
 |-------|----------|-------------|
-| `description` | **Yes** | Short title/description shown in UI |
+| `description` | **是** | 在 UI 中显示的简短标题/描述 |
 
-### Invocation
+### 调用方式
 
-- Slash command: `/workflow-name`
-- Filename becomes the command (e.g., `deploy.md` → `/deploy`)
+- 斜杠命令：`/workflow-name`
+- 文件名即为命令（例如 `deploy.md` → `/deploy`）
 
-### Constraints
+### 约束
 
-- **Character limit**: 12,000 characters per workflow file
-- Workflows can call other workflows: Include instructions like "Call `/other-workflow`"
+- **字符限制**：每个工作流文件最多 12,000 个字符
+- 工作流可以调用其他工作流：包含类似 "Call `/other-workflow`" 的指令
 
-### Example: Complete Workflow
+### 示例：完整工作流
 
-**File**: `~/.codeium/windsurf/global_workflows/address-pr-comments.md`
+**文件**：`~/.codeium/windsurf/global_workflows/address-pr-comments.md`
 
 ```markdown
 ---
@@ -237,20 +237,20 @@ description: Address all PR review comments systematically
 
 ---
 
-## Rules
+## 规则
 
-Rules provide persistent behavioral guidelines that influence how Cascade responds.
+规则提供持久的行为准则，影响 Cascade 的响应方式。
 
-### Storage Locations
+### 存储位置
 
-| Scope | Location |
+| 作用域 | 位置 |
 |-------|----------|
-| **Global** | `~/.codeium/windsurf/rules/{rule-name}.md` |
-| **Workspace** | `.windsurf/rules/{rule-name}.md` |
+| **全局** | `~/.codeium/windsurf/rules/{rule-name}.md` |
+| **工作区** | `.windsurf/rules/{rule-name}.md` |
 
-### File Format
+### 文件格式
 
-Rules are **single markdown files**:
+规则是**单个 markdown 文件**：
 
 ```markdown
 ---
@@ -266,30 +266,30 @@ Rule instructions in markdown format.
 - Guideline 3
 ```
 
-### YAML Frontmatter Fields
+### YAML Frontmatter 字段
 
-| Field | Required | Description |
+| 字段 | 必需 | 说明 |
 |-------|----------|-------------|
-| `description` | **Yes** | Describes when to use the rule |
-| `trigger` | Optional | Activation mode (see below) |
-| `globs` | Optional | File patterns for glob trigger |
+| `description` | **是** | 描述何时使用该规则 |
+| `trigger` | 可选 | 激活模式（见下文） |
+| `globs` | 可选 | 用于 glob 触发器的文件模式 |
 
-### Activation Modes (trigger field)
+### 激活模式（trigger 字段）
 
-| Mode | Value | Description |
+| 模式 | 值 | 说明 |
 |------|-------|-------------|
-| **Manual** | `manual` | Activated via `@mention` in Cascade input |
-| **Always On** | `always` | Always applied to every conversation |
-| **Model Decision** | `model_decision` | Model decides based on description |
-| **Glob** | `glob` | Applied when working with files matching pattern |
+| **手动** | `manual` | 通过 Cascade 输入中的 `@mention` 激活 |
+| **始终开启** | `always` | 应用于每次对话 |
+| **模型决定** | `model_decision` | 模型根据描述决定 |
+| **Glob** | `glob` | 处理匹配模式的文件时应用 |
 
-### Constraints
+### 约束
 
-- **Character limit**: 12,000 characters per rule file
+- **字符限制**：每个规则文件最多 12,000 个字符
 
-### Example: Complete Rule
+### 示例：完整规则
 
-**File**: `~/.codeium/windsurf/rules/python-style.md`
+**文件**：`~/.codeium/windsurf/rules/python-style.md`
 
 ```markdown
 ---
@@ -310,19 +310,19 @@ globs: ["*.py", "**/*.py"]
 
 ---
 
-## Memories
+## 记忆
 
-### Global Rules (Always-On)
+### 全局规则（始终开启）
 
-**Location**: `~/.codeium/windsurf/memories/global_rules.md`
+**位置**：`~/.codeium/windsurf/memories/global_rules.md`
 
-This is a special file for rules that **always apply** to all conversations. Unlike rules in the `rules/` directory, this file:
+这是一个特殊文件，用于**始终应用**于所有对话的规则。与 `rules/` 目录中的规则不同，此文件：
 
-- Does **not** require YAML frontmatter
-- Is plain text/markdown
-- Is always active (no trigger configuration)
+- **不需要** YAML frontmatter
+- 是纯文本/markdown
+- 始终激活（无需触发器配置）
 
-**Format:**
+**格式：**
 ```markdown
 Plain text rules that always apply to all conversations.
 
@@ -331,48 +331,48 @@ Plain text rules that always apply to all conversations.
 - Rule 3
 ```
 
-### Auto-Generated Memories
+### 自动生成的记忆
 
-Cascade automatically creates memories during conversations, stored as `.pb` (protobuf) files in `~/.codeium/windsurf/memories/`. These are managed by Windsurf and should not be manually edited.
+Cascade 会在对话过程中自动创建记忆，以 `.pb`（protobuf）文件的形式存储在 `~/.codeium/windsurf/memories/` 中。这些由 Windsurf 管理，不应手动编辑。
 
 ---
 
-## System-Level Configuration (Enterprise)
+## 系统级配置（企业版）
 
-Enterprise organizations can deploy system-level configurations that apply globally and cannot be modified by end users.
+企业组织可以部署系统级配置，全局应用且终端用户无法修改。
 
-### System-Level Paths
+### 系统级路径
 
-| Type | Windows | macOS | Linux/WSL |
+| 类型 | Windows | macOS | Linux/WSL |
 |------|---------|-------|-----------|
-| **Rules** | `C:\ProgramData\Windsurf\rules\*.md` | `/Library/Application Support/Windsurf/rules/*.md` | `/etc/windsurf/rules/*.md` |
-| **Workflows** | `C:\ProgramData\Windsurf\workflows\*.md` | `/Library/Application Support/Windsurf/workflows/*.md` | `/etc/windsurf/workflows/*.md` |
+| **规则** | `C:\ProgramData\Windsurf\rules\*.md` | `/Library/Application Support/Windsurf/rules/*.md` | `/etc/windsurf/rules/*.md` |
+| **工作流** | `C:\ProgramData\Windsurf\workflows\*.md` | `/Library/Application Support/Windsurf/workflows/*.md` | `/etc/windsurf/workflows/*.md` |
 
-### Precedence Order
+### 优先级顺序
 
-When items with the same name exist at multiple levels:
+当同名项存在于多个级别时：
 
-1. **System** (highest priority) - Organization-wide, deployed by IT
-2. **Workspace** - Project-specific in `.windsurf/`
-3. **Global** - User-defined in `~/.codeium/windsurf/`
-4. **Built-in** - Default items provided by Windsurf
+1. **系统**（最高优先级）- 组织范围，由 IT 部署
+2. **工作区** - 项目专属，位于 `.windsurf/`
+3. **全局** - 用户定义，位于 `~/.codeium/windsurf/`
+4. **内置** - Windsurf 提供的默认项
 
 ---
 
-## Programmatic Creation Reference
+## 程序化创建参考
 
-### Quick Reference Table
+### 快速参考表
 
-| Type | Path Pattern | Format | Key Fields |
+| 类型 | 路径模式 | 格式 | 关键字段 |
 |------|--------------|--------|------------|
 | **Skill** | `skills/{name}/SKILL.md` | YAML frontmatter + markdown | `name`, `description` |
-| **Workflow** | `global_workflows/{name}.md` (global) or `workflows/{name}.md` (workspace) | YAML frontmatter + markdown | `description` |
-| **Rule** | `rules/{name}.md` | YAML frontmatter + markdown | `description`, `trigger`, `globs` |
-| **Global Rules** | `memories/global_rules.md` | Plain text/markdown | None |
+| **工作流** | `global_workflows/{name}.md`（全局）或 `workflows/{name}.md`（工作区） | YAML frontmatter + markdown | `description` |
+| **规则** | `rules/{name}.md` | YAML frontmatter + markdown | `description`, `trigger`, `globs` |
+| **全局规则** | `memories/global_rules.md` | 纯文本/markdown | 无 |
 
-### Minimal Templates
+### 最小模板
 
-#### Skill (SKILL.md)
+#### Skill（SKILL.md）
 ```markdown
 ---
 name: my-skill
@@ -382,7 +382,7 @@ description: What this skill does and when to use it
 Instructions here.
 ```
 
-#### Workflow
+#### 工作流
 ```markdown
 ---
 description: What this workflow does
@@ -392,7 +392,7 @@ description: What this workflow does
 2. Step two
 ```
 
-#### Rule
+#### 规则
 ```markdown
 ---
 description: When this rule applies
@@ -403,46 +403,46 @@ trigger: model_decision
 - Guideline two
 ```
 
-### Validation Checklist
+### 验证清单
 
-When programmatically creating items:
+以编程方式创建项时：
 
-- [ ] **Skills**: Directory exists with `SKILL.md` inside
-- [ ] **Skills**: `name` field matches directory name exactly
-- [ ] **Skills**: Name uses only lowercase letters, numbers, hyphens
-- [ ] **Workflows/Rules**: File is `.md` extension
-- [ ] **All**: YAML frontmatter uses `---` delimiters
-- [ ] **All**: `description` field is present and meaningful
-- [ ] **All**: File size under 12,000 characters (workflows/rules)
+- [ ] **Skills**：目录存在且内部有 `SKILL.md`
+- [ ] **Skills**：`name` 字段与目录名完全一致
+- [ ] **Skills**：名称仅使用小写字母、数字、连字符
+- [ ] **工作流/规则**：文件扩展名为 `.md`
+- [ ] **所有**：YAML frontmatter 使用 `---` 分隔符
+- [ ] **所有**：`description` 字段存在且有意义
+- [ ] **所有**：文件大小在 12,000 字符以内（工作流/规则）
 
 ---
 
-## Best Practices
+## 最佳实践
 
-### Writing Effective Descriptions
+### 编写有效的描述
 
-The `description` field is critical for automatic invocation. Be specific:
+`description` 字段对自动调用至关重要。要具体：
 
-**Good:**
+**好的示例：**
 ```yaml
 description: Guides deployment to staging environment with pre-flight checks. Use when deploying to staging, testing releases, or preparing for production.
 ```
 
-**Bad:**
+**差的示例：**
 ```yaml
 description: Deployment stuff
 ```
 
-### Formatting Guidelines
+### 格式指南
 
-- Use bullet points and numbered lists (easier for Cascade to follow)
-- Use markdown headers to organize sections
-- Keep rules concise and specific
-- Avoid generic rules like "write good code" (already built-in)
+- 使用项目符号和编号列表（Cascade 更容易遵循）
+- 使用 markdown 标题组织章节
+- 保持规则简洁且具体
+- 避免像 "write good code" 这样的通用规则（已内置）
 
-### XML Tags for Grouping
+### 用于分组的 XML 标签
 
-XML tags can effectively group related rules:
+XML 标签可以有效地将相关规则分组：
 
 ```markdown
 <coding_guidelines>
@@ -457,21 +457,21 @@ XML tags can effectively group related rules:
 </testing_requirements>
 ```
 
-### Skills vs Rules vs Workflows
+### Skills vs 规则 vs 工作流
 
-| Use Case | Recommended |
+| 使用场景 | 推荐 |
 |----------|-------------|
-| Multi-step procedure with supporting files | **Skill** |
-| Repeatable CLI/automation sequence | **Workflow** |
-| Coding style preferences | **Rule** |
-| Project conventions | **Rule** |
-| Deployment procedure | **Skill** or **Workflow** |
-| Code review checklist | **Skill** |
+| 附带支持文件的多步骤程序 | **Skill** |
+| 可重复的 CLI/自动化序列 | **工作流** |
+| 编码风格偏好 | **规则** |
+| 项目约定 | **规则** |
+| 部署程序 | **Skill** 或 **工作流** |
+| 代码审查清单 | **Skill** |
 
 ---
 
-## Additional Resources
+## 其他资源
 
-- **Official Documentation**: [docs.windsurf.com](https://docs.windsurf.com)
-- **Skills Specification**: [agentskills.io](https://agentskills.io/home)
-- **Rule Templates**: [windsurf.com/editor/directory](https://windsurf.com/editor/directory)
+- **官方文档**：[docs.windsurf.com](https://docs.windsurf.com)
+- **Skills 规范**：[agentskills.io](https://agentskills.io/home)
+- **规则模板**：[windsurf.com/editor/directory](https://windsurf.com/editor/directory)

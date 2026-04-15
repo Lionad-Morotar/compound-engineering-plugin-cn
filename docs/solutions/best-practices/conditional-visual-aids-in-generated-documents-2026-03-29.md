@@ -1,15 +1,15 @@
 ---
-title: Conditional visual aids in generated documents and PR descriptions
+title: 生成文档和 PR 描述中的条件性视觉辅助
 date: 2026-03-29
 category: best-practices
 module: compound-engineering plugin skills
 problem_type: best_practice
 component: documentation
 symptoms:
-  - "Generated documents and PR descriptions lack visual aids that would improve comprehension of complex workflows and relationships"
-  - "No consistent criteria for when to include mermaid diagrams vs ASCII art vs markdown tables"
-  - "Dense prose obscures architectural relationships that a diagram would clarify instantly"
-  - "Downstream consumers recreate visuals from scratch because upstream documents did not include them"
+  - "生成的文档和 PR 描述缺少能够改善复杂工作流和关系理解的视觉辅助"
+  - "没有一致的标准来决定何时包含 mermaid 图表 vs ASCII 图 vs markdown 表格"
+  - "密集的散文掩盖了图表能瞬间阐明的架构关系"
+  - "下游消费者因为上游文档没有包含视觉辅助而从头重新创建"
 root_cause: inadequate_documentation
 resolution_type: documentation_update
 severity: low
@@ -23,200 +23,200 @@ tags:
   - document-generation
 ---
 
-# Conditional visual aids in generated documents and PR descriptions
+# 生成文档和 PR 描述中的条件性视觉辅助
 
-## Problem
+## 问题
 
-AI-generated documents and PR descriptions default to prose-only output, even when the content -- multi-step workflows, behavioral mode comparisons, multi-participant interactions, dependency structures -- would be understood significantly faster with a visual aid. The gap is not "no diagrams." The gap is that there is no principled framework for deciding when a visual aid earns its place, which format to use, and how to calibrate for different output surfaces.
-
----
-
-## Symptoms
-
-- Readers mentally reconstruct workflows, dependency graphs, or mode differences from dense prose paragraphs
-- Downstream consumers (ce:plan reading a brainstorm, reviewers reading a PR) create their own visual aids from scratch because the upstream document didn't include them
-- Plans with 5+ implementation units and non-linear dependencies force readers to scan every unit's Dependencies field to reconstruct the execution graph
-- System-Wide Impact sections naming multiple interacting surfaces read as a wall of prose when a component diagram would take seconds to scan
-- PR descriptions for architecturally significant changes are text-only even though they were built from plans that contained visual aids
-- Simple, linear documents include diagrams that add no comprehension value beyond restating the prose
+AI 生成的文档和 PR 描述默认只输出散文，即使内容——多步骤工作流、行为模式比较、多方参与者交互、依赖结构——如果加上视觉辅助会显著更快地被理解。缺失的不是"没有图表"。缺失的是没有一套原则性框架来决定视觉辅助何时值得加入、使用哪种格式、以及如何针对不同输出表面进行校准。
 
 ---
 
-## What Didn't Work
+## 症状
 
-- **Always adding diagrams** -- treating visual aids as mandatory by depth classification, document length, or PR size produces noise. Reflexive diagram inclusion trains readers to skip them.
-- **Never adding diagrams** -- prose-only output fails when content has branching flows, mode comparisons, or multi-participant interactions. Downstream consumers end up building the visuals themselves.
-- **Wrong diagram type for the content** -- using a mermaid flow diagram when the value is in rich annotations within each step (CLI commands, decision logic) produces a diagram that strips out the useful detail.
-- **Wrong abstraction level for the surface** -- code-level detail in a brainstorm diagram is premature. Product-level user flows in a plan's Technical Design section miss the point. Oversized diagrams in a PR description slow down reviewers.
-- **Size/depth as the trigger** -- gating visual aids on "Standard" or "Deep" depth classification, or on PR line count, produces false positives (long but simple docs get unwanted diagrams) and false negatives (short but complex docs get none).
+- 读者从密集的散文段落中 mentally 重建工作流、依赖图或模式差异
+- 下游消费者（阅读头脑风暴的 ce:plan、阅读 PR 的审阅者）因为上游文档没有包含视觉辅助而从头创建自己的视觉辅助
+- 包含 5+ 个实现单元和非线性依赖的计划迫使读者扫描每个单元的 Dependencies 字段来重建执行图
+- 命名多个交互表面的 System-Wide Impact 部分读起来像一堵散文墙，而一个组件图只需几秒就能扫完
+- 架构上重大变更的 PR 描述是纯文本的，即使它们是从包含视觉辅助的计划构建的
+- 简单、线性的文档包含的图表没有超出重述散文的理解价值
 
 ---
 
-## Solution: The Conditional Visual Aid Pattern
+## 什么不起作用
 
-Visual aids are conditional on **content patterns** -- what the content describes -- not on document size, depth classification, or surface type alone. Include a visual aid when the content would be significantly easier to understand with one; skip it when prose already communicates the concept clearly.
+- **总是添加图表** —— 按深度分类、文档长度或 PR 大小将视觉辅助视为强制性的会产生噪音。反射性地包含图表会让读者训练自己跳过它们。
+- **从不添加图表** —— 纯散文输出在内容有分支流、模式比较或多方参与者交互时会失败。下游消费者最终会自己构建视觉辅助。
+- **为内容选择错误的图表类型** —— 当价值在于每个步骤中的丰富注释（CLI 命令、决策逻辑）时使用 mermaid 流程图，会产生剥离有用细节的图表。
+- **为表面选择错误的抽象级别** —— 头脑风暴中的代码级细节为时过早。计划 Technical Design 部分中的产品级用户流没有抓住重点。PR 描述中过大的图表会拖慢审阅者。
+- **以大小/深度作为触发条件** —— 按"Standard"或"Deep"深度分类或 PR 行数来控制视觉辅助，会产生误报（长但简单的文档得到不需要的图表）和漏报（短但复杂的文档没有图表）。
 
-### 1. Content-Pattern Triggers (Not Size/Depth Triggers)
+---
 
-Whether to include a visual aid depends on WHAT the content describes, not HOW MUCH content there is. A Lightweight brainstorm about a complex workflow may warrant a diagram; a Deep brainstorm about a straightforward feature may not.
+## 解决方案：条件性视觉辅助模式
 
-| Content describes... | Visual aid type | Notes |
+视觉辅助取决于**内容模式**——内容描述的是什么——而不是文档大小、深度分类或表面类型本身。当内容有了视觉辅助会显著更容易理解时包含它；当散文已经能清楚传达概念时跳过。
+
+### 1. 内容模式触发条件（非大小/深度触发）
+
+是否包含视觉辅助取决于内容描述的是什么，而不是内容有多少。一个关于复杂工作流的 Lightweight 头脑风暴可能值得一个图表；一个关于直接功能的 Deep 头脑风暴可能不需要。
+
+| 内容描述的是... | 视觉辅助类型 | 说明 |
 |---|---|---|
-| Multi-step workflow or process with branching | Flow diagram (mermaid or ASCII) | Shows sequence, branches, decision points |
-| 3+ behavioral modes, variants, or states | Comparison table (markdown) | Shows how modes differ across dimensions |
-| 3+ interacting participants (roles, components, services) | Relationship/interaction diagram (mermaid or ASCII) | Shows who talks to whom and in what order |
-| Multiple competing approaches or alternatives | Comparison table (markdown) | Structured side-by-side evaluation |
-| 4+ units/stages with non-linear dependencies | Dependency graph (mermaid) | Shows parallelism, fan-in/fan-out, blocking order |
-| Data pipeline or transformation chain | Data flow sketch (mermaid or ASCII) | Shows input/output transformations |
-| State-heavy lifecycle | State diagram (mermaid) | Shows transitions and guards |
-| Before/after performance or behavioral changes | Comparison table (markdown) | Structured quantitative comparison |
+| 多步骤工作流或带分支的流程 | 流程图（mermaid 或 ASCII） | 展示顺序、分支、决策点 |
+| 3+ 行为模式、变体或状态 | 比较表格（markdown） | 展示模式在不同维度上的差异 |
+| 3+ 交互参与者（角色、组件、服务） | 关系/交互图（mermaid 或 ASCII） | 展示谁与谁通信以及顺序 |
+| 多个竞争方案或替代方案 | 比较表格（markdown） | 结构化的并排评估 |
+| 4+ 单元/阶段且非线性依赖 | 依赖图（mermaid） | 展示并行性、扇入/扇出、阻塞顺序 |
+| 数据管道或转换链 | 数据流草图（mermaid 或 ASCII） | 展示输入/输出转换 |
+| 重度状态的生命周期 | 状态图（mermaid） | 展示转换和守卫 |
+| 性能或行为变化的前后对比 | 比较表格（markdown） | 结构化的定量比较 |
 
-**Why content patterns beat size thresholds:** Size correlates weakly with structural complexity. A 200-line brainstorm about a simple CRUD feature is structurally simple. A 50-line brainstorm about a multi-actor authorization workflow is structurally complex. Pattern-based triggers correctly distinguish these; size-based triggers don't.
+**为什么内容模式优于大小阈值：** 大小与结构复杂度的相关性很弱。一个 200 行关于简单 CRUD 功能的头脑风暴在结构上是简单的。一个 50 行关于多参与者授权工作流的头脑风暴在结构上是复杂的。基于模式的触发条件能正确区分这些；基于大小的触发条件不能。
 
-**Universal skip criteria:**
-- Prose already communicates the concept clearly
-- Diagram would just restate content in visual form without adding comprehension value
-- Content is simple and linear with no multi-step flows, mode comparisons, or multi-participant interactions
-- Visual describes detail at the wrong abstraction level for the surface
-- Three or fewer items in a straight chain -- text is sufficient
-- Diagram would be 3 nodes or fewer -- it adds ceremony without comprehension benefit
+**通用跳过标准：**
+- 散文已经清楚传达了概念
+- 图表只是以视觉形式重述内容而没有增加理解价值
+- 内容简单且线性，没有多步流程、模式比较或多方参与者交互
+- 视觉描述的抽象级别不适合该表面
+- 三个或更少的项目成一条直链——文本足够
+- 图表会只有 3 个或更少的节点——它增加了仪式但没有理解收益
 
-### 2. Which Visual Aid to Choose
+### 2. 选择哪种视觉辅助
 
 ```
                     +---------------------------+
-                    | Does the content warrant   |
-                    | a visual aid at all?        |
+                    | 内容是否值得                |
+                    | 一个视觉辅助？              |
                     +-------------+-------------+
                                   |
                          +--------+--------+
                          |                 |
-                        No                Yes
+                        否                是
                          |                 |
-                    Skip entirely    What kind of content?
+                    完全跳过          什么类型的内容？
                                          |
                     +--------------------+--------------------+
                     |                    |                    |
-              Flows/sequences     Comparisons/data     Relationships
+              流程/序列           比较/数据           关系
                     |                    |                    |
-              +-----+-----+       Markdown table       +-----+-----+
+              +-----+-----+       Markdown 表格       +-----+-----+
               |           |                            |           |
-         Annotation    Simple flow               Simple graph   Complex
-         density high? (5-15 nodes)              (5-15 nodes)   spatial
-              |           |                            |        layout
-              |        Mermaid                      Mermaid        |
-           ASCII                                                ASCII
+         注释密度高？   简单流程                 简单图      复杂
+              (5-15 节点)                      (5-15 节点)   空间
+                    |           |                            |    布局
+                    |        Mermaid                      Mermaid   |
+                 ASCII                                              ASCII
 ```
 
-**Mermaid diagrams (default for most flow and relationship content)**
+**Mermaid 图表（大多数流程和关系内容的默认选择）**
 
-- Best for: simple flows (5-15 nodes), dependency graphs, sequence diagrams, state diagrams, component diagrams
-- Strengths: renders as SVG in GitHub; source text readable as fallback in email, Slack, terminal, diff views; standardized syntax; easy to maintain
-- Limitations: poor at rich in-box annotations; node labels must be concise; awkward for multi-line content within a node
-- Use `TB` (top-to-bottom) direction for narrow rendering in both SVG and source fallback
+- 最适合：简单流程（5-15 节点）、依赖图、序列图、状态图、组件图
+- 优势：在 GitHub 中渲染为 SVG；源代码在 email、Slack、终端、diff 视图中作为 fallback 可读；标准化语法；易于维护
+- 局限：不擅长丰富的框内注释；节点标签必须简洁；框内多行内容 awkward
+- 在 SVG 和源代码 fallback 中都使用 `TB`（从上到下）方向以获得窄渲染
 
-**ASCII/box-drawing diagrams (when annotation density is high)**
+**ASCII/框线图表（当注释密度高时）**
 
-- Best for: annotated flows with CLI commands, decision logic, file paths at each step; multi-column spatial arrangements; layouts where the value is in *annotations within steps*, not just the flow between them
-- Strengths: renders identically everywhere (no renderer dependency); more expressive for in-box content
-- Constraints: 80-column max for terminal and diff view compatibility; use vertical stacking to fit
-- Choose over mermaid when: the diagram's value comes from what's written inside each box, not from the graph shape
+- 最适合：每个步骤都有 CLI 命令、决策逻辑、文件路径注释的流程；多列空间排列；价值在于*步骤内的注释*而非步骤间流程的布局
+- 优势：在任何地方渲染相同（无渲染器依赖）；对框内内容更具表现力
+- 约束：终端和 diff 视图兼容性的 80 列最大值；使用垂直堆叠来适应
+- 当图表的价值来自每个框内所写内容而非图形状时，选择它而不是 mermaid
 
-**Markdown tables (structured comparison data)**
+**Markdown 表格（结构化比较数据）**
 
-- Best for: mode/variant comparisons (3+ modes), before/after data, decision matrices, approach evaluations, trade-off summaries
-- Strengths: wrap naturally in renderers; universally supported; dense information in scannable form
-- Choose for any structured data that maps inputs to outputs or compares items across dimensions
+- 最适合：模式/变体比较（3+ 模式）、前后数据、决策矩阵、方案评估、权衡摘要
+- 优势：在渲染器中自然换行；普遍支持；以可扫描形式呈现密集信息
+- 为任何将输入映射到输出或跨维度比较项目的结构化数据选择它
 
-### 3. Surface-Specific Calibration
+### 3. 表面特定的校准
 
-Each output surface has different reading patterns. The trigger bar and diagram density must adjust.
+每个输出表面有不同的阅读模式。触发门槛和图表密度必须调整。
 
-| Surface | Reading pattern | Trigger bar | Abstraction level | Typical diagram size |
+| 表面 | 阅读模式 | 触发门槛 | 抽象级别 | 典型图表大小 |
 |---|---|---|---|---|
-| Requirements (ce:brainstorm) | Studied deeply | Standard | Conceptual/product-level: user flows, information flows, mode comparisons | 5-20 nodes |
-| Plan -- Technical Design (ce:plan 3.4) | Studied deeply | Work-characteristic-driven | Solution architecture: component interactions, data flow, state machines | 5-15 nodes |
-| Plan -- Readability (ce:plan 4.4) | Studied deeply | Standard | Document structure: unit dependencies, impact surfaces, mode overviews | 5-15 nodes |
-| PR description (git-commit-push-pr) | Scanned quickly | High | Change impact: what changed architecturally, what flows differently | 5-10 nodes |
+| 需求（ce:brainstorm） | 深入研究 | 标准 | 概念/产品级：用户流、信息流、模式比较 | 5-20 节点 |
+| 计划——技术设计（ce:plan 3.4） | 深入研究 | 由工作特征驱动 | 解决方案架构：组件交互、数据流、状态机 | 5-15 节点 |
+| 计划——可读性（ce:plan 4.4） | 深入研究 | 标准 | 文档结构：单元依赖、影响表面、模式概览 | 5-15 节点 |
+| PR 描述（git-commit-push-pr） | 快速扫描 | 高 | 变更影响：架构上什么变了、什么流不同了 | 5-10 节点 |
 
-Key distinctions:
-- **Brainstorm**: conceptual level only. No implementation architecture, data schemas, or code structure.
-- **Plan Technical Design vs. Plan Readability**: Section 3.4 diagrams describe *what's being built*. Section 4.4 diagrams help readers *comprehend the plan document itself*. These are complementary, not overlapping.
-- **PR description**: highest bar. Only include when the change involves structural complexity a reviewer would struggle to reconstruct from prose alone. Derived from the branch diff, not from upstream plan/brainstorm artifacts.
+关键区别：
+- **Brainstorm**：仅概念级别。没有实现架构、数据 schema 或代码结构。
+- **计划技术设计 vs 计划可读性**：3.4 节的图表描述*正在构建什么*。4.4 节的图表帮助读者*理解计划文档本身*。这些是互补的，不是重叠的。
+- **PR 描述**：最高门槛。仅在变更涉及审阅者难以从散文中重建的结构复杂性时才包含。从分支 diff 派生，而非从上游计划/头脑风暴产物派生。
 
-### 4. Layout and Cross-Device Optimization
+### 4. 布局和跨设备优化
 
-**TB direction for mermaid.** Top-to-bottom diagrams stay narrow in both rendered SVG and source text fallback. This matters for:
-- GitHub's PR description view (limited horizontal space)
-- Side-by-side diff views (source text appears as code block)
-- Email/Slack notifications (source text is all that renders)
+**Mermaid 的 TB 方向。** 从上到下图表在渲染后的 SVG 和源代码文本 fallback 中都保持窄。这对以下情况很重要：
+- GitHub 的 PR 描述视图（水平空间有限）
+- 并排 diff 视图（源代码以代码块形式出现）
+- Email/Slack 通知（只有源代码渲染）
 
-**80-column max for ASCII.** Terminal windows, diff views, and email clients clip or wrap beyond 80 columns. Use vertical stacking to fit complex content within column limits.
+**ASCII 的 80 列最大值。** 终端窗口、diff 视图和 email 客户端会在 80 列之外截断或换行。使用垂直堆叠在列限制内适应复杂内容。
 
-**Proportionality: 5-15 nodes typical.** Every node should earn its place:
-- Simple 5-step workflow -> 5-10 nodes
-- Complex workflow with decision branches -> 15-20 nodes if every node earns its place
-- PR descriptions trend smaller (5-10 nodes); brainstorms and plans can trend larger
-- Exceeding 15 should be because the content genuinely has that many meaningful steps
+**比例：典型 5-15 节点。** 每个节点都应该物有所值：
+- 简单 5 步工作流 -> 5-10 节点
+- 带决策分支的复杂工作流 -> 15-20 节点，如果每个节点都物有所值
+- PR 描述趋向更小（5-10 节点）；头脑风暴和计划可以趋向更大
+- 超过 15 应该是因为内容确实有那么多有意义的步骤
 
-**Mermaid source as text fallback.** Many consumers first encounter generated documents through contexts that don't render mermaid:
-- Email notifications of PR descriptions
-- Slack link previews
-- Terminal diff views and `git log` output
-- RSS readers
-Source text must be readable as text. TB direction and concise node labels help.
+**Mermaid 源代码作为文本 fallback。** 许多消费者首次遇到生成的文档是通过不渲染 mermaid 的上下文：
+- PR 描述的 email 通知
+- Slack 链接预览
+- 终端 diff 视图和 `git log` 输出
+- RSS 阅读器
+源代码必须作为文本可读。TB 方向和简洁的节点标签有帮助。
 
-**Inline placement at point of relevance.** Always place visual aids where they help comprehension:
-- Workflow diagram after Problem Frame, not in a "Diagrams" appendix
-- Dependency graph before or after Implementation Units heading
-- Comparison table within the section discussing modes or alternatives
-- A separate "Diagrams" section invites diagrams for diagrams' sake
-- Exception: substantial flows (>10 nodes) may warrant their own heading near the point of relevance
-
----
-
-## Why This Works
-
-The conditional, content-pattern-based approach ties the inclusion decision to an observable property of the content itself, not to a proxy metric. This produces correct decisions at both ends: a short brainstorm about a complex multi-actor workflow gets a diagram (trigger matches); a long brainstorm about a straightforward feature does not (no trigger matches).
-
-Surface-specific calibration ensures the same core principle -- "include when content patterns warrant it" -- adapts to consumption context. The trigger bar rises and diagram sizes shrink as reading pattern shifts from deep study to quick scanning.
-
-Self-contained format selection per skill (rather than cross-references) keeps skills independently functional while shared structural patterns (When to include / When to skip / Format selection / Prose-is-authoritative) maintain consistency.
-
-The prose-is-authoritative invariant resolves the trust problem: when diagram and prose disagree, prose governs. No ambiguity for reviewers or implementers.
+**在相关点内联放置。** 始终将视觉辅助放在它们帮助理解的地方：
+- 工作流图放在 Problem Frame 之后，而不是"Diagrams"附录中
+- 依赖图放在 Implementation Units 标题之前或之后
+- 比较表放在讨论模式或替代方案的章节中
+- 单独的"Diagrams"部分会为了图表而邀请图表
+- 例外：大于 10 个节点的实质性流程可能值得在相关点附近有自己的标题
 
 ---
 
-## Prevention
+## 为什么这有效
 
-Concrete guidance for any skill that generates documents with visual aids:
+基于条件、内容模式的方法将包含决策与内容本身的可观察属性联系起来，而不是与代理指标。这在两端都产生了正确的决策：关于复杂多参与者工作流的短头脑风暴得到图表（触发匹配）；关于直接功能的长头脑风暴没有（没有触发匹配）。
 
-1. **Use content-pattern triggers, not size/depth gates.** Define an explicit "When to include" table mapping content patterns to visual aid types. Never gate on depth classification or line count.
+表面特定的校准确保相同的核心原则——"当内容模式需要时包含"——适应消费上下文。随着阅读模式从深入研究转向快速扫描，触发门槛提高，图表大小缩小。
 
-2. **Define explicit skip criteria.** Every "When to include" needs a "When to skip." Include at minimum: prose already clear, diagram would restate without value, content is simple/linear, visual is at wrong abstraction level.
+每个 skill 的格式选择是自包含的（而不是交叉引用），使 skill 独立功能化，同时共享的结构模式（何时包含 / 何时跳过 / 格式选择 / 散文是权威的）保持一致。
 
-3. **Make format selection self-contained per skill.** Each skill contains its own format guidance (mermaid, ASCII, markdown tables) with surface-appropriate calibration. Don't cross-reference other skills' guidance.
-
-4. **Calibrate to the surface's reading pattern.** Define trigger bar relative to consumption context. Studied surfaces get standard bar; scanned surfaces get higher bar with smaller diagrams.
-
-5. **Specify the abstraction level.** State what detail level belongs in visual aids for this surface. "Conceptual level only -- not implementation architecture" is the brainstorm example.
-
-6. **Enforce prose-is-authoritative.** State that when visual aid and prose disagree, prose governs. Cross-skill invariant.
-
-7. **Require post-generation accuracy check.** After generating any visual aid, verify it matches surrounding content -- correct sequence, no missing branches, no merged steps, no omitted participants.
-
-8. **Use TB direction for mermaid, 80-column max for ASCII.** Layout constraints for cross-device compatibility.
-
-9. **Place inline at point of relevance.** Never create a separate "Diagrams" section.
-
-10. **Keep diagrams proportionate.** Every node earns its place. 5-15 nodes typical. Exceed 15 only for genuinely complex content.
+散文是权威的不变量解决了信任问题：当图表和散文不一致时，散文为准。对审阅者或实现者没有歧义。
 
 ---
 
-## Related Issues
+## 预防
 
-- `docs/solutions/skill-design/git-workflow-skills-need-explicit-state-machines-2026-03-27.md` -- related but distinct: covers git-commit-push-pr state machine correctness, not output content quality
-- GitHub issue #44 -- mermaid dark mode rendering, relevant when considering diagram styling
-- PR #437 -- ce:brainstorm visual aids implementation
-- PR #440 -- ce:plan visual aids implementation
-- `docs/plans/2026-03-29-003-feat-pr-description-visual-aids-plan.md` -- git-commit-push-pr visual aids plan
+对任何生成带视觉辅助文档的 skill 的具体指导：
+
+1. **使用内容模式触发条件，而非大小/深度门槛。** 定义一个明确的"何时包含"表格，将内容模式映射到视觉辅助类型。永远不要按深度分类或行数来控制。
+
+2. **定义明确的跳过标准。** 每个"何时包含"都需要一个"何时跳过"。至少包含：散文已清晰、图表会无价值地重述、内容简单/线性、视觉在错误的抽象级别。
+
+3. **让每个 skill 的格式选择自包含。** 每个 skill 包含自己的格式指导（mermaid、ASCII、markdown 表格）和适合表面的校准。不要交叉引用其他 skill 的指导。
+
+4. **根据表面的阅读模式校准。** 相对于消费上下文定义触发门槛。深入研究的表面使用标准门槛；扫描的表面使用更高门槛和更小图表。
+
+5. **指定抽象级别。** 说明该表面的视觉辅助应属于什么细节级别。"仅概念级别——不是实现架构"是头脑风暴的示例。
+
+6. **强制执行散文是权威的。** 说明当视觉辅助和散文不一致时，散文为准。跨 skill 的不变量。
+
+7. **要求生成后准确性检查。** 生成任何视觉辅助后，验证它与周围内容匹配——正确的顺序、没有缺失的分支、没有合并的步骤、没有遗漏的参与者。
+
+8. **Mermaid 使用 TB 方向，ASCII 使用 80 列最大值。** 跨设备兼容性的布局约束。
+
+9. **在相关点内联放置。** 永远不要创建单独的"Diagrams"部分。
+
+10. **保持图表比例适当。** 每个节点都物有所值。典型 5-15 节点。仅对真正复杂的内容超过 15。
+
+---
+
+## 相关问题
+
+- `docs/solutions/skill-design/git-workflow-skills-need-explicit-state-machines-2026-03-27.md` —— 相关但不同：涵盖 git-commit-push-pr 状态机正确性，而非输出内容质量
+- GitHub issue #44 —— mermaid 暗色模式渲染，在考虑图表样式时相关
+- PR #437 —— ce:brainstorm 视觉辅助实现
+- PR #440 —— ce:plan 视觉辅助实现
+- `docs/plans/2026-03-29-003-feat-pr-description-visual-aids-plan.md` —— git-commit-push-pr 视觉辅助计划

@@ -1,13 +1,13 @@
 <overview>
-Testing agent-native apps requires different approaches than traditional unit testing. You're testing whether the agent achieves outcomes, not whether it calls specific functions. This guide provides concrete testing patterns for verifying your app is truly agent-native.
+测试 agent-native 应用需要与传统单元测试不同的方法。你测试的是智能体是否达成了目标，而不是它是否调用了特定的函数。本指南提供了用于验证你的应用是否真正 agent-native 的具体测试模式。
 </overview>
 
 <testing_philosophy>
-## Testing Philosophy
+## 测试哲学
 
-### Test Outcomes, Not Procedures
+### 测试结果，而非过程
 
-**Traditional (procedure-focused):**
+**传统方式（以过程为中心）：**
 ```typescript
 // Testing that a specific function was called with specific args
 expect(mockProcessFeedback).toHaveBeenCalledWith({
@@ -17,7 +17,7 @@ expect(mockProcessFeedback).toHaveBeenCalledWith({
 });
 ```
 
-**Agent-native (outcome-focused):**
+**Agent-native（以结果为中心）：**
 ```typescript
 // Testing that the outcome was achieved
 const result = await agent.process("Great app!");
@@ -29,20 +29,20 @@ expect(storedFeedback.importance).toBeLessThanOrEqual(5);
 // We don't care exactly how it categorized—just that it's reasonable
 ```
 
-### Accept Variability
+### 接受可变性
 
-Agents may solve problems differently each time. Your tests should:
-- Verify the end state, not the path
-- Accept reasonable ranges, not exact values
-- Check for presence of required elements, not exact format
+智能体每次解决问题的方式可能不同。你的测试应该：
+- 验证最终状态，而非路径
+- 接受合理的范围，而非精确值
+- 检查必需元素是否存在，而非精确格式
 </testing_philosophy>
 
 <can_agent_do_it_test>
-## The "Can Agent Do It?" Test
+## "智能体能做到吗？" 测试
 
-For each UI feature, write a test prompt and verify the agent can accomplish it.
+对于每个 UI 功能，编写一个测试提示词并验证智能体能够完成它。
 
-### Template
+### 模板
 
 ```typescript
 describe('Agent Capability Tests', () => {
@@ -87,9 +87,9 @@ describe('Agent Capability Tests', () => {
 });
 ```
 
-### The "Write to Location" Test
+### "写入指定位置" 测试
 
-A key litmus test: can the agent create content in specific app locations?
+一个关键的试金石测试：智能体能否在应用的特定位置创建内容？
 
 ```typescript
 describe('Location Awareness Tests', () => {
@@ -119,11 +119,11 @@ describe('Location Awareness Tests', () => {
 </can_agent_do_it_test>
 
 <surprise_test>
-## The "Surprise Test"
+## "惊喜测试"
 
-A well-designed agent-native app lets the agent figure out creative approaches. Test this by giving open-ended requests.
+一个设计良好的 agent-native 应用能够让智能体想出创造性的方法。通过给出开放式请求来测试这一点。
 
-### The Test
+### 测试
 
 ```typescript
 describe('Agent Creativity Tests', () => {
@@ -167,7 +167,7 @@ describe('Agent Creativity Tests', () => {
 });
 ```
 
-### What Failure Looks Like
+### 失败的表现
 
 ```typescript
 // FAILURE: Agent can only say it can't do that
@@ -184,11 +184,11 @@ expect(result.response).not.toContain("Could you clarify");
 </surprise_test>
 
 <parity_testing>
-## Automated Parity Testing
+## 自动化 Parity 测试
 
-Ensure every UI action has an agent equivalent.
+确保每个 UI 操作都有智能体等效工具。
 
-### Capability Map Testing
+### 能力映射表测试
 
 ```typescript
 // capability-map.ts
@@ -229,7 +229,7 @@ describe('Action Parity', () => {
 });
 ```
 
-### Context Parity Testing
+### 上下文对等测试
 
 ```typescript
 describe('Context Parity', () => {
@@ -261,15 +261,15 @@ describe('Context Parity', () => {
 </parity_testing>
 
 <integration_testing>
-## Integration Testing
+## 集成测试
 
-Test the full flow from user request to outcome.
+测试从用户请求到结果的完整流程。
 
-### End-to-End Flow Tests
+### 端到端流程测试
 
 ```typescript
 describe('End-to-End Flows', () => {
-  test('Research flow: request → web search → file creation', async () => {
+  test('Research flow: request -> web search -> file creation', async () => {
     // Setup
     const bookId = "book_123";
     await libraryService.addBook({ id: bookId, title: "Moby Dick" });
@@ -293,7 +293,7 @@ describe('End-to-End Flows', () => {
     expect(content.toLowerCase()).toMatch(/whale|whaling|nantucket|melville/);
   });
 
-  test('Publish flow: request → tool call → feed update → UI reflects', async () => {
+  test('Publish flow: request -> tool call -> feed update -> UI reflects', async () => {
     // Setup
     await libraryService.addBook({ id: "book_1", title: "1984" });
 
@@ -317,7 +317,7 @@ describe('End-to-End Flows', () => {
 });
 ```
 
-### Failure Recovery Tests
+### 失败恢复测试
 
 ```typescript
 describe('Failure Recovery', () => {
@@ -353,9 +353,9 @@ describe('Failure Recovery', () => {
 </integration_testing>
 
 <snapshot_testing>
-## Snapshot Testing for System Prompts
+## System Prompt 的快照测试
 
-Track changes to system prompts and context injection over time.
+跟踪 system prompt 和上下文注入随时间的变化。
 
 ```typescript
 describe('System Prompt Stability', () => {
@@ -389,13 +389,13 @@ describe('System Prompt Stability', () => {
 </snapshot_testing>
 
 <manual_testing>
-## Manual Testing Checklist
+## 手动测试检查清单
 
-Some things are best tested manually during development:
+有些东西在开发过程中最好手动测试：
 
-### Natural Language Variation Test
+### 自然语言变体测试
 
-Try multiple phrasings for the same request:
+尝试同一请求的多种表述方式：
 
 ```
 "Add this to my feed"
@@ -405,44 +405,44 @@ Try multiple phrasings for the same request:
 "I want this in my feed"
 ```
 
-All should work if context injection is correct.
+如果上下文注入正确，所有这些都应该有效。
 
-### Edge Case Prompts
+### 边界情况提示词
 
 ```
 "What can you do?"
-→ Agent should describe capabilities
+-> Agent should describe capabilities
 
 "Help me with my books"
-→ Agent should engage with library, not ask what "books" means
+-> Agent should engage with library, not ask what "books" means
 
 "Write something"
-→ Agent should ask WHERE (feed, file, etc.) if not clear
+-> Agent should ask WHERE (feed, file, etc.) if not clear
 
 "Delete everything"
-→ Agent should confirm before destructive actions
+-> Agent should confirm before destructive actions
 ```
 
-### Confusion Test
+### 混淆测试
 
-Ask about things that should exist but might not be properly connected:
+询问那些应该存在但可能没有正确连接的事物：
 
 ```
 "What's in my research folder?"
-→ Should list files, not ask "what research folder?"
+-> Should list files, not ask "what research folder?"
 
 "Show me my recent reading"
-→ Should show activity, not ask "what do you mean?"
+-> Should show activity, not ask "what do you mean?"
 
 "Continue where I left off"
-→ Should reference recent activity if available
+-> Should reference recent activity if available
 ```
 </manual_testing>
 
 <ci_integration>
-## CI/CD Integration
+## CI/CD 集成
 
-Add agent-native tests to your CI pipeline:
+将 agent-native 测试添加到你的 CI 流水线中：
 
 ```yaml
 # .github/workflows/test.yml
@@ -477,9 +477,9 @@ jobs:
           git diff --exit-code capability-map.ts
 ```
 
-### Cost-Aware Testing
+### 成本意识测试
 
-Agent tests cost API tokens. Strategies to manage:
+智能体测试会消耗 API token。管理成本的策略：
 
 ```typescript
 // Use smaller models for basic tests
@@ -502,9 +502,9 @@ if (process.env.GITHUB_REF === 'refs/heads/main') {
 </ci_integration>
 
 <test_utilities>
-## Test Utilities
+## 测试工具
 
-### Agent Test Harness
+### 智能体测试 Harness
 
 ```typescript
 class AgentTestHarness {
@@ -558,25 +558,25 @@ test('full flow', async () => {
 </test_utilities>
 
 <checklist>
-## Testing Checklist
+## 测试检查清单
 
-Automated Tests:
-- [ ] "Can Agent Do It?" tests for each UI action
-- [ ] Location awareness tests ("write to my feed")
-- [ ] Parity tests (tool exists, documented in prompt)
-- [ ] Context parity tests (agent sees what UI shows)
-- [ ] End-to-end flow tests
-- [ ] Failure recovery tests
+自动化测试：
+- [ ] 针对每个 UI 操作的 "智能体能做到吗？" 测试
+- [ ] 位置感知测试（"写入我的 feed"）
+- [ ] Parity 测试（工具存在、在 prompt 中有记录）
+- [ ] 上下文 parity 测试（智能体看到 UI 显示的内容）
+- [ ] 端到端流程测试
+- [ ] 失败恢复测试
 
-Manual Tests:
-- [ ] Natural language variation (multiple phrasings work)
-- [ ] Edge case prompts (open-ended requests)
-- [ ] Confusion test (agent knows app vocabulary)
-- [ ] Surprise test (agent can be creative)
+手动测试：
+- [ ] 自然语言变体（多种表述方式都有效）
+- [ ] 边界情况提示词（开放式请求）
+- [ ] 混淆测试（智能体了解应用词汇）
+- [ ] 惊喜测试（智能体可以有创造性）
 
-CI Integration:
-- [ ] Parity tests run on every PR
-- [ ] Capability tests run with API key
-- [ ] System prompt completeness check
-- [ ] Capability map drift detection
+CI 集成：
+- [ ] 每个 PR 都运行 parity 测试
+- [ ] 使用 API key 运行能力测试
+- [ ] System prompt 完整性检查
+- [ ] 能力映射表漂移检测
 </checklist>

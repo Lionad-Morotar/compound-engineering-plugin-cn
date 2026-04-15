@@ -1,132 +1,132 @@
 ---
-title: "feat: promote ce:plan-beta and deepen-plan-beta to stable"
+title: "feat: 将 ce:plan-beta 和 deepen-plan-beta 提升为稳定版"
 type: feat
 status: completed
 date: 2026-03-23
 ---
 
-# Promote ce:plan-beta and deepen-plan-beta to stable
+# 将 ce:plan-beta 和 deepen-plan-beta 提升为稳定版
 
-## Overview
+## 概述
 
-Replace the stable `ce:plan` and `deepen-plan` skills with their validated beta counterparts, following the documented 9-step promotion path from `docs/solutions/skill-design/beta-skills-framework.md`.
+用已验证的 beta 版本替换稳定的 `ce:plan` 和 `deepen-plan` skill，遵循 `docs/solutions/skill-design/beta-skills-framework.md` 中记录的 9 步提升路径。
 
-## Problem Statement
+## 问题陈述
 
-The beta versions of `ce:plan` and `deepen-plan` have been tested and are ready for promotion. They currently sit alongside the stable versions as separate skill directories with `disable-model-invocation: true`, meaning users must invoke them manually. Promotion makes them the default for all workflows including `lfg`/`slfg` orchestration.
+`ce:plan` 和 `deepen-plan` 的 beta 版本已经过测试，准备提升。它们目前与稳定版本并存，作为带有 `disable-model-invocation: true` 的独立 skill 目录存在，意味着用户必须手动调用它们。提升后，它们将成为所有工作流（包括 `lfg`/`slfg` 编排）的默认选项。
 
-## Proposed Solution
+## 拟议方案
 
-Follow the beta-skills-framework promotion checklist exactly, applied to both skill pairs simultaneously.
+严格按照 beta-skills-framework 提升清单，同时应用于两对 skill。
 
-## Implementation Plan
+## 实施计划
 
-### Phase 1: Replace stable SKILL.md content with beta content
+### 第一阶段：用 beta 内容替换稳定版 SKILL.md 内容
 
-**Files to modify:**
+**需修改的文件：**
 
-1. **`skills/ce-plan/SKILL.md`** -- Replace entire content with `skills/ce-plan-beta/SKILL.md`
-2. **`skills/deepen-plan/SKILL.md`** -- Replace entire content with `skills/deepen-plan-beta/SKILL.md`
+1. **`skills/ce-plan/SKILL.md`** -- 用 `skills/ce-plan-beta/SKILL.md` 完整替换内容
+2. **`skills/deepen-plan/SKILL.md`** -- 用 `skills/deepen-plan-beta/SKILL.md` 完整替换内容
 
-### Phase 2: Restore stable frontmatter and remove beta markers
+### 第二阶段：恢复稳定版 frontmatter 并移除 beta 标记
 
-**In promoted `skills/ce-plan/SKILL.md`:**
+**在提升后的 `skills/ce-plan/SKILL.md` 中：**
 
-- Change `name: ce:plan-beta` to `name: ce:plan`
-- Remove `[BETA] ` prefix from description
-- Remove `disable-model-invocation: true` line
+- 将 `name: ce:plan-beta` 改为 `name: ce:plan`
+- 从 description 中移除 `[BETA] ` 前缀
+- 移除 `disable-model-invocation: true` 行
 
-**In promoted `skills/deepen-plan/SKILL.md`:**
+**在提升后的 `skills/deepen-plan/SKILL.md` 中：**
 
-- Change `name: deepen-plan-beta` to `name: deepen-plan`
-- Remove `[BETA] ` prefix from description
-- Remove `disable-model-invocation: true` line
+- 将 `name: deepen-plan-beta` 改为 `name: deepen-plan`
+- 从 description 中移除 `[BETA] ` 前缀
+- 移除 `disable-model-invocation: true` 行
 
-### Phase 3: Update all internal references from beta to stable names
+### 第三阶段：将所有内部引用从 beta 名称更新为稳定版名称
 
-**In promoted `skills/ce-plan/SKILL.md`:**
+**在提升后的 `skills/ce-plan/SKILL.md` 中：**
 
-- All references to `/deepen-plan-beta` become `/deepen-plan`
-- All references to `ce:plan-beta` become `ce:plan` (in headings, prose, etc.)
-- All references to `-beta-plan.md` file suffix become `-plan.md`
-- Example filenames using `-beta-plan.md` become `-plan.md`
+- 所有 `/deepen-plan-beta` 引用改为 `/deepen-plan`
+- 所有 `ce:plan-beta` 引用改为 `ce:plan`（标题、正文等）
+- 所有 `-beta-plan.md` 文件后缀改为 `-plan.md`
+- 示例文件名中使用 `-beta-plan.md` 的改为 `-plan.md`
 
-**In promoted `skills/deepen-plan/SKILL.md`:**
+**在提升后的 `skills/deepen-plan/SKILL.md` 中：**
 
-- All references to `ce:plan-beta` become `ce:plan`
-- All references to `deepen-plan-beta` become `deepen-plan`
-- Scratch directory paths: `deepen-plan-beta` becomes `deepen-plan`
+- 所有 `ce:plan-beta` 引用改为 `ce:plan`
+- 所有 `deepen-plan-beta` 引用改为 `deepen-plan`
+- 临时目录路径：`deepen-plan-beta` 改为 `deepen-plan`
 
-### Phase 4: Clean up ce-work-beta cross-reference
+### 第四阶段：清理 ce-work-beta 的交叉引用
 
-**In `skills/ce-work-beta/SKILL.md` (line 450):**
+**在 `skills/ce-work-beta/SKILL.md`（第 450 行）中：**
 
-- Remove `ce:plan-beta or ` from the text so it reads just `ce:plan`
+- 删除文本中的 `ce:plan-beta or `，使其仅显示 `ce:plan`
 
-### Phase 5: Delete beta skill directories
+### 第五阶段：删除 beta skill 目录
 
-- Delete `skills/ce-plan-beta/` directory entirely
-- Delete `skills/deepen-plan-beta/` directory entirely
+- 完全删除 `skills/ce-plan-beta/` 目录
+- 完全删除 `skills/deepen-plan-beta/` 目录
 
-### Phase 6: Update README.md
+### 第六阶段：更新 README.md
 
-**In `plugins/compound-engineering/README.md`:**
+**在 `plugins/compound-engineering/README.md` 中：**
 
-1. **Update `ce:plan` description** in the Workflow Commands table (line 81): Change from `Create implementation plans` to `Transform features into structured implementation plans grounded in repo patterns`
-2. **Update `deepen-plan` description** in the Utility Commands table (line 93): Description already says `Stress-test plans and deepen weak sections with targeted research` which matches the beta -- verify and keep
-3. **Remove the entire Beta Skills section** (lines 156-165): The `### Beta Skills` heading, explanatory paragraph, table with `ce:plan-beta` and `deepen-plan-beta` rows, and the "To test" line
-4. **Update skill count**: Currently `40+` in the Components table. Removing 2 beta directories decreases the count. Verify with `bun run release:validate` and update if needed
+1. **更新 `ce:plan` 描述**：在工作流命令表（第 81 行）中，将 `Create implementation plans` 改为 `Transform features into structured implementation plans grounded in repo patterns`
+2. **更新 `deepen-plan` 描述**：在实用命令表（第 93 行）中，描述已经是 `Stress-test plans and deepen weak sections with targeted research`，与 beta 版本一致 — 核实后保留
+3. **删除整个 Beta Skills 小节**（第 156-165 行）：包括 `### Beta Skills` 标题、说明段落、`ce:plan-beta` 和 `deepen-plan-beta` 的表格行，以及 "To test" 行
+4. **更新 skill 数量**：组件表中目前为 `40+`。删除 2 个 beta 目录后数量减少。通过 `bun run release:validate` 核实并更新
 
-### Phase 7: Validation
+### 第七阶段：验证
 
-1. **Search for remaining `-beta` references**: Grep all files under `plugins/compound-engineering/` for leftover `plan-beta` strings -- every hit is a bug, except historical entries in `CHANGELOG.md` which are expected and must not be modified
-2. **Run `bun run release:validate`**: Check plugin/marketplace consistency, skill counts
-3. **Run `bun test`**: Ensure converter tests still pass (they use skill names as fixtures)
-4. **Verify `lfg`/`slfg` references**: Confirm they reference stable `/ce:plan` and `/deepen-plan` (they already do -- no change needed)
-5. **Verify `ce:brainstorm` handoff**: Confirms it hands off to stable `/ce:plan` (already does -- no change needed)
-6. **Verify `ce:work` compatibility**: Plans from promoted skills use `-plan.md` suffix, same as before
+1. **搜索剩余的 `-beta` 引用**：在 `plugins/compound-engineering/` 下对所有文件执行 grep，查找残留的 `plan-beta` 字符串 — 每个命中都是 bug，但 `CHANGELOG.md` 中的历史条目除外（这是预期的，不得修改）
+2. **运行 `bun run release:validate`**：检查插件/市场一致性、skill 数量
+3. **运行 `bun test`**：确保转换器测试仍然通过（它们使用 skill 名称作为 fixture）
+4. **验证 `lfg`/`slfg` 引用**：确认它们引用稳定的 `/ce:plan` 和 `/deepen-plan`（它们已经是 — 无需更改）
+5. **验证 `ce:brainstorm` 交接**：确认它交接给稳定的 `/ce:plan`（已经是 — 无需更改）
+6. **验证 `ce:work` 兼容性**：提升后的 skill 生成的计划使用 `-plan.md` 后缀，与之前相同
 
-## Files Changed
+## 变更文件
 
-| File | Action | Notes |
+| 文件 | 操作 | 说明 |
 |------|--------|-------|
-| `skills/ce-plan/SKILL.md` | Replace | Beta content with stable frontmatter |
-| `skills/deepen-plan/SKILL.md` | Replace | Beta content with stable frontmatter |
-| `skills/ce-plan-beta/` | Delete | Entire directory |
-| `skills/deepen-plan-beta/` | Delete | Entire directory |
-| `skills/ce-work-beta/SKILL.md` | Edit | Remove `ce:plan-beta or` reference at line 450 |
-| `README.md` | Edit | Remove Beta Skills section, verify counts and descriptions |
+| `skills/ce-plan/SKILL.md` | 替换 | Beta 内容 + 稳定版 frontmatter |
+| `skills/deepen-plan/SKILL.md` | 替换 | Beta 内容 + 稳定版 frontmatter |
+| `skills/ce-plan-beta/` | 删除 | 整个目录 |
+| `skills/deepen-plan-beta/` | 删除 | 整个目录 |
+| `skills/ce-work-beta/SKILL.md` | 编辑 | 在第 450 行移除 `ce:plan-beta or` 引用 |
+| `README.md` | 编辑 | 移除 Beta Skills 小节，核实数量和描述 |
 
-## Files NOT Changed (verified safe)
+## 未变更文件（已确认安全）
 
-These files reference stable `ce:plan` or `deepen-plan` and require **no changes** because stable names are preserved:
+这些文件引用稳定的 `ce:plan` 或 `deepen-plan`，由于稳定名称被保留，因此**无需更改**：
 
-- `skills/lfg/SKILL.md` -- calls `/ce:plan` and `/deepen-plan`
-- `skills/slfg/SKILL.md` -- calls `/ce:plan` and `/deepen-plan`
-- `skills/ce-brainstorm/SKILL.md` -- hands off to `/ce:plan`
-- `skills/ce-ideate/SKILL.md` -- explains pipeline
-- `skills/document-review/SKILL.md` -- references `/ce:plan`
-- `skills/ce-compound/SKILL.md` -- references `/ce:plan`
-- `skills/ce-review/SKILL.md` -- references `/ce:plan`
-- `AGENTS.md` -- lists `ce:plan`
-- `agents/research/learnings-researcher.md` -- references both
-- `agents/research/git-history-analyzer.md` -- references `/ce:plan`
-- `agents/review/code-simplicity-reviewer.md` -- references `/ce:plan`
-- `plugin.json` / `marketplace.json` -- no individual skill listings
+- `skills/lfg/SKILL.md` -- 调用 `/ce:plan` 和 `/deepen-plan`
+- `skills/slfg/SKILL.md` -- 调用 `/ce:plan` 和 `/deepen-plan`
+- `skills/ce-brainstorm/SKILL.md` -- 交接给 `/ce:plan`
+- `skills/ce-ideate/SKILL.md` -- 解释流程
+- `skills/document-review/SKILL.md` -- 引用 `/ce:plan`
+- `skills/ce-compound/SKILL.md` -- 引用 `/ce:plan`
+- `skills/ce-review/SKILL.md` -- 引用 `/ce:plan`
+- `AGENTS.md` -- 列出 `ce:plan`
+- `agents/research/learnings-researcher.md` -- 引用两者
+- `agents/research/git-history-analyzer.md` -- 引用 `/ce:plan`
+- `agents/review/code-simplicity-reviewer.md` -- 引用 `/ce:plan`
+- `plugin.json` / `marketplace.json` -- 没有单个 skill 列表
 
-## Acceptance Criteria
+## 验收标准
 
-- [ ] `skills/ce-plan/SKILL.md` contains the beta planning approach (decision-first, phase-structured)
-- [ ] `skills/deepen-plan/SKILL.md` contains the beta deepening approach (selective stress-test, risk-weighted)
-- [ ] No `disable-model-invocation` in either promoted skill
-- [ ] No `[BETA]` prefix in either description
-- [ ] No remaining `-beta` references in any file under `plugins/compound-engineering/`
-- [ ] `skills/ce-plan-beta/` and `skills/deepen-plan-beta/` directories deleted
-- [ ] README Beta Skills section removed
-- [ ] `bun run release:validate` passes
-- [ ] `bun test` passes
+- [ ] `skills/ce-plan/SKILL.md` 包含 beta 规划方法（决策优先、分阶段结构化）
+- [ ] `skills/deepen-plan/SKILL.md` 包含 beta 深化方法（选择性压力测试、风险加权）
+- [ ] 两个提升后的 skill 中均无 `disable-model-invocation`
+- [ ] 两个 description 中均无 `[BETA]` 前缀
+- [ ] `plugins/compound-engineering/` 下任何文件中均无剩余的 `-beta` 引用
+- [ ] `skills/ce-plan-beta/` 和 `skills/deepen-plan-beta/` 目录已删除
+- [ ] README 中 Beta Skills 小节已移除
+- [ ] `bun run release:validate` 通过
+- [ ] `bun test` 通过
 
-## Sources
+## 来源
 
-- **Promotion checklist:** `docs/solutions/skill-design/beta-skills-framework.md` (steps 1-9)
-- **Versioning rules:** `docs/solutions/plugin-versioning-requirements.md` (no manual version bumps)
+- **提升清单：** `docs/solutions/skill-design/beta-skills-framework.md`（步骤 1-9）
+- **版本规则：** `docs/solutions/plugin-versioning-requirements.md`（不手动提升版本）
